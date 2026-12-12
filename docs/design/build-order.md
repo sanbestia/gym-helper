@@ -5,7 +5,7 @@ One draft pull request for each step. Each step ends with its tests green in CI.
 | PR | Content | Tests |
 |---|---|---|
 | 0 | Repo setup: README, AGENTS.md, SECURITY.md, CI (tests and secret scan), Dependabot | No tracked personal file |
-| 1 | Pure logic in `app/js/logic/`: rotation, progression rule (with cardio), the "update the routine?" changes, merge, the coverage rule | vitest, with sample plans |
+| 1 | Pure logic in `public/js/shared/`: rotation, progression rule (with cardio), the "update the routine?" changes, merge, the coverage rule | vitest, with sample plans |
 | 2 | The Worker and D1: migrations, the Access token check, the one data-access module, `GET /api/me`, `GET` and `POST /api/changes` | Workers runtime: 401 without a valid token, user A cannot read user B, a sync round trip changes nothing the second time |
 | 3 | Deploy: the `production` environment, the deploy job (migrations, then the Worker), Access in front, a preview for each PR. The first live URL | The deploy job's log; `GET /api/me` answers on the live URL |
 | 4 | The app shell: manifest, service worker, the device store (IndexedDB), and Nueva sesión | Playwright at 360 × 800 and 1280 px, offline reload, the 60 KB budget |

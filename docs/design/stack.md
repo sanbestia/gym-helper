@@ -19,8 +19,8 @@ Goal: light on a mid-range Android phone. Small download, little JavaScript, no 
 ## Repo
 
 ```
-app/                the PWA files that the Worker serves (no build step)
-app/js/logic/       pure logic, no screen code; the Worker imports it too
+public/             the PWA files that the Worker serves (no build step; the folder name of the Cloudflare docs)
+public/js/shared/   pure logic, no screen code; the browser and the Worker both import it
 worker/             the API; worker/migrations/ holds the D1 tables
 tools/import/       the one-time import of the xlsx (output is git-ignored)
 tests/              logic, worker and end-to-end tests
