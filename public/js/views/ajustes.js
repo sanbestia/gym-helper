@@ -1,5 +1,5 @@
 // Ajustes (docs/design/screens.md): sync, account, the Músculos limit and the export.
-import { fill, h, openDialog, submitButton } from '../dom.js';
+import { $, fill, h, openDialog, submitButton } from '../dom.js';
 import { localDay, parseNum, plural, syncDetail, syncText } from '../format.js';
 
 export const DEFAULT_LOW_SETS = 6;   // Schoenfeld 2017, see docs/design/screens.md
@@ -7,9 +7,6 @@ const LOGOUT_URL = '/cdn-cgi/access/logout';
 const LOGIN_URL = '/?entrar';        // the service worker sends this one to the network, so Access can ask
 
 export function renderAjustes(root, app) {
-  const status = app.syncer.status;
-  const detail = syncDetail(status);
-  const owner = app.owner;
   const limitInput = h('input', { id: 'low-sets', inputmode: 'numeric', value: String(app.lowSets()), autocomplete: 'off' });
   const limitError = h('p', { class: 'form-error', role: 'alert' });
 
@@ -25,8 +22,36 @@ export function renderAjustes(root, app) {
   };
   limitInput.onchange = saveLimit;
 
+  fill(root,
+    h('div', { id: 'ajustes-sync' }, syncPart(app)),
+    h('h2', {}, 'Avisos en Músculos'),
+    h('div', { class: 'field' },
+      h('label', { for: 'low-sets' }, 'Marcar «Poco» con menos de estas series por rotación'),
+      limitInput, limitError),
+    h('p', { class: 'muted' }, 'Un músculo con 0 series siempre se marca «Sin trabajo».'),
+    h('h2', {}, 'Cuenta'),
+    h('p', { id: 'ajustes-account' }, accountText(app)),
+    h('p', { class: 'muted' }, 'Tus datos se guardan en tu cuenta y se sincronizan entre el celular y la computadora.'),
+    h('button', { class: 'btn wide', type: 'button', onclick: () => logOut(app) }, 'Cerrar sesión'),
+    h('h2', {}, 'Datos'),
+    h('button', { class: 'btn wide', type: 'button', onclick: () => exportJson(app) }, 'Exportar todo (JSON)'),
+  );
+}
+
+// A sync status changes only these parts. Ajustes is not drawn again, so a field being typed in
+// keeps its focus and its text (a new draw used to save a half-typed limit).
+export function showSyncInAjustes(app) {
+  const part = $('#ajustes-sync');
+  if (!part) return;
+  fill(part, syncPart(app));
+  $('#ajustes-account').textContent = accountText(app);
+}
+
+function syncPart(app) {
+  const status = app.syncer.status;
+  const detail = syncDetail(status);
   const problem = ['expired', 'other-account', 'error'].includes(status.state);
-  fill(root, 
+  return [
     h('div', { class: problem ? 'status err' : 'status', role: 'status' },
       h('p', { class: problem ? 'err-t' : null }, syncText(status)),
       detail && h('p', { class: 'muted' }, detail)),
@@ -34,19 +59,10 @@ export function renderAjustes(root, app) {
       status.state === 'expired'
         ? h('a', { class: 'btn primary', href: LOGIN_URL }, 'Volver a entrar')
         : h('button', { class: 'btn primary', type: 'button', disabled: status.state === 'syncing', onclick: () => app.syncer.now() }, 'Sincronizar ahora')),
-    h('h2', {}, 'Avisos en Músculos'),
-    h('div', { class: 'field' },
-      h('label', { for: 'low-sets' }, 'Marcar «Poco» con menos de estas series por rotación'),
-      limitInput, limitError),
-    h('p', { class: 'muted' }, 'Un músculo con 0 series siempre se marca «Sin trabajo».'),
-    h('h2', {}, 'Cuenta'),
-    h('p', {}, owner?.email ? `Entraste como ${owner.email}.` : 'Todavía no te conectaste con el servidor.'),
-    h('p', { class: 'muted' }, 'Tus datos se guardan en tu cuenta y se sincronizan entre el celular y la computadora.'),
-    h('button', { class: 'btn wide', type: 'button', onclick: () => logOut(app) }, 'Cerrar sesión'),
-    h('h2', {}, 'Datos'),
-    h('button', { class: 'btn wide', type: 'button', onclick: () => exportJson(app) }, 'Exportar todo (JSON)'),
-  );
+  ];
 }
+
+const accountText = (app) => (app.owner?.email ? `Entraste como ${app.owner.email}.` : 'Todavía no te conectaste con el servidor.');
 
 function exportJson(app) {
   const { exercises, routines, sessions, settings } = app.data;

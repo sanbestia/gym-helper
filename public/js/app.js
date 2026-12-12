@@ -8,7 +8,7 @@ import { nextRoutineId } from './shared/rotation.js';
 import { applyChanges, shapeChanges } from './shared/routine-changes.js';
 import { routineShape, sessionRecord } from './session.js';
 import { Syncer } from './sync.js';
-import { DEFAULT_LOW_SETS, renderAjustes } from './views/ajustes.js';
+import { DEFAULT_LOW_SETS, renderAjustes, showSyncInAjustes } from './views/ajustes.js';
 import { renderEvolucion } from './views/evolucion.js';
 import { renderMusculos } from './views/musculos.js';
 import { renderRutinas } from './views/rutinas.js';
@@ -87,7 +87,7 @@ class App {
     bar.textContent = syncText(status);
     bar.classList.toggle('warn', ['expired', 'other-account', 'error'].includes(status.state));
     if (status.state === 'ok' || status.state === 'other-account') this.owner = await getMeta(this.db, 'owner');
-    if (currentView() === 'ajustes' && !$('#dlg').open) show('ajustes');
+    if (currentView() === 'ajustes') showSyncInAjustes(this);
   }
 
   // Logging out: the next person on this device must not see or upload this data.
