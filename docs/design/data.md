@@ -15,7 +15,7 @@ settings  (user_id, id, updated_at, deleted, rev, data)   Ajustes values, for ex
 - `user_id` is the Access user id (`sub`). It is in every table from the first day, so more users need no data change.
 - `rev` is a number per user that the server raises on each write. The pull asks for the rows above the device's last `rev`.
 - `data` is the record below as JSON text. The app reads and writes whole records, so the columns stay few.
-- The tables change only through numbered migrations in `worker/migrations/`. Each migration must work with the code that is live before it, because CI applies it before the new code goes live.
+- The tables change only through numbered migrations in `migrations/`. Each migration must work with the code that is live before it, because CI applies it before the new code goes live.
 
 ## Records
 

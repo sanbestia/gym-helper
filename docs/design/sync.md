@@ -30,6 +30,17 @@ The data on each device is the main copy (IndexedDB). The server copy in Cloudfl
 - Push and pull use one function to compare records, so a second sync with no new changes changes nothing (round-trip test).
 - A delete is a record with `deleted: true`. It stays, so the other devices learn about it.
 
+## The API (`src/api.js`)
+| Call | Answer |
+|---|---|
+| `GET /api/me` | `{ userId, email }` from the token |
+| `GET /api/changes?since=<rev>` | `{ rev, changes: { exercises, routines, sessions, settings } }`: every record of the user above `since` |
+| `POST /api/changes` with `{ exercises?, routines?, sessions?, settings? }` | `{ written, rev }`: how many records won, and the user's rev after the push |
+
+- Errors are `{ error: <code> }`: 401 `not-logged-in`, 503 `not-configured` (no Access settings), 400 for a bad body, id, date or `since`, 403 `bad-origin`, 415 `not-json`, 413 for a body over 1 MB or a record over 100 KB.
+- Each record needs `id` (letters, digits, `-` and `_`, at most 100), `updatedAt` (a date, at most 1 day ahead of the server clock) and `deleted` (true or false). The server stores `updatedAt` in one form (`toISOString`).
+- A write needs the app's own `Origin` and JSON (`Content-Type: application/json`), so another site cannot write with the user's login cookie.
+
 ## Traps
 - **Expired login.** When the Access session ends, an API call gets a redirect to the login page, not JSON. Calls use `redirect: 'manual'`; a redirect or a 401 means "Tu sesión venció": Ajustes shows **Volver a entrar**, and the data on the device is safe.
 - **Offline start.** The service worker serves the cached app files, so the app opens with no signal. It never caches a login page or an `/api` answer as an app file.
