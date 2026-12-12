@@ -36,6 +36,9 @@ test('a tap marks a set and a second tap unmarks it, and the marks survive a rel
   await plate(page, 'Serie 2').click();
   await plate(page, 'Serie 2').click();
   await expect(plate(page, 'Serie 2')).toHaveAttribute('aria-pressed', 'false');
+  // The marks are saved in the background; reload only after the last one is on the device.
+  const savedMarks = async () => (await readTable(page, 'meta')).find((value) => value?.routineId)?.items[0].done;
+  await expect.poll(savedMarks).toEqual([true, false, false]);
   await page.reload();
   await expect(plate(page, 'Serie 1')).toHaveAttribute('aria-pressed', 'true');
   await expect(exercise(page, 'Press de banca').locator('.ex-sum')).toHaveText('1/3 hechas');
