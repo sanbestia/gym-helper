@@ -15,9 +15,16 @@ export function h(tag, attrs = {}, ...children) {
     else if (value === true) el.setAttribute(key, '');
     else el.setAttribute(key, String(value));
   }
-  el.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+  el.append(...nodes(children));
   return el;
 }
+
+// Replace the content of `el`. Like h(), it takes nested lists and skips null, false and ''.
+export function fill(el, ...children) {
+  el.replaceChildren(...nodes(children));
+}
+
+const nodes = (children) => children.flat(Infinity).filter((c) => c != null && c !== false && c !== '');
 
 export function announce(text) {
   const live = $('#live');
@@ -40,7 +47,7 @@ export function toast(text, action) {
 export function openDialog(title, body, { check } = {}) {
   const dlg = $('#dlg'), form = $('form', dlg), error = h('p', { class: 'form-error', role: 'alert' });
   $('h2', dlg).textContent = title;
-  $('.dlg-body', dlg).replaceChildren(...[body].flat(Infinity).filter(Boolean), error);
+  fill($('.dlg-body', dlg), body, error);
   const onSubmit = (e) => {
     const problem = check ? check(e.submitter?.value ?? '') : '';
     if (problem) { e.preventDefault(); error.textContent = problem; }

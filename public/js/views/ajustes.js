@@ -1,5 +1,5 @@
 // Ajustes (docs/design/screens.md): sync, account, the Músculos limit and the export.
-import { h, openDialog, submitButton } from '../dom.js';
+import { fill, h, openDialog, submitButton } from '../dom.js';
 import { localDay, parseNum, plural, syncDetail, syncText } from '../format.js';
 
 export const DEFAULT_LOW_SETS = 6;   // Schoenfeld 2017, see docs/design/screens.md
@@ -26,7 +26,7 @@ export function renderAjustes(root, app) {
   limitInput.onchange = saveLimit;
 
   const problem = ['expired', 'other-account', 'error'].includes(status.state);
-  root.replaceChildren(
+  fill(root, 
     h('div', { class: problem ? 'status err' : 'status', role: 'status' },
       h('p', { class: problem ? 'err-t' : null }, syncText(status)),
       detail && h('p', { class: 'muted' }, detail)),

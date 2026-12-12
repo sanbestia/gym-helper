@@ -1,12 +1,6 @@
-import { expect, failOnPageErrors, hold, openWith, readTable, test } from './helpers.js';
+import { expect, hold, openWith, readTable, test } from './helpers.js';
 import { plan } from './plan.js';
 
-let checkErrors, allowedError;
-test.beforeEach(({ page }) => {
-  allowedError = null;
-  checkErrors = failOnPageErrors(page, { test: (text) => allowedError?.test(text) ?? false });
-});
-test.afterEach(() => checkErrors());
 
 const exercise = (page, name) => page.locator('.ex').filter({ has: page.getByRole('button', { name, exact: false }) });
 const plate = (page, label) => page.getByRole('button', { name: new RegExp(`^${label}:`) });
@@ -139,8 +133,8 @@ test('the layout has no sideways scroll and every control is at least 44 px', as
   expect(small).toEqual([]);
 });
 
-test('after one visit the app starts with no network', async ({ page, context }) => {
-  allowedError = /ERR_INTERNET_DISCONNECTED/;   // the sync call while offline
+test('after one visit the app starts with no network', async ({ page, context, pageErrors }) => {
+  pageErrors.allow(/ERR_INTERNET_DISCONNECTED/);   // the sync call while offline
   await openWith(page, plan);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();

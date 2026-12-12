@@ -1,6 +1,7 @@
 // Nueva sesión (docs/design/screens.md): do today's workout and log each set with few taps.
-import { h, toast, announce, openDialog, submitButton } from '../dom.js';
-import { FEELS, changeText, daysBetween, fold, num, parseNum, plateLabel, plural, previewText, reasonText, shortDate, shortValue } from '../format.js';
+import { announce, fill, h, openDialog, submitButton, toast } from '../dom.js';
+import { FEELS, changeText, daysBetween, fold, num, plateLabel, plural, previewText, reasonText, shortDate, shortValue } from '../format.js';
+import { askNumbers, fieldsFor } from '../numbers-dialog.js';
 import { cardioParts, changeSetCount, defaultItem, draftItem, isFinished, lastTimeOf, progress, startDraft } from '../session.js';
 
 const HOLD_MS = 1000;
@@ -9,7 +10,7 @@ const HOLD_MOVE_PX = 10;
 export function renderNueva(root, app) {
   const routines = app.liveRoutines();
   if (!routines.length) {
-    root.replaceChildren(h('div', { class: 'empty' },
+    fill(root, h('div', { class: 'empty' },
       h('p', {}, 'Todavía no tenés rutinas. Llegan con la importación de tu planilla, o creálas en Rutinas.'),
       h('a', { class: 'btn', href: '#rutinas' }, 'Ir a Rutinas')));
     return;
@@ -40,7 +41,7 @@ class NuevaView {
 
   render() {
     const routine = this.app.routineById(this.draft.routineId);
-    this.root.replaceChildren(
+    fill(this.root, 
       this.header(routine),
       ...this.draft.items.map((item, i) => this.itemBlock(item, i)),
       h('button', { class: 'btn wide gap-top', type: 'button', data: { act: 'add' } }, 'Agregar ejercicio a esta sesión'),
@@ -270,7 +271,7 @@ class NuevaView {
     const title = item.cardio
       ? `${key === 'w' ? 'Calentamiento' : key === 'c' ? 'Enfriamiento' : `Serie ${+key.slice(1) + 1}`}: lo que hiciste`
       : `Serie ${+key + 1}: lo que hiciste`;
-    const result = await this.askNumbers(title, this.name(item.exercise), fieldsFor(kind, value, this.exercise(item.exercise)?.step));
+    const result = await askNumbers(title, this.name(item.exercise), fieldsFor(kind, value, this.exercise(item.exercise)?.step));
     if (!result) return;
     Object.assign(value, result);
     if (item.cardio) item.done[key] = true;
@@ -279,26 +280,10 @@ class NuevaView {
   }
 
   async editRest(item) {
-    const result = await this.askNumbers('Descanso entre series', this.name(item.exercise), fieldsFor('cardio', item.cardio.rest));
+    const result = await askNumbers('Descanso entre series', this.name(item.exercise), fieldsFor('cardio', item.cardio.rest));
     if (!result) return;
     Object.assign(item.cardio.rest, result);
     this.commit();
-  }
-
-  async askNumbers(title, subtitle, fields) {
-    const inputs = fields.map((f) => h('input', { id: `f-${f.id}`, inputmode: f.integer ? 'numeric' : 'decimal', value: num(f.value), autocomplete: 'off' }));
-    const body = [
-      h('p', { class: 'muted' }, subtitle),
-      fields.map((f, k) => h('div', { class: 'field' }, h('label', { for: `f-${f.id}` }, f.label), inputs[k])),
-      h('div', { class: 'row-actions' }, submitButton('save', 'Guardar', 'btn primary'), submitButton('cancel', 'Cancelar')),
-    ];
-    const read = () => Object.fromEntries(fields.map((f, k) => [f.id, parseNum(inputs[k].value)]));
-    const check = (value) => {
-      if (value !== 'save') return '';
-      const bad = fields.find((f) => { const v = read()[f.id]; return !Number.isFinite(v) || v < 0 || (f.integer && !Number.isInteger(v)); });
-      return bad ? `Revisá "${bad.label}": tiene que ser un número${bad.integer ? ' entero' : ''} de 0 o más.` : '';
-    };
-    return (await openDialog(title, body, { check })) === 'save' ? read() : null;
   }
 
   removeItem(i) {
@@ -317,13 +302,13 @@ class NuevaView {
     if (!choices.length) return toast('No hay más ejercicios en tu lista. Creálos en Rutinas.');
     const search = h('input', { id: 'ex-q', type: 'search', autocomplete: 'off' });
     const list = h('ul', { class: 'day-list pick-list' });
-    const fill = () => {
+    const showMatches = () => {
       const q = fold(search.value);
       list.replaceChildren(...choices.filter((ex) => fold(ex.name).includes(q)).map((ex) =>
         h('li', {}, h('button', { class: 'item', type: 'submit', value: ex.id }, h('span', { class: 't' }, ex.name)))));
     };
-    search.oninput = fill;
-    fill();
+    search.oninput = showMatches;
+    showMatches();
     const id = await openDialog('Agregar ejercicio', [
       h('div', { class: 'field' }, h('label', { for: 'ex-q' }, 'Buscar por nombre'), search), list,
       submitButton('cancel', 'Cancelar', 'btn wide'),
@@ -378,12 +363,4 @@ class NuevaView {
     const { routineName } = await this.app.finishSession(chosen);
     toast(chosen.length ? `Sesión guardada y rutina ${routineName} actualizada.` : 'Sesión guardada.');
   }
-}
-
-// The fields of the edit dialog for one value of this kind.
-function fieldsFor(kind, v, step = 2.5) {
-  if (kind === 'cardio') return [{ id: 'kmh', label: 'Velocidad (km/h)', value: v.kmh }, { id: 'min', label: 'Tiempo (min)', value: v.min }];
-  if (kind === 'time') return [{ id: 'seconds', label: 'Segundos', value: v.seconds, integer: true }];
-  if (v.kg == null) return [{ id: 'reps', label: 'Repeticiones', value: v.reps, integer: true }];
-  return [{ id: 'kg', label: `Peso (kg, de a ${num(step)})`, value: v.kg }, { id: 'reps', label: 'Repeticiones', value: v.reps, integer: true }];
 }
