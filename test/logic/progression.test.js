@@ -76,6 +76,7 @@ describe('progressRoutine', () => {
     const next = progressRoutine(routineA(), logged, exercises);
     // Set 3 was not done, so its target stays as the base.
     expect(kgs(next.items[0].sets)).toEqual([42.5, 42.5, 37.5]);
+    expect(next.items[0].reason).toEqual({ feel: 'facil', change: { set: 1, deltaKg: 2.5 } });
   });
 
   test('progresses only the cardio work sets', () => {
@@ -97,6 +98,7 @@ describe('progressRoutine', () => {
     const before = structuredClone({ routine, logged });
     const next = progressRoutine(routine, logged, exercises);
     expect(kgs(next.items[0].sets)).toEqual([60, 60, 55]);
+    expect(next.items[0].reason).toEqual({ feel: 'demasiado', change: { set: 2, deltaKg: -5 } });
     expect(next.items.slice(1)).toEqual(routine.items.slice(1));
     expect({ routine, logged }).toEqual(before);
   });
