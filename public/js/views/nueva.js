@@ -1,8 +1,9 @@
 // Nueva sesión (docs/design/screens.md): do today's workout and log each set with few taps.
 import { announce, fill, h, openDialog, submitButton, toast } from '../dom.js';
-import { FEELS, changeText, daysBetween, fold, num, plateLabel, plural, previewText, reasonText, shortDate, shortValue } from '../format.js';
+import { FEELS, changeText, daysBetween, num, plateLabel, plural, previewText, reasonText, shortDate, shortValue } from '../format.js';
+import { pickExercise } from '../exercise-picker.js';
 import { askNumbers, fieldsFor } from '../numbers-dialog.js';
-import { cardioParts, changeSetCount, defaultItem, draftItem, isFinished, lastTimeOf, progress, startDraft } from '../session.js';
+import { anyMarked, cardioParts, changeSetCount, defaultItem, draftItem, isFinished, lastTimeOf, progress, startDraft } from '../session.js';
 
 const HOLD_MS = 1000;
 const HOLD_MOVE_PX = 10;
@@ -15,7 +16,11 @@ export function renderNueva(root, app) {
       h('a', { class: 'btn', href: '#rutinas' }, 'Ir a Rutinas')));
     return;
   }
-  if (!app.draft || !app.routineById(app.draft.routineId)) app.saveDraft(startDraft(app.routineById(app.nextRoutineId())));
+  // Until a set is marked, the session follows its routine: an edit in Rutinas or new targets
+  // from another device start it again.
+  const routine = app.draft && app.routineById(app.draft.routineId);
+  if (!routine) app.saveDraft(startDraft(app.routineById(app.nextRoutineId())));
+  else if (routine.updatedAt !== app.draft.routineUpdatedAt && !anyMarked(app.draft)) app.saveDraft(startDraft(routine));
   const view = new NuevaView(root, app);
   view.render();
 }
@@ -297,23 +302,8 @@ class NuevaView {
   }
 
   async addExercise() {
-    const inSession = new Set(this.draft.items.map((it) => it.exercise));
-    const choices = this.app.liveExercises().filter((ex) => !inSession.has(ex.id)).sort((a, b) => a.name.localeCompare(b.name));
-    if (!choices.length) return toast('No hay más ejercicios en tu lista. Creálos en Rutinas.');
-    const search = h('input', { id: 'ex-q', type: 'search', autocomplete: 'off' });
-    const list = h('ul', { class: 'day-list pick-list' });
-    const showMatches = () => {
-      const q = fold(search.value);
-      list.replaceChildren(...choices.filter((ex) => fold(ex.name).includes(q)).map((ex) =>
-        h('li', {}, h('button', { class: 'item', type: 'submit', value: ex.id }, h('span', { class: 't' }, ex.name)))));
-    };
-    search.oninput = showMatches;
-    showMatches();
-    const id = await openDialog('Agregar ejercicio', [
-      h('div', { class: 'field' }, h('label', { for: 'ex-q' }, 'Buscar por nombre'), search), list,
-      submitButton('cancel', 'Cancelar', 'btn wide'),
-    ]);
-    const exercise = this.app.exerciseById(id);
+    const id = await pickExercise(this.app, { exclude: new Set(this.draft.items.map((it) => it.exercise)) });
+    const exercise = id && this.app.exerciseById(id);
     if (!exercise) return;
     this.draft.items.push(draftItem(defaultItem(exercise, this.app.liveSessions())));
     this.draft.open = this.draft.items.length - 1;
@@ -332,7 +322,7 @@ class NuevaView {
     ]);
     const routine = this.app.routineById(id);
     if (!routine || routine.id === this.draft.routineId) return;
-    if (this.anyMarked()) {
+    if (anyMarked(this.draft)) {
       const sure = await openDialog('¿Cambiar de rutina?', [
         h('p', { class: 'muted' }, 'Se pierde lo que marcaste en esta sesión.'),
         h('div', { class: 'row-actions' }, submitButton('yes', 'Cambiar de rutina', 'btn danger'), submitButton('no', 'Cancelar')),
@@ -342,8 +332,6 @@ class NuevaView {
     this.app.saveDraft(startDraft(routine));
     this.render();
   }
-
-  anyMarked() { return this.draft.items.some((it) => progress(it).done > 0 || it.feel); }
 
   async finish() {
     if (!this.draft.items.some((it) => progress(it).done > 0)) return toast('Marcá al menos una serie antes de terminar.');

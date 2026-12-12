@@ -2,10 +2,10 @@
 // update the cache in the background (stale-while-revalidate). Never cache /api, a redirect
 // (the Access login) or an error. Every page load gets the cached "/": the asset server
 // redirects /index.html to /, and a browser refuses a redirected answer for a page load.
-const CACHE = 'app-v5';
+const CACHE = 'app-v6';
 const APP_FILES = [
   '/', '/manifest.webmanifest', '/icon.svg', '/css/app.css', '/css/uplot.css',
-  '/js/app.js', '/js/chart.js', '/js/db.js', '/js/dom.js', '/js/evolution.js', '/js/format.js', '/js/numbers-dialog.js', '/js/session.js', '/js/sync.js', '/js/views/ajustes.js', '/js/views/evolucion.js', '/js/views/musculos.js', '/js/views/nueva.js', '/js/views/registro.js', '/js/vendor/idb.js', '/js/vendor/uplot.js',
+  '/js/app.js', '/js/chart.js', '/js/db.js', '/js/dom.js', '/js/evolution.js', '/js/exercise-picker.js', '/js/format.js', '/js/numbers-dialog.js', '/js/session.js', '/js/sortable.js', '/js/sync.js', '/js/views/ajustes.js', '/js/views/evolucion.js', '/js/views/rutinas.js', '/js/views/musculos.js', '/js/views/nueva.js', '/js/views/registro.js', '/js/vendor/idb.js', '/js/vendor/uplot.js',
   '/js/shared/coverage.js', '/js/shared/merge.js', '/js/shared/muscles.js', '/js/shared/progression.js', '/js/shared/rotation.js', '/js/shared/routine-changes.js',
 ];
 

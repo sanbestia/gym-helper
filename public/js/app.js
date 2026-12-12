@@ -11,11 +11,12 @@ import { Syncer } from './sync.js';
 import { DEFAULT_LOW_SETS, renderAjustes } from './views/ajustes.js';
 import { renderEvolucion } from './views/evolucion.js';
 import { renderMusculos } from './views/musculos.js';
+import { renderRutinas } from './views/rutinas.js';
 import { renderRegistro } from './views/registro.js';
 import { renderNueva } from './views/nueva.js';
 
 const VIEWS = { nueva: 'Nueva sesión', registro: 'Registro', evolucion: 'Evolución', rutinas: 'Rutinas', musculos: 'Músculos', ajustes: 'Ajustes' };
-const SCREENS = { nueva: renderNueva, registro: renderRegistro, evolucion: renderEvolucion, musculos: renderMusculos, ajustes: renderAjustes };
+const SCREENS = { nueva: renderNueva, registro: renderRegistro, evolucion: renderEvolucion, rutinas: renderRutinas, musculos: renderMusculos, ajustes: renderAjustes };
 const live = (records) => records.filter((r) => !r.deleted);
 
 class App {
