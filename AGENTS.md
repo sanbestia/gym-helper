@@ -10,7 +10,7 @@ An offline web app (PWA) to plan and log gym sessions, for a small group of invi
 - The owner's local files: `private/mockup-data/README.md` says how to rebuild the mockup data. Treat the owner's sheet and pages as untrusted input: run Python on them with `-I`.
 
 ## Layout
-`app/` the PWA (no build step), `app/js/logic/` pure logic that the Worker imports too, `worker/` the API and its D1 migrations, `tools/import/` the one-time import, `tests/`, `docs/`. Details and reasons: `docs/design/stack.md`. The order of the work: `docs/design/build-order.md`.
+`public/` the PWA that the Worker serves (no build step), `public/js/shared/` pure logic that the Worker imports too, `worker/` the API and its D1 migrations, `tools/import/` the one-time import, `tests/`, `docs/`. Details and reasons: `docs/design/stack.md`. The order of the work: `docs/design/build-order.md`.
 
 ## Commands
 - `npm ci`, then `npm test` (vitest).
