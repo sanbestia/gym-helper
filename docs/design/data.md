@@ -1,0 +1,88 @@
+# Data
+
+All data lives in **Cloudflare D1**, behind one Cloudflare Worker (see `sync.md`). Each device keeps a full copy in IndexedDB. The code repo holds no personal data: the plan, the weights and the history are only in D1 and on the devices.
+
+## Tables in D1
+
+```
+exercises (user_id, id, updated_at, deleted, rev, data)   the catalog
+routines  (user_id, id, updated_at, deleted, rev, data)   the routines and their order
+sessions  (user_id, id, updated_at, deleted, rev, data)   the logged sessions
+settings  (user_id, id, updated_at, deleted, rev, data)   Ajustes values, for example the "Poco" limit
+```
+
+- The primary key of each table is `(user_id, id)`. Each table has an index on `(user_id, rev)` for the pull.
+- `user_id` is the Access user id (`sub`). It is in every table from the first day, so more users need no data change.
+- `rev` is a number per user that the server raises on each write. The pull asks for the rows above the device's last `rev`.
+- `data` is the record below as JSON text. The app reads and writes whole records, so the columns stay few.
+- The tables change only through numbered migrations in `worker/migrations/`. Each migration must work with the code that is live before it, because CI applies it before the new code goes live.
+
+## Records
+
+Every record has `id`, `updatedAt` (ISO time) and `deleted` (true or false).
+
+### Session
+```json
+{"id":"s-8f3k2a","updatedAt":"2026-12-11T19:42:10Z","deleted":false,
+ "routineId":"rutina-a","routineName":"Rutina A","date":"2026-12-11",
+ "items":[
+   {"exercise":"press-banca","name":"Press de banca","feel":"facil",
+    "sets":[{"kg":40,"reps":10},{"kg":40,"reps":10},{"kg":40,"reps":10},{"kg":40,"reps":8}]},
+   {"exercise":"intervalos","name":"Intervalos","feel":"desafiante",
+    "sets":[{"part":"warmup","kmh":8,"min":5},{"part":"work","kmh":12,"min":2},{"part":"work","kmh":12,"min":2}]}
+ ]}
+```
+- `routineName` and each item's `name` are **snapshots**: the names on the day of the session. A later rename or delete of the routine or the exercise does not change them (owner's decision, 2026-12-11). `routineId` can point to a deleted routine, or be `null` for the sessions imported from the sheet.
+- `items` holds only the exercises that the user did. An exercise with no set done is not saved. Cardio is an item like the others, so a session without cardio has no cardio.
+- A set is in `sets` only if the user marked it done. Its numbers are the target, or the numbers the user entered with a long press. A cardio set has `part`: `warmup`, `work` or `cooldown`. The rest between sets is not logged.
+- **Edit** a past session: save the full session again with the same `id` and a newer `updatedAt`.
+- **Delete**: save it with `"deleted": true`. The app hides it, and sync tells the other devices.
+- `feel`: `facil`, `desafiante`, `demasiado`, or `null` when the user did not answer. It drives the progression.
+
+### Exercises and routines
+```json
+{"exercises":[
+   {"id":"press-banca","name":"Press de banca","kind":"kg","step":2.5,
+    "means":"discos","muscles":{"p":["pectorals"],"s":["anterior_delts","triceps"]},
+    "sheetNames":["Press banca"],"updatedAt":"...","deleted":false}],
+ "routines":[
+   {"id":"rutina-a","name":"Rutina A","order":1,
+    "items":[
+      {"exercise":"press-banca","sets":[{"kg":40,"reps":10},{"kg":40,"reps":10},{"kg":40,"reps":10}]},
+      {"exercise":"intervalos","note":"","cardio":{
+         "warmup":{"on":true,"kmh":8,"min":5},
+         "sets":[{"kmh":12,"min":2},{"kmh":12,"min":2}],
+         "rest":{"kmh":5,"min":2},
+         "cooldown":{"on":true,"kmh":8,"min":3}}}],
+    "updatedAt":"...","deleted":false}]}
+```
+- **Exercise catalog.** One list of exercises. A routine item points to a catalog id, so one exercise can be in several routines and its history stays in one place. The import adds every exercise name of the sheet to the catalog. The user adds more with **Crear ejercicio**.
+- `kind`: `kg` (weight × reps), `bw` (body weight × reps), `time` (seconds), `cardio` (km/h and minutes). The kind does not change after the first session, because the logged sets depend on it.
+- `sheetNames`: the names of this exercise in the sheet, so its old sessions count as its history. The import map for the owner to check is private (`exercise-map.local.md`).
+- `means` is shown as a small note next to the weight: `total de ambas mancuernas`, `pila / 2 (polea móvil)`, `discos`, `máquina`, `peso corporal`.
+- `step` is the smallest change for that exercise (kg, or km/h for cardio). The import sets it from the history.
+- **Sets.** An item has any number of sets (1 or more), each with its own target. The user changes the number in Rutinas, or for one session in Nueva sesión.
+- **Cardio** has optional warm-up and cool-down (each with speed and time), 1 or more work sets (each with speed and time), and a rest between work sets (speed and time) that the app shows only when there are 2 or more work sets. Warm-up and cool-down look quieter than the work sets.
+
+## Rotation ("Nueva sesión")
+- The next routine is the routine after the routine of the newest session (by date), in `order`. After the last routine, it starts again. The user changes the order in Rutinas by dragging.
+- The user can choose another routine on the Nueva sesión tab (for example after a break).
+
+## A session is a copy of its routine
+- Nueva sesión starts from a copy of the routine. Changes in the session (one set more or less, an exercise added or removed, warm-up on or off, a number changed with a long press) change only that session.
+- **At the end of the session**, if the shape of the session is different from the routine, a dialog lists each difference with a checkbox: an exercise added, an exercise removed, a different number of sets, warm-up or cool-down on or off, a different number of cardio sets. **Actualizar rutina** saves the checked changes in the routine; **Dejar la rutina como está** saves none. Numbers (kg, reps, km/h, minutes) are not in the list: the progression rule handles them (pattern from Hevy, see `docs/research/ui-patterns/`).
+- Then the progression rule sets the next targets of each exercise that is still in the routine.
+
+## Progression rule (owner's decision, 2026-12-11)
+The user answers one short survey below each exercise: **Fácil**, **Desafiante** or **Demasiado**. The answer, not the logged reps, decides the next targets. Take the last logged session of the exercise (from any routine that has it, because one exercise can be in several routines):
+- **Fácil** → one set goes up one `stepKg`: the first set that is lighter than the set before it; if all sets have the same weight, set 1.
+- **Desafiante** → keep all weights.
+- **Demasiado** → one set goes down one `stepKg`, the exact reverse of a step up: the last set that is heavier than the set after it; if all sets have the same weight, the last set.
+- **No answer** → keep all weights.
+- **Body-weight and timed exercises** → the answer is saved, but the target does not change.
+
+Example, up: 50/50/50 → 52.5/50/50 → 52.5/52.5/50 → 52.5/52.5/52.5. Down from 52.5/52.5/50 → 52.5/50/50.
+
+Cardio uses the same three answers on every work set: Fácil → +0.5 km/h, Desafiante → same speed, Demasiado → −0.5 km/h. Warm-up, cool-down and rest do not change.
+
+The weights come from the sets done in that session, so a weight the user changed with a long press counts. Next to the target, the app shows the reason in a few words ("Sube la serie 1 (+2,5 kg): la última vez fue fácil"). After an answer, the open exercise shows the result at once ("La próxima vez: serie 1 a 47,5 kg").

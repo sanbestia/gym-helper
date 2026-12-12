@@ -1,0 +1,7 @@
+# Personal data: the owner's plan, history and sheet. Never commit these.
+private/
+*.local.*
+*.xlsx
+
+# Test browser output (screenshots and logs can show personal data)
+.playwright-mcp/

@@ -1,0 +1,70 @@
+# Screens
+
+Visual rules: `/DESIGN.md`. Mockup: `docs/design/mockup/index.html`.
+
+## Frame
+- **Top bar** (56 px): the screen title on the left. On the right: the sync status in a few words ("Sincronizado 19:42", "3 cambios sin subir", "Sin conexión") and the gear button for **Ajustes**.
+- **Bottom tab bar** (64 px + safe area): **Nueva sesión · Registro · Evolución · Rutinas · Músculos**. Each tab has an icon and a label. The current tab has a bar above its icon and bold text, so it is not shown by color alone.
+
+## Nueva sesión
+Job: do today's workout and log each set with as few taps as possible.
+- **Header block:** the routine name in large type ("Rutina A"), "Siguiente en la rotación · 1 de 5", and when this routine was done last. **Cambiar rutina** opens the list of routines (a confirmation first if sets are already marked).
+- **One exercise open at a time.** Closed exercises show one line: name, target ("3 series · 40 kg × 10") and progress ("2/3 hechas"). Tap a closed exercise to open it.
+- **Open exercise:**
+  - what the weight means, and the reason for the target ("Sube la serie 1 (+2,5 kg): la última vez fue fácil");
+  - one **plate** per set with the target; below, last time's numbers;
+  - **tap a plate** = done, tap again = not done (any set, any order). The first set that is not done is yellow;
+  - **hold a plate 1 second** = the edit dialog (kg and reps, or km/h and minutes, or seconds). Saving marks it done. A bar fills the plate during the hold; moving the finger cancels. On the PC: right click, the context-menu key or Shift+F10;
+  - **Series de hoy − N +**: one set more or less, for this session only;
+  - **¿Cómo estuvo este ejercicio?** Fácil / Desafiante / Demasiado, then "La próxima vez: …";
+  - **Quitar de esta sesión**, with **Deshacer** in the message;
+  - when all sets are done and the survey has an answer, the next exercise opens.
+- **Cardio** is an exercise like the others. Its plates: warm-up (dashed, gray, label "Calentar"), the work sets, cool-down ("Enfriar"). Under them, one line "Descanso entre series: 1,5 min a 5 km/h" (only with 2 or more work sets; tap to change it), and two checkboxes: Calentamiento, Enfriamiento.
+- **Agregar ejercicio a esta sesión**: the exercise search (see Rutinas).
+- **Terminar sesión**: saves the session. If its shape changed, the update dialog opens first (`data.md`, A session is a copy of its routine). Then the message "Sesión guardada" or "Sesión guardada y rutina Rutina A actualizada".
+- States: no routines → a message and a link to Rutinas; loading → "Cargando tu rutina…".
+
+## Registro
+Job: see and fix past sessions, like the "Registro" sheet.
+- Sessions by date, newest first, grouped by month, 40 at a time ("Ver 40 sesiones más"). Each row: the routine name **as it was that day**, "8 ejercicios · 24 series", the cardio names only if cardio was done, and the date.
+- Tap a session → only the exercises done, each with its sets and "Cómo estuvo". Tap a set to correct it. **Borrar sesión** asks for confirmation.
+- States: empty, loading, and a file that could not be read with **Reintentar**.
+
+## Evolución
+Job: see how each exercise changed, and compare exercises.
+- **List:** a search field; filter chips **En rutinas / Todos / one chip per routine**; the period **3 meses / 1 año / Todo**. Two groups: **En tus rutinas** and **Fuera de las rutinas** (exercises of the history that no routine has now). Each exercise shows once, with the names of all routines that have it. Each row: last date, the last value with its unit, and the change in the chosen period ("▲ +10 kg en 3 meses"). The same period for all rows, so the rows compare.
+- **Detail:** the routines that have it and its name in the sheet; a switch for the measure (Peso máximo / Volumen; for cardio Velocidad máxima / Minutos de trabajo; for body weight Repeticiones en total / Mejor serie); the period; a summary line "Al inicio: 50 kg (17 dic 2025) · Ahora: 42,5 kg (8 dic 2026) · ▼ −7,5 kg (−15 %)".
+- **Chart:** title with the measure and unit; y axis with 4 to 6 labelled gridlines with the unit, not from zero, with space under the lowest point; x axis by months (or years for Todo); the time scale is real, so gaps show. A line over more than 3 weeks without the exercise is dashed, with a one-line legend. Tap the chart → the nearest session shows under it. Below: every session of the period with its sets.
+- States: no sessions in the period → "Elegí un período más largo"; no history at all → empty message.
+
+## Rutinas
+Job: change the plan. This is the editing tab.
+- **List:** the routines in rotation order, with a drag handle (⋮⋮) at the left of each; the next one is marked "Siguiente". **Nueva rutina** adds one and opens it with the name selected.
+- **Editor** (tap a routine): the name field (a rename does not change past sessions); each exercise with a drag handle, **Editar ejercicio**, **Quitar** (with Deshacer), the target plates (tap one to change it), **Series − N +**. Cardio: its plates, the rest line, and the two checkboxes. **Agregar ejercicio**; **Borrar rutina** (with confirmation: "Las sesiones pasadas conservan su nombre y sus series").
+- **Drag** (owner's decision, 2026-12-11): only the handle starts a drag, so a finger can still scroll the list.
+  - On press, every row collapses to its name in 0.2 s. The page scrolls so the held row stays under the finger.
+  - Moves count only after 0.3 s, so nothing moves by mistake while the layout changes. A release before 0.3 s changes nothing.
+  - Then the held row (lifted, with a white outline) glides to the finger in 0.1 s (if the finger moved during the 0.3 s) and follows it exactly. The rows it passes slide to open its new place. Near the top or bottom edge, the page scrolls, but only while the list goes on past that edge.
+  - On drop, the rows expand again in 0.2 s, and the moved row stays where it was dropped.
+  - With the keyboard: focus the handle and press Arrow Up or Down; a screen reader hears "Rutina A: posición 3 de 5".
+- **Agregar ejercicio** dialog: a search field over the catalog, in two groups (En tus rutinas / Otros ejercicios), and **Crear «…»**. The create and **Editar ejercicio** form: name, kind (fixed after creation), what the weight means, the step, and the main and secondary muscles as checkboxes.
+- Changes apply from the next session. Past sessions do not change.
+
+## Músculos
+Job: see which muscles the training works, and which ones it misses.
+- Three views:
+  - **Todas las rutinas** (first): the sets of each muscle in one full rotation (every routine once). A summary box: "1 músculo sin trabajo · 5 músculos con poco (menos de 6 series)", with the names. The list goes from fewest to most sets; each low muscle has a text badge "! Sin trabajo" (0 sets) or "! Poco" (below the limit), not only a color. The limit is in Ajustes (default 6, from Schoenfeld 2017).
+  - **Por rutina:** choose a routine; primary muscles in full color, secondary lighter, with a legend in words.
+  - **Últimos 7 días:** the real sets of the last 7 days.
+- Counting: primary = 1 set, secondary = 0.5. Cardio does not count.
+- **Tap a muscle** (on the map or the list) → its name, its sets, and **Lo trabajan** as a list: one line per exercise, "exercise · principal/secundario · routine, N series".
+
+## Ajustes (gear button)
+- Sync status: last sync, changes waiting, or the last error in words. **Sincronizar ahora**. When the login expired: "Tu sesión venció" and **Volver a entrar**.
+- **Cuenta:** "Entraste como <email>" and **Cerrar sesión**. There is no token and no device setup: Cloudflare Access handles the login (see `sync.md`).
+- **Avisos en Músculos:** the "Poco" limit (sets per rotation).
+- **Exportar JSON** (exercises, routines and sessions, as one file).
+
+## Language
+
+The UI text is Rioplatense Spanish with vos (Tocá, Elegí, Pegá), as in the owner's own map page. Use "celular" and "computadora". "PC" means peso corporal, as in the sheet. Muscle and exercise names use sentence case. Series are named by number ("serie 1"), never with ordinal marks ("1.ª").

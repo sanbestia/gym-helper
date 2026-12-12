@@ -1,0 +1,34 @@
+# Gym helper: design (draft, 2026-12-11)
+
+A small offline web app (PWA) that replaces the owner's routine sheet (an xlsx file). It works on a mid-range Android phone and on the PC, with shared data.
+
+| File | Subject |
+|---|---|
+| `screens.md` | The tabs and what each one shows |
+| `mockup/` | Clickable mockup of the 5 tabs and Ajustes. Open `mockup/index.html` through a local web server (`python3 -m http.server` in that folder). Visual rules: `/DESIGN.md`. It reads the owner's private plan and history from `mockup/data.local.js` and `mockup/history.local.js`, which a private builder writes and git ignores. Without them it opens empty |
+| `exercise-map.local.md` | Private, not in git: which sheet name feeds which exercise |
+| `data.md` | The data files, the records, the rotation and the progression rule |
+| `sync.md` | How the phone and the PC stay in step through one Cloudflare Worker and D1 |
+| `import.md` | The one-time import of the sessions from the xlsx |
+| `stack.md` | Technology, size budget, repo, tests and CI/CD |
+
+## Decisions made by the user
+- Storage: **Cloudflare D1** behind one Cloudflare Worker that also serves the app, with **Cloudflare Access** for the login. `user_id` in every table, so other people can use the app later (2026-12-12; this replaces the private GitHub data repo of 2026-12-11).
+- The code repo is **public** from the start (2026-12-12). Nothing secret or personal goes into git: `docs/research/security/public-repo.md`.
+- Scale: **invited people only** (Cloudflare Access email allow-list). A larger version would be a new private repo with the changes in `docs/research/security/` (2026-12-12).
+- Simple app with tabs, close to the sheet. openGym was rejected as "too crowded".
+- Tabs: **Nueva sesión · Registro · Evolución · Rutinas · Músculos**, and Ajustes as a gear icon at the top right.
+- Phone: **Android, mid-range** ("not high end"): the app must not use many resources.
+- No rest timer for now.
+- Rules from the sheet that the app keeps: dumbbell weight is the total of both dumbbells; with a moving pulley, the logged weight is the stack weight / 2; fixed reps per set; no supersets.
+
+- Rutinas is the editing tab: routines can be created, renamed, deleted and reordered; exercises come from one catalog with search and "Crear ejercicio"; any number of sets (2026-12-11).
+- A session is a copy of its routine; at the end, a dialog offers to save the shape changes in the routine (2026-12-11).
+- Cardio is a list of sets with speed and time, optional warm-up and cool-down, and a rest (speed and time) between sets (2026-12-11).
+- Past sessions keep the routine name of their day (2026-12-11).
+- Coverage rule: every muscle is in 1 focused exercise or in 3 related exercises over the rotation. The app logic gets a function for it, tested with sample plans; the owner's own plan is checked in a private note (2026-12-12).
+- The owner's training plan is **private**: it is never in git. The exercise list is not private, but it goes into the repo only after it is expanded (2026-12-12).
+- Músculos flags muscles with 0 sets ("Sin trabajo") and fewer than 6 sets per rotation ("Poco"); the limit is editable (2026-12-11).
+
+## Prior art
+`docs/research/prior-art/` (the apps, the sync code and the libraries this design builds on). UI patterns for round 3: `docs/research/ui-patterns/`.

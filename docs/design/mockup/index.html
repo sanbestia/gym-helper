@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121212">
+<title>Gym helper: maqueta</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="data.local.js" defer></script>
+<script src="history.local.js" defer></script>
+<script src="start.js" defer></script>
+</head>
+<body>
+<div class="mock" role="region" aria-label="Controles de la maqueta">
+  <span id="mock-note">Maqueta. Rutinas tiene el plan aprobado. Registro, Evolución y Músculos usan tu historial real del Excel (solo en esta computadora). Los cambios no se guardan al recargar.</span>
+  <label for="mock-state">Ver estado:</label>
+  <select id="mock-state">
+    <option value="ok">Normal</option>
+    <option value="pending">Cambios sin subir</option>
+    <option value="offline">Sin conexión</option>
+    <option value="error">Error de sincronización</option>
+    <option value="empty">Sin datos (primer uso)</option>
+    <option value="loading">Cargando</option>
+  </select>
+</div>
+
+<div class="app">
+  <header class="top">
+    <h1 id="title">Nueva sesión</h1>
+    <span class="sync" id="sync" role="status"></span>
+    <button class="icon-btn" id="gear" type="button" aria-label="Ajustes">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    <section id="v-nueva" aria-labelledby="title"></section>
+    <section id="v-registro" hidden></section>
+    <section id="v-evolucion" hidden></section>
+    <section id="v-rutinas" hidden></section>
+    <section id="v-musculos" hidden></section>
+    <section id="v-ajustes" hidden></section>
+  </main>
+
+  <nav class="tabs" aria-label="Secciones">
+    <a href="#nueva" data-view="nueva" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="7" width="3" height="10" rx="1"/><rect x="18" y="7" width="3" height="10" rx="1"/><path d="M6 12h12M1 12h2M21 12h2"/></svg>
+      Nueva sesión</a>
+    <a href="#registro" data-view="registro">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+      Registro</a>
+    <a href="#evolucion" data-view="evolucion">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-8"/></svg>
+      Evolución</a>
+    <a href="#rutinas" data-view="rutinas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="4" cy="6" r=".6"/><circle cx="4" cy="12" r=".6"/><circle cx="4" cy="18" r=".6"/></svg>
+      Rutinas</a>
+    <a href="#musculos" data-view="musculos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="4.5" r="2.2"/><path d="M7 8.5h10l-1.5 6H8.5zM9 14.5 8 22M15 14.5l1 7.5M7 8.5 4 14M17 8.5l3 5.5"/></svg>
+      Músculos</a>
+  </nav>
+</div>
+
+<dialog id="dlg-set" aria-labelledby="dlg-set-t">
+  <form method="dialog" id="set-form">
+    <h2 id="dlg-set-t">Editar serie</h2>
+    <p class="muted" id="dlg-set-s"></p>
+    <div id="set-fields"></div>
+    <div class="row-actions">
+      <button class="btn primary" value="save" type="submit">Guardar</button>
+      <button class="btn" value="cancel" type="submit">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-day" aria-labelledby="dlg-day-t">
+  <h2 id="dlg-day-t">Elegir rutina</h2>
+  <ul class="day-list" id="day-list"></ul>
+  <form method="dialog"><button class="btn wide" type="submit">Cancelar</button></form>
+</dialog>
+
+<dialog id="dlg-confirm" aria-labelledby="dlg-confirm-t">
+  <form method="dialog">
+    <h2 id="dlg-confirm-t"></h2>
+    <p class="muted" id="dlg-confirm-p"></p>
+    <div class="row-actions">
+      <button class="btn danger" value="yes" type="submit" id="dlg-confirm-yes"></button>
+      <button class="btn" value="no" type="submit">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-ex" aria-labelledby="dlg-ex-t" class="tall">
+  <h2 id="dlg-ex-t">Agregar ejercicio</h2>
+  <div id="ex-search">
+    <div class="field"><label for="ex-q">Buscar por nombre</label><input id="ex-q" type="search" autocomplete="off"></div>
+    <button class="btn wide" type="button" id="ex-create">Crear un ejercicio nuevo</button>
+    <ul class="day-list pick-list" id="ex-results"></ul>
+    <form method="dialog"><button class="btn wide" type="submit">Cancelar</button></form>
+  </div>
+  <div id="ex-form" hidden>
+    <div class="field"><label for="f-name">Nombre</label><input id="f-name" autocomplete="off"></div>
+    <div class="field"><label for="f-kind">Tipo</label>
+      <select id="f-kind" class="select"><option value="kg">Con peso</option><option value="bw">Peso corporal</option><option value="time">Tiempo</option><option value="cardio">Cardio</option></select>
+      <p class="muted" id="f-kind-note" hidden>El tipo no se cambia: las sesiones pasadas dependen de él.</p></div>
+    <div class="field"><label for="f-means">Qué significa el peso</label><select id="f-means" class="select"></select></div>
+    <div class="field"><label for="f-step">Cuánto sube o baja cada vez (kg o km/h)</label><input id="f-step" inputmode="decimal"></div>
+    <fieldset class="mus-pick"><legend>Músculos principales</legend><div id="f-mus-p" class="check-grid"></div></fieldset>
+    <fieldset class="mus-pick"><legend>Músculos secundarios</legend><div id="f-mus-s" class="check-grid"></div></fieldset>
+    <div class="row-actions">
+      <button class="btn primary" type="button" id="ex-form-save">Guardar ejercicio</button>
+      <button class="btn" type="button" id="ex-form-back">Cancelar</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-update" aria-labelledby="dlg-update-t">
+  <form method="dialog">
+    <h2 id="dlg-update-t">¿Actualizar la rutina <span id="upd-name"></span>?</h2>
+    <p class="muted">Hoy cambiaste la forma de la rutina. Marcá los cambios que querés guardar para las próximas veces. Los pesos y las velocidades siguen la regla de siempre.</p>
+    <ul class="plain checks-list" id="upd-list"></ul>
+    <div class="row-actions">
+      <button class="btn primary" value="update" type="submit">Actualizar rutina</button>
+      <button class="btn" value="keep" type="submit">Dejar la rutina como está</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="live" class="sr-only" aria-live="polite"></div>
+</body>
+</html>
