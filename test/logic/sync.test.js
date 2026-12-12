@@ -1,0 +1,31 @@
+import { expect, test } from 'vitest';
+import { pushBodies } from '../../public/js/sync.js';
+import { syncText } from '../../public/js/format.js';
+
+const entry = (table, id, noteBytes) => ({ table, record: { id, updatedAt: '2026-12-12T18:00:00.000Z', deleted: false, note: 'x'.repeat(noteBytes) } });
+
+test('push bodies stay under the size limit and keep every record once, in order', () => {
+  const entries = Array.from({ length: 60 }, (_, i) => entry(i % 3 ? 'sessions' : 'routines', `r${i}`, 50 + (i * 37) % 400));
+  const maxBytes = 2_000;
+  const bodies = pushBodies(entries, maxBytes);
+  expect(bodies.length).toBeGreaterThan(1);
+  for (const body of bodies) expect(new TextEncoder().encode(JSON.stringify(body)).length).toBeLessThanOrEqual(maxBytes);
+  const sent = bodies.flatMap((body) => Object.values(body).flat().map((r) => r.id));
+  expect([...sent].sort()).toEqual(entries.map((e) => e.record.id).sort());
+  for (const table of ['routines', 'sessions']) {
+    const order = bodies.flatMap((body) => (body[table] ?? []).map((r) => r.id));
+    expect(order).toEqual(entries.filter((e) => e.table === table).map((e) => e.record.id));
+  }
+});
+
+test('nothing to push gives no body', () => {
+  expect(pushBodies([])).toEqual([]);
+});
+
+test('the top bar says what waits, before when it last synced', () => {
+  const at = new Date(2026, 11, 12, 19, 42);
+  expect(syncText({ state: 'ok', at, pending: 0 })).toBe('Sincronizado 19:42');
+  expect(syncText({ state: 'ok', at, pending: 3 })).toBe('3 cambios sin subir');
+  expect(syncText({ state: 'offline', at, pending: 1 })).toBe('Sin conexión · 1 cambio sin subir');
+  expect(syncText({ state: 'expired', at, pending: 0 })).toBe('Tu sesión venció');
+});

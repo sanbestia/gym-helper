@@ -1,0 +1,107 @@
+import { devices } from '@playwright/test';
+import { expect, failOnPageErrors, logIn, openWith, readTable, test, tokenFor, TOKEN_HEADER } from './helpers.js';
+import { plan } from './plan.js';
+
+const syncBar = (page) => page.locator('#sync');
+const plate = (page, label) => page.getByRole('button', { name: new RegExp(`^${label}:`) });
+
+async function syncNow(page) {
+  await page.getByRole('link', { name: 'Ajustes' }).click();
+  await page.getByRole('button', { name: 'Sincronizar ahora' }).click();
+  await expect(syncBar(page)).toHaveText(/^Sincronizado \d\d:\d\d$/);
+}
+
+async function finishFirstSet(page) {
+  await page.getByRole('link', { name: 'Nueva sesión' }).click();
+  await plate(page, 'Serie 1').click();
+  await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  await expect(page.getByText('Sesión guardada.')).toBeVisible();
+}
+
+test('a phone and a computer of one user both log offline, then each sees both sessions', async ({ browser, user }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'this test opens both devices itself');
+  const phoneContext = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 360, height: 800 } });
+  const pcContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await logIn(phoneContext, user);
+  await logIn(pcContext, user);
+  const phone = await phoneContext.newPage(), pc = await pcContext.newPage();
+  const checks = [failOnPageErrors(phone), failOnPageErrors(pc)];
+
+  // The plan starts on the phone and reaches the computer through the server.
+  await openWith(phone, plan, { outbox: true });
+  await syncNow(phone);
+  await pc.goto('/');
+  await syncNow(pc);
+  await pc.getByRole('link', { name: 'Nueva sesión' }).click();
+  await expect(pc.locator('.day-name')).toHaveText('Rutina A');
+
+  await phoneContext.setOffline(true);
+  await pcContext.setOffline(true);
+  await finishFirstSet(phone);
+  await finishFirstSet(pc);
+  await expect(syncBar(phone)).toHaveText(/cambios? sin subir/);
+
+  await phoneContext.setOffline(false);
+  await pcContext.setOffline(false);
+  await syncNow(phone);
+  await syncNow(pc);
+  await syncNow(phone);
+  for (const page of [phone, pc]) {
+    const sessions = await readTable(page, 'sessions');
+    expect(sessions).toHaveLength(plan.sessions.length + 2);
+  }
+  // A second sync with nothing new leaves nothing waiting.
+  await syncNow(pc);
+  await expect(syncBar(pc)).toHaveText(/^Sincronizado/);
+  checks.forEach((check) => check());
+  await phoneContext.close();
+  await pcContext.close();
+});
+
+test('Ajustes shows who is logged in, and the export has the data', async ({ page, user }) => {
+  const check = failOnPageErrors(page);
+  await openWith(page, plan);
+  await syncNow(page);
+  await expect(page.getByText(`Entraste como ${user}@example.com.`)).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exportar todo (JSON)' }).click();
+  const file = await (await download).path();
+  const data = JSON.parse(await (await import('node:fs/promises')).readFile(file, 'utf8'));
+  expect(data.routines.map((r) => r.name).sort()).toEqual(['Rutina A', 'Rutina B']);
+  check();
+});
+
+test('an expired login says so, and offers to log in again', async ({ page, context }) => {
+  const check = failOnPageErrors(page, /status of 401/);
+  await context.setExtraHTTPHeaders({});
+  await page.goto('/#ajustes');
+  await expect(syncBar(page)).toHaveText('Tu sesión venció');
+  await expect(page.getByRole('link', { name: 'Volver a entrar' })).toHaveAttribute('href', '/?entrar');
+  check();
+});
+
+test('another account on this device does not upload the data of the first one', async ({ page, context, request }) => {
+  const check = failOnPageErrors(page);
+  await openWith(page, plan, { outbox: true });
+  await expect(syncBar(page)).toHaveText(/^Sincronizado/);
+  const stranger = `t-otra-${Date.now()}`;
+  await logIn(context, stranger);
+  await page.getByRole('link', { name: 'Nueva sesión' }).click();
+  await plate(page, 'Serie 1').click();
+  await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  await page.getByRole('link', { name: 'Ajustes' }).click();
+  await page.getByRole('button', { name: 'Sincronizar ahora' }).click();
+  await expect(syncBar(page)).toHaveText('Otra cuenta: no se sincroniza');
+  const theirs = await request.get('/api/changes?since=0', { headers: { [TOKEN_HEADER]: await tokenFor(stranger) } });
+  expect((await theirs.json()).changes.sessions).toEqual([]);
+  check();
+});
+
+test('Cerrar sesión deletes the device copy before it goes to the Access logout', async ({ page }) => {
+  await openWith(page, plan);
+  await page.getByRole('link', { name: 'Ajustes' }).click();
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await page.getByRole('dialog', { name: '¿Cerrar sesión?' }).getByRole('button', { name: 'Cerrar sesión' }).click();
+  await page.waitForURL('**/cdn-cgi/access/logout');
+  expect((await page.evaluate(() => indexedDB.databases())).map((d) => d.name)).not.toContain('gym-helper');
+});

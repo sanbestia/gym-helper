@@ -42,7 +42,9 @@ The data on each device is the main copy (IndexedDB). The server copy in Cloudfl
 - A write needs the app's own `Origin` and JSON (`Content-Type: application/json`), so another site cannot write with the user's login cookie.
 
 ## Traps
-- **Expired login.** When the Access session ends, an API call gets a redirect to the login page, not JSON. Calls use `redirect: 'manual'`; a redirect or a 401 means "Tu sesión venció": Ajustes shows **Volver a entrar**, and the data on the device is safe.
+- **Expired login.** When the Access session ends, an API call gets a redirect to the login page, not JSON. Calls use `redirect: 'manual'`; a redirect or a 401 means "Tu sesión venció": Ajustes shows **Volver a entrar**, and the data on the device is safe. **Volver a entrar** loads `/?entrar`, which the service worker sends to the network, so Access can ask for the login.
+- **Another account on one device.** The device keeps the account of its data (`owner`, from `GET /api/me`). Each sync checks it first: if another person logged in, the sync stops ("Otra cuenta: no se sincroniza"), so it never uploads the first person's data to the second account.
+- **Cerrar sesión** deletes the device copy, then opens the Access logout (`/cdn-cgi/access/logout`). With changes not yet uploaded, the dialog says that they are lost.
 - **Offline start.** The service worker serves the cached app files, so the app opens with no signal. It never caches a login page or an `/api` answer as an app file.
 - **Device clocks.** `updatedAt` comes from the device clock. A phone clock that is very wrong can make an old edit win. The server rejects an `updatedAt` more than 1 day in the future.
 - **Free limits.** D1 free: 5 million rows read and 100,000 rows written per day, 500 MB per database. Since 2026-09-01, queries fail after the daily limit. A sync with no changes reads only the index on `(user_id, rev)`, so one user stays far below the limits.
@@ -50,4 +52,4 @@ The data on each device is the main copy (IndexedDB). The server copy in Cloudfl
 ## Tests
 - Logic: the merge rule (newest wins, delete stays deleted, equal times keep the stored copy).
 - Worker in the Workers runtime with a local D1 and the real migrations: no valid token gives 401; user A cannot read user B; push then pull returns the same records; a second sync changes nothing.
-- End to end: two browsers (phone and PC), edits on both while offline, then sync.
+- End to end: two browsers (phone and PC), edits on both while offline, then sync. The screen tests run `wrangler dev` with a local stand-in for the Access team (`test/e2e/access-server.js`), so the Worker checks real signed tokens with its own verifier.

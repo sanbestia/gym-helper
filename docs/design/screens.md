@@ -61,7 +61,7 @@ Job: see which muscles the training works, and which ones it misses.
 
 ## Ajustes (gear button)
 - Sync status: last sync, changes waiting, or the last error in words. **Sincronizar ahora**. When the login expired: "Tu sesión venció" and **Volver a entrar**.
-- **Cuenta:** "Entraste como <email>" and **Cerrar sesión**. There is no token and no device setup: Cloudflare Access handles the login (see `sync.md`).
+- **Cuenta:** "Entraste como <email>" and **Cerrar sesión**, which deletes the data on this device first (it stays on the server). There is no token and no device setup: Cloudflare Access handles the login (see `sync.md`).
 - **Avisos en Músculos:** the "Poco" limit (sets per rotation).
 - **Exportar JSON** (exercises, routines and sessions, as one file).
 

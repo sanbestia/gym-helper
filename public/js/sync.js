@@ -1,0 +1,177 @@
+// The device side of the sync (docs/design/sync.md): push the outbox, then pull what is new.
+// The newest updatedAt wins, with the same merge rule as the server.
+import { TABLES, getMeta, setMeta } from './db.js';
+import { winners } from './shared/merge.js';
+
+export const CHANGE_DELAY_MS = 5_000;
+export const PERIOD_MS = 5 * 60_000;
+export const MAX_PUSH_BYTES = 500_000;   // the server takes 1 MB; half leaves room
+const LOCK_NAME = 'gym-helper-sync';
+
+// A failed sync carries one of these states: offline, expired, not-configured, other-account, error.
+export class SyncError extends Error {
+  constructor(state, detail = state) {
+    super(detail);
+    this.state = state;
+  }
+}
+
+// One API call. Access answers an expired login with a redirect to its login page, not JSON.
+export async function callApi(path, init = {}) {
+  let response;
+  try {
+    response = await fetch(path, { ...init, redirect: 'manual', credentials: 'same-origin', cache: 'no-store' });
+  } catch {
+    throw new SyncError('offline');
+  }
+  if (response.type === 'opaqueredirect' || response.status === 401) throw new SyncError('expired');
+  if (response.status === 503) throw new SyncError('not-configured');
+  if (!response.ok) throw new SyncError('error', `HTTP ${response.status}`);
+  return response.json();
+}
+
+// Split records into push bodies of at most `maxBytes` of JSON each.
+const TABLE_BYTES = 32;   // more than the JSON of `"sessions":[],`
+const byteLength = (text) => new TextEncoder().encode(text).length;
+
+export function pushBodies(entries, maxBytes = MAX_PUSH_BYTES) {
+  const bodies = [];
+  let body = {}, bytes = 2;
+  for (const { table, record } of entries) {
+    const recordBytes = byteLength(JSON.stringify(record)) + 1;
+    if (bytes > 2 && bytes + recordBytes + TABLE_BYTES > maxBytes) {
+      bodies.push(body);
+      [body, bytes] = [{}, 2];
+    }
+    if (!body[table]) { body[table] = []; bytes += TABLE_BYTES; }
+    body[table].push(record);
+    bytes += recordBytes;
+  }
+  if (bytes > 2) bodies.push(body);
+  return bodies;
+}
+
+// One full sync. Returns { pulled }: how many records the pull wrote on this device.
+export async function syncOnce(db, api = callApi) {
+  await checkAccount(db, api);
+  await pushOutbox(db, api);
+  return { pulled: await pull(db, api) };
+}
+
+// The device data belongs to one account. If another person logs in on this device, stop:
+// their sync must never upload the first person's data.
+async function checkAccount(db, api) {
+  const me = await api('/api/me');
+  const owner = await getMeta(db, 'owner');
+  if (owner && owner.userId !== me.userId) throw new SyncError('other-account');
+  if (!owner || owner.email !== me.email) await setMeta(db, 'owner', me);
+}
+
+async function pushOutbox(db, api) {
+  const keys = (await getMeta(db, 'outbox')) ?? [];
+  if (!keys.length) return;
+  const entries = [];
+  for (const key of keys) {
+    const [table, id] = key.split(':');
+    const record = await db.get(table, id);
+    if (record) entries.push({ table, record });
+  }
+  for (const body of pushBodies(entries)) {
+    await api('/api/changes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    await removeSent(db, body);
+  }
+  await removeMissing(db, keys, entries);
+}
+
+// A record that changed again during the push stays in the outbox for the next sync.
+async function removeSent(db, body) {
+  const tx = db.transaction([...TABLES, 'meta'], 'readwrite');
+  const outbox = new Set((await tx.objectStore('meta').get('outbox')) ?? []);
+  for (const [table, records] of Object.entries(body)) {
+    for (const sent of records) {
+      const now = await tx.objectStore(table).get(sent.id);
+      if (now?.updatedAt === sent.updatedAt) outbox.delete(`${table}:${sent.id}`);
+    }
+  }
+  tx.objectStore('meta').put([...outbox], 'outbox');
+  await tx.done;
+}
+
+async function removeMissing(db, keys, entries) {
+  const found = new Set(entries.map(({ table, record }) => `${table}:${record.id}`));
+  const missing = keys.filter((key) => !found.has(key));
+  if (!missing.length) return;
+  const outbox = new Set((await getMeta(db, 'outbox')) ?? []);
+  missing.forEach((key) => outbox.delete(key));
+  await setMeta(db, 'outbox', [...outbox]);
+}
+
+async function pull(db, api) {
+  const since = (await getMeta(db, 'rev')) ?? 0;
+  const { rev, changes } = await api(`/api/changes?since=${since}`);
+  const tx = db.transaction([...TABLES, 'meta'], 'readwrite');
+  let written = 0;
+  for (const table of TABLES) {
+    const incoming = changes[table] ?? [];
+    const stored = new Map();
+    for (const record of incoming) stored.set(record.id, await tx.objectStore(table).get(record.id));
+    for (const record of winners(stored, incoming)) {
+      tx.objectStore(table).put(record);
+      written += 1;
+    }
+  }
+  tx.objectStore('meta').put(rev, 'rev');
+  await tx.done;
+  return written;
+}
+
+// When to sync: app open, back on screen, signal back, after a change, every 5 minutes on
+// screen, and on demand. `onStatus` gets { state, at, pending }; `onPulled` runs after a pull wrote.
+export class Syncer {
+  constructor(db, { onStatus, onPulled, api = callApi }) {
+    Object.assign(this, { db, onStatus, onPulled, api });
+    this.status = { state: 'idle', at: null, pending: 0 };
+    this.changeTimer = null;
+  }
+
+  start() {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.now(); });
+    window.addEventListener('online', () => this.now());
+    setInterval(() => { if (document.visibilityState === 'visible') this.now(); }, PERIOD_MS);
+    return this.now();
+  }
+
+  // After a local change: show the waiting count now, and sync when the changes stop.
+  soon() {
+    clearTimeout(this.changeTimer);
+    this.changeTimer = setTimeout(() => this.now(), CHANGE_DELAY_MS);
+    return this.refreshPending();
+  }
+
+  async now() {
+    clearTimeout(this.changeTimer);
+    const run = () => this.runOnce();
+    return navigator.locks ? navigator.locks.request(LOCK_NAME, run) : run();
+  }
+
+  async runOnce() {
+    this.report({ state: 'syncing' });
+    try {
+      const { pulled } = await syncOnce(this.db, this.api);
+      this.report({ state: 'ok', at: new Date() });
+      if (pulled) await this.onPulled();
+    } catch (error) {
+      this.report({ state: error instanceof SyncError ? error.state : 'error', detail: error.message });
+    }
+    return this.refreshPending();
+  }
+
+  async refreshPending() {
+    this.report({ pending: ((await getMeta(this.db, 'outbox')) ?? []).length });
+  }
+
+  report(change) {
+    this.status = { ...this.status, ...change };
+    this.onStatus(this.status);
+  }
+}

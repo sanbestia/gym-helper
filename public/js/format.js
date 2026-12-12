@@ -74,3 +74,29 @@ export function changeText(change, nameOf) {
     default: return name;
   }
 }
+
+const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+// The sync status in a few words, for the top bar.
+export function syncText({ state, at, pending }) {
+  if (state === 'expired') return 'Tu sesión venció';
+  if (state === 'offline') return pending ? `Sin conexión · ${plural(pending, 'cambio', 'cambios')} sin subir` : 'Sin conexión';
+  if (state === 'other-account') return 'Otra cuenta: no se sincroniza';
+  if (state === 'not-configured') return 'Guardado en este dispositivo';
+  if (state === 'error') return 'No se pudo sincronizar';
+  if (pending) return `${plural(pending, 'cambio', 'cambios')} sin subir`;
+  if (state === 'syncing') return 'Sincronizando…';
+  return at ? `Sincronizado ${hhmm(at)}` : 'Guardado en este dispositivo';
+}
+
+// The same status with what to do, for Ajustes.
+export function syncDetail({ state, detail }) {
+  switch (state) {
+    case 'expired': return 'Tu sesión venció. Los datos de este dispositivo están a salvo: volvé a entrar y se suben.';
+    case 'offline': return 'Sin conexión. Todo queda guardado en este dispositivo y se sube cuando vuelva la señal.';
+    case 'other-account': return 'Entraste con otra cuenta. Los datos de este dispositivo son de la cuenta anterior, así que no se suben. Cerrá sesión y volvé a entrar con la cuenta de antes.';
+    case 'not-configured': return 'El servidor todavía no tiene el login configurado. Todo queda guardado en este dispositivo.';
+    case 'error': return `No se pudo sincronizar (${detail}). Probá de nuevo en un rato.`;
+    default: return '';
+  }
+}

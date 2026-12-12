@@ -1,9 +1,11 @@
-import { expect, test } from '@playwright/test';
-import { failOnPageErrors, hold, openWith, readTable } from './helpers.js';
+import { expect, failOnPageErrors, hold, openWith, readTable, test } from './helpers.js';
 import { plan } from './plan.js';
 
-let checkErrors;
-test.beforeEach(({ page }) => { checkErrors = failOnPageErrors(page); });
+let checkErrors, allowedError;
+test.beforeEach(({ page }) => {
+  allowedError = null;
+  checkErrors = failOnPageErrors(page, { test: (text) => allowedError?.test(text) ?? false });
+});
 test.afterEach(() => checkErrors());
 
 const exercise = (page, name) => page.locator('.ex').filter({ has: page.getByRole('button', { name, exact: false }) });
@@ -34,6 +36,9 @@ test('a tap marks a set and a second tap unmarks it, and the marks survive a rel
   await plate(page, 'Serie 2').click();
   await plate(page, 'Serie 2').click();
   await expect(plate(page, 'Serie 2')).toHaveAttribute('aria-pressed', 'false');
+  // The marks are saved in the background; reload only after the last one is on the device.
+  const savedMarks = async () => (await readTable(page, 'meta')).find((value) => value?.routineId)?.items[0].done;
+  await expect.poll(savedMarks).toEqual([true, false, false]);
   await page.reload();
   await expect(plate(page, 'Serie 1')).toHaveAttribute('aria-pressed', 'true');
   await expect(exercise(page, 'Press de banca').locator('.ex-sum')).toHaveText('1/3 hechas');
@@ -138,6 +143,7 @@ test('the layout has no sideways scroll and every control is at least 44 px', as
 });
 
 test('after one visit the app starts with no network', async ({ page, context }) => {
+  allowedError = /ERR_INTERNET_DISCONNECTED/;   // the sync call while offline
   await openWith(page, plan);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
