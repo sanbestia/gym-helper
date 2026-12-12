@@ -11,5 +11,7 @@ private/
 .dev.vars*
 .wrangler/
 node_modules/
+.venv/
+__pycache__/
 test-results/
 playwright-report/
