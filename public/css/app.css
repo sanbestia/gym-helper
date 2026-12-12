@@ -41,8 +41,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px; background: var(--bg);
   border-bottom: 1px solid var(--surface-2);
 }
-.top h1 { margin: 0; font-size: 20px; font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sync { font-size: 13px; color: var(--muted); text-align: right; line-height: 1.2; }
+.top h1 { margin: 0; font-size: 20px; font-weight: 700; flex: 1 0 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync { font-size: 13px; color: var(--muted); text-align: right; line-height: 1.2; min-width: 0; }   /* wraps before the title is cut */
 .sync.warn { color: var(--danger); }
 .icon-btn {
   width: 48px; height: 48px; display: grid; place-items: center;
@@ -231,6 +231,7 @@ html.sorting-page { overflow-anchor: none; user-select: none; -webkit-user-selec
 .chart .dot.sel { fill: var(--bg); stroke: var(--text); stroke-width: 3; }
 .chart svg { cursor: pointer; }
 .chart text { fill: var(--muted); font-size: 11px; }
+.chart-box { width: 100%; min-height: 220px; cursor: pointer; }
 .chart-t { font-size: 14px; font-weight: 600; margin: 0 0 4px; }
 .legend-line { font-size: 13px; margin: 4px 0 0; }
 .summary { font-size: 15px; margin: 0 0 8px; }

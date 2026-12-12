@@ -25,7 +25,28 @@ test('the service worker caches every file that the app serves, and nothing else
   expect([...cached].sort()).toEqual([...served].sort());
 });
 
-test('the app files fit the first-screen budget', () => {
-  const gzipBytes = appFiles().reduce((sum, path) => sum + gzipSync(readFileSync(fileOf(path))).length, 0);
+// The first screen loads the page, its style sheets and scripts, and every module that those
+// scripts import statically. A module loaded with import() (uPlot) comes later.
+function firstScreenFiles() {
+  const page = readFileSync(join(PUBLIC_DIR, 'index.html'), 'utf8');
+  const linked = [...page.matchAll(/<(?:link rel="stylesheet" href|script type="module" src)="([^"]+)"/g)].map((m) => m[1]);
+  const files = new Set(['/', ...linked]);
+  const queue = linked.filter((path) => path.endsWith('.js'));
+  while (queue.length) {
+    const path = queue.shift();
+    const source = readFileSync(fileOf(path), 'utf8');
+    for (const match of source.matchAll(/^\s*(?:import|export)\b[^;'"()]*?from\s+'([^']+)'|^\s*import\s+'([^']+)'/gm)) {
+      const target = new URL(match[1] ?? match[2], `https://app${path}`).pathname;
+      if (!files.has(target)) { files.add(target); queue.push(target); }
+    }
+  }
+  return [...files];
+}
+
+test('the first screen fits its budget', () => {
+  const files = firstScreenFiles();
+  expect(files).toContain('/js/views/nueva.js');
+  expect(files).not.toContain('/js/vendor/uplot.js');
+  const gzipBytes = files.reduce((sum, path) => sum + gzipSync(readFileSync(fileOf(path))).length, 0);
   expect(gzipBytes).toBeLessThan(FIRST_SCREEN_BUDGET_BYTES);
 });
