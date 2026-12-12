@@ -1,5 +1,5 @@
 // The app: loads the device copy, keeps it in memory, and shows one screen at a time.
-import { $, h } from './dom.js';
+import { $, fill, h } from './dom.js';
 import { DB_NAME, deleteMeta, getMeta, loadAll, openStore, saveLocal, setMeta } from './db.js';
 import { deleteDB } from './vendor/idb.js';
 import { localDay, syncText } from './format.js';
@@ -9,10 +9,11 @@ import { applyChanges, shapeChanges } from './shared/routine-changes.js';
 import { routineShape, sessionRecord } from './session.js';
 import { Syncer } from './sync.js';
 import { DEFAULT_LOW_SETS, renderAjustes } from './views/ajustes.js';
+import { renderRegistro } from './views/registro.js';
 import { renderNueva } from './views/nueva.js';
 
 const VIEWS = { nueva: 'Nueva sesión', registro: 'Registro', evolucion: 'Evolución', rutinas: 'Rutinas', musculos: 'Músculos', ajustes: 'Ajustes' };
-const SCREENS = { nueva: renderNueva, ajustes: renderAjustes };
+const SCREENS = { nueva: renderNueva, registro: renderRegistro, ajustes: renderAjustes };
 const live = (records) => records.filter((r) => !r.deleted);
 
 class App {
@@ -93,7 +94,12 @@ class App {
 
 let app = null;
 
-const currentView = () => (location.hash.slice(1) in VIEWS ? location.hash.slice(1) : 'nueva');
+// The hash is the route: #view or #view/param (for example #registro/s-1234).
+const route = () => {
+  const [view, ...rest] = location.hash.slice(1).split('/');
+  return view in VIEWS ? { view, param: decodeURIComponent(rest.join('/')) || null } : { view: 'nueva', param: null };
+};
+const currentView = () => route().view;
 
 function show(view) {
   $('#title').textContent = VIEWS[view];
@@ -104,12 +110,12 @@ function show(view) {
   });
   const root = $(`#v-${view}`);
   if (!app) return;
-  if (SCREENS[view]) SCREENS[view](root, app);
-  else root.replaceChildren(h('div', { class: 'empty' }, h('p', {}, 'Esta pantalla todavía no está lista. Llega en un próximo cambio de la app.')));
+  if (SCREENS[view]) SCREENS[view](root, app, view === route().view ? route().param : null);
+  else fill(root, h('div', { class: 'empty' }, h('p', {}, 'Esta pantalla todavía no está lista. Llega en un próximo cambio de la app.')));
 }
 
 function storageFailed() {
-  $('#v-nueva').replaceChildren(h('div', { class: 'empty', role: 'alert' },
+  fill($('#v-nueva'), h('div', { class: 'empty', role: 'alert' },
     h('p', {}, 'No se pudo guardar en este navegador. Revisá que no esté en modo incógnito y que tenga espacio libre.')));
 }
 

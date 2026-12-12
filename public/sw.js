@@ -5,7 +5,7 @@
 const CACHE = 'app-v3';
 const APP_FILES = [
   '/', '/manifest.webmanifest', '/icon.svg', '/css/app.css',
-  '/js/app.js', '/js/db.js', '/js/dom.js', '/js/format.js', '/js/numbers-dialog.js', '/js/session.js', '/js/sync.js', '/js/views/ajustes.js', '/js/views/nueva.js', '/js/vendor/idb.js',
+  '/js/app.js', '/js/db.js', '/js/dom.js', '/js/format.js', '/js/numbers-dialog.js', '/js/session.js', '/js/sync.js', '/js/views/ajustes.js', '/js/views/nueva.js', '/js/views/registro.js', '/js/vendor/idb.js',
   '/js/shared/coverage.js', '/js/shared/merge.js', '/js/shared/progression.js', '/js/shared/rotation.js', '/js/shared/routine-changes.js',
 ];
 

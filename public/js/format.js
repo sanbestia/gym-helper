@@ -100,3 +100,8 @@ export function syncDetail({ state, detail }) {
     default: return '';
   }
 }
+
+const MONTH_NAMES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+export const monthTitle = (day) => { const d = dateOf(day); const m = MONTH_NAMES[d.getMonth()]; return `${m[0].toUpperCase()}${m.slice(1)} ${d.getFullYear()}`; };
+export const longDate = (day) => { const d = dateOf(day); return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+export const feelName = (feel) => FEELS.find(([key]) => key === feel)?.[1] ?? null;

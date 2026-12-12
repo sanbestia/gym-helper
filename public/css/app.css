@@ -82,6 +82,11 @@ p { margin: 0 0 8px; }
   background: var(--surface); border: 1px solid var(--line); font-weight: 600;
 }
 .btn:hover { background: var(--surface-2); }
+/* A link that looks like a button or a list row (it goes to another screen). */
+a.btn { display: inline-flex; align-items: center; justify-content: center; color: var(--text); text-decoration: none; }
+a.btn.primary { color: var(--on-accent); }
+a.btn.wide { display: flex; }
+a.item { color: var(--text); text-decoration: none; }
 .btn:active { transform: translateY(1px); }
 .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .btn.primary:hover { filter: brightness(1.08); }
