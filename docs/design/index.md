@@ -11,6 +11,7 @@ A small offline web app (PWA) that replaces the owner's routine sheet (an xlsx f
 | `sync.md` | How the phone and the PC stay in step through one Cloudflare Worker and D1 |
 | `import.md` | The one-time import of the sessions from the xlsx |
 | `stack.md` | Technology, size budget, repo, tests and CI/CD |
+| `deploy.md` | The deploy workflow and the owner's one-time setup of Cloudflare and GitHub |
 | `build-order.md` | The order of the work: one pull request for each step, with its tests |
 
 ## Decisions made by the user
