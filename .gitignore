@@ -11,3 +11,5 @@ private/
 .dev.vars*
 .wrangler/
 node_modules/
+test-results/
+playwright-report/

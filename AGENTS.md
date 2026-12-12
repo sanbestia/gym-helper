@@ -14,6 +14,8 @@ An offline web app (PWA) to plan and log gym sessions, for a small group of invi
 
 ## Commands
 - `npm ci`, then `npm test` (vitest).
+- `npm run test:screens`: Playwright on `wrangler dev`, at 360×800 and 1280×800. Once: `npx playwright install chromium`. Wrangler needs Node 22.19 or newer.
+- Run the app: `npx wrangler dev`. Without the Access settings the API answers 503, and the screens still work on the device data.
 - Mockup: serve `docs/design/mockup/` with any static server, for example `python3 -m http.server`. It needs the owner's `*.local.js` files; without them it shows a note.
 
 ## Rules for the code
