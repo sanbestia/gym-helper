@@ -1,9 +1,11 @@
-import { expect, test } from '@playwright/test';
-import { failOnPageErrors, hold, openWith, readTable } from './helpers.js';
+import { expect, failOnPageErrors, hold, openWith, readTable, test } from './helpers.js';
 import { plan } from './plan.js';
 
-let checkErrors;
-test.beforeEach(({ page }) => { checkErrors = failOnPageErrors(page); });
+let checkErrors, allowedError;
+test.beforeEach(({ page }) => {
+  allowedError = null;
+  checkErrors = failOnPageErrors(page, { test: (text) => allowedError?.test(text) ?? false });
+});
 test.afterEach(() => checkErrors());
 
 const exercise = (page, name) => page.locator('.ex').filter({ has: page.getByRole('button', { name, exact: false }) });
@@ -138,6 +140,7 @@ test('the layout has no sideways scroll and every control is at least 44 px', as
 });
 
 test('after one visit the app starts with no network', async ({ page, context }) => {
+  allowedError = /ERR_INTERNET_DISCONNECTED/;   // the sync call while offline
   await openWith(page, plan);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();

@@ -1,22 +1,27 @@
 // The app: loads the device copy, keeps it in memory, and shows one screen at a time.
 import { $, h } from './dom.js';
-import { deleteMeta, getMeta, loadAll, openStore, saveLocal, setMeta } from './db.js';
-import { localDay } from './format.js';
+import { DB_NAME, deleteMeta, getMeta, loadAll, openStore, saveLocal, setMeta } from './db.js';
+import { deleteDB } from './vendor/idb.js';
+import { localDay, syncText } from './format.js';
 import { progressRoutine } from './shared/progression.js';
 import { nextRoutineId } from './shared/rotation.js';
 import { applyChanges, shapeChanges } from './shared/routine-changes.js';
 import { routineShape, sessionRecord } from './session.js';
+import { Syncer } from './sync.js';
+import { DEFAULT_LOW_SETS, renderAjustes } from './views/ajustes.js';
 import { renderNueva } from './views/nueva.js';
 
-const VIEWS = { nueva: 'Nueva sesión', registro: 'Registro', evolucion: 'Evolución', rutinas: 'Rutinas', musculos: 'Músculos' };
-const SCREENS = { nueva: renderNueva };
+const VIEWS = { nueva: 'Nueva sesión', registro: 'Registro', evolucion: 'Evolución', rutinas: 'Rutinas', musculos: 'Músculos', ajustes: 'Ajustes' };
+const SCREENS = { nueva: renderNueva, ajustes: renderAjustes };
 const live = (records) => records.filter((r) => !r.deleted);
 
 class App {
-  constructor(db, data, draft) {
+  constructor(db, data, { draft, owner }) {
     this.db = db;
     this.data = data;
     this.draft = draft ?? null;
+    this.owner = owner ?? null;
+    this.syncer = new Syncer(db, { onStatus: (status) => this.onSyncStatus(status), onPulled: () => this.reload() });
   }
 
   liveRoutines() { return live(this.data.routines).sort((a, b) => a.order - b.order); }
@@ -28,6 +33,7 @@ class App {
   exercisesById() { return Object.fromEntries(this.data.exercises.map((ex) => [ex.id, ex])); }
   routineItem(routineId, exerciseId) { return this.routineById(routineId)?.items.find((it) => it.exercise === exerciseId) ?? null; }
   nextRoutineId() { return nextRoutineId(this.data.routines, this.data.sessions); }
+  lowSets() { return this.data.settings.find((s) => s.id === 'muscles' && !s.deleted)?.lowSets ?? DEFAULT_LOW_SETS; }
   today() { return localDay(); }
 
   saveDraft(draft) {
@@ -59,7 +65,29 @@ class App {
     const saved = await saveLocal(this.db, table, records);
     const ids = new Set(saved.map((r) => r.id));
     this.data[table] = [...this.data[table].filter((r) => !ids.has(r.id)), ...saved];
+    this.syncer.soon();
     return saved;
+  }
+
+  // After a pull wrote records: read the device copy again and redraw, unless a dialog is open
+  // (its screen redraws when it closes).
+  async reload() {
+    this.data = await loadAll(this.db);
+    if (!$('#dlg').open) show(currentView());
+  }
+
+  async onSyncStatus(status) {
+    const bar = $('#sync');
+    bar.textContent = syncText(status);
+    bar.classList.toggle('warn', ['expired', 'other-account', 'error'].includes(status.state));
+    if (status.state === 'ok' || status.state === 'other-account') this.owner = await getMeta(this.db, 'owner');
+    if (currentView() === 'ajustes' && !$('#dlg').open) show('ajustes');
+  }
+
+  // Logging out: the next person on this device must not see or upload this data.
+  async forgetDevice() {
+    this.db.close();
+    await deleteDB(DB_NAME);
   }
 }
 
@@ -70,7 +98,7 @@ const currentView = () => (location.hash.slice(1) in VIEWS ? location.hash.slice
 function show(view) {
   $('#title').textContent = VIEWS[view];
   for (const name of Object.keys(VIEWS)) $(`#v-${name}`).hidden = name !== view;
-  document.querySelectorAll('.tabs a').forEach((a) => {
+  document.querySelectorAll('.tabs a, .top a').forEach((a) => {
     if (a.dataset.view === view) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
@@ -90,13 +118,15 @@ async function boot() {
   show(currentView());
   try {
     const db = await openStore();
-    app = new App(db, await loadAll(db), await getMeta(db, 'draft'));
+    app = new App(db, await loadAll(db), { draft: await getMeta(db, 'draft'), owner: await getMeta(db, 'owner') });
   } catch {
     $('#v-nueva').hidden = false;
     return storageFailed();
   }
   show(currentView());
+  if (new URLSearchParams(location.search).has('entrar')) history.replaceState(null, '', '/');
   registerServiceWorker();
+  app.syncer.start();
 }
 
 // The Content Security Policy requires Trusted Types, and register() takes a script URL,

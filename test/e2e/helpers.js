@@ -1,20 +1,50 @@
-import { expect } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { test as base, expect } from '@playwright/test';
+import { TEAM } from './access-team.js';
+
+export { expect };
+export const TOKEN_HEADER = 'Cf-Access-Jwt-Assertion';
+
+// A token for `sub`, signed by the local stand-in for Access.
+export async function tokenFor(sub) {
+  const response = await fetch(`${TEAM}/token?sub=${encodeURIComponent(sub)}`);
+  return response.text();
+}
+
+// Log a browser context in as `sub`, the way Access adds its token to every request.
+export async function logIn(context, sub) {
+  await context.setExtraHTTPHeaders({ [TOKEN_HEADER]: await tokenFor(sub) });
+}
+
+// Each test is a new user, so the server data of one test never meets another.
+export const test = base.extend({
+  user: [async ({ context }, use) => {
+    const sub = `t-${randomUUID()}`;
+    await logIn(context, sub);
+    await use(sub);
+  }, { auto: true }],
+});
 
 // Open the app, let it make its empty device store, then put `data` in it and reload.
-export async function openWith(page, data) {
+// With `outbox`, the records also wait for the next sync, as if this device had made them.
+export async function openWith(page, data, { outbox = false } = {}) {
   await page.goto('/');
   await expect(page.getByText('Todavía no tenés rutinas')).toBeVisible();
-  await page.evaluate(async (records) => {
+  await page.evaluate(async ([records, withOutbox]) => {
     const db = await new Promise((resolve, reject) => {
       const req = indexedDB.open('gym-helper');
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
-    const tx = db.transaction(Object.keys(records), 'readwrite');
-    for (const [table, list] of Object.entries(records)) for (const r of list) tx.objectStore(table).put(r);
+    const tx = db.transaction([...Object.keys(records), 'meta'], 'readwrite');
+    const keys = [];
+    for (const [table, list] of Object.entries(records)) {
+      for (const r of list) { tx.objectStore(table).put(r); keys.push(`${table}:${r.id}`); }
+    }
+    if (withOutbox) tx.objectStore('meta').put(keys, 'outbox');
     await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
     db.close();
-  }, data);
+  }, [data, outbox]);
   await page.reload();
 }
 
@@ -36,9 +66,10 @@ export async function hold(page, locator) {
   await page.mouse.up();
 }
 
-export function failOnPageErrors(page) {
+// `allowed` is for a test that expects one error, such as the 401 of an expired login.
+export function failOnPageErrors(page, allowed = null) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !allowed?.test(m.text())) errors.push(m.text()); });
   return () => expect(errors).toEqual([]);
 }

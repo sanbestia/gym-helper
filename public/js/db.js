@@ -3,7 +3,7 @@
 import { openDB } from './vendor/idb.js';
 
 export const TABLES = ['exercises', 'routines', 'sessions', 'settings'];
-const DB_NAME = 'gym-helper';
+export const DB_NAME = 'gym-helper';
 const DB_VERSION = 1;
 
 export function openStore(name = DB_NAME) {

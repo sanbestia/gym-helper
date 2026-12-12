@@ -1,7 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
+import { AUDIENCE, TEAM } from './test/e2e/access-team.js';
 
 // The screen tests run against `wrangler dev`, the same Worker and static assets (with
-// _headers) that production serves. Phone and computer sizes are the two in DESIGN.md.
+// _headers) that production serves, with a local stand-in for the Access team.
+// Phone and computer sizes are the two in DESIGN.md.
 const PORT = 8799;
 
 export default defineConfig({
@@ -13,10 +15,13 @@ export default defineConfig({
     { name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 360, height: 800 } } },
     { name: 'computer', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
   ],
-  webServer: {
-    command: `npx wrangler dev --port ${PORT} --ip 127.0.0.1`,
-    url: `http://localhost:${PORT}/`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: [
+    { command: 'node test/e2e/access-server.js', url: `${TEAM}/cdn-cgi/access/certs`, reuseExistingServer: !process.env.CI },
+    {
+      command: `npx wrangler d1 migrations apply gym-helper --local && npx wrangler dev --port ${PORT} --ip 127.0.0.1 --var ACCESS_TEAM_DOMAIN:${TEAM} --var ACCESS_AUD:${AUDIENCE}`,
+      url: `http://localhost:${PORT}/`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+  ],
 });
