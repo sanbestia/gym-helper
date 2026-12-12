@@ -255,6 +255,7 @@ html.sorting-page { overflow-anchor: none; user-select: none; -webkit-user-selec
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
 .chips button { min-height: 44px; padding: 0 14px; border-radius: var(--r-plate); background: var(--surface); border: 1px solid var(--line); }
 .chips button[aria-pressed="true"] { background: var(--text); color: var(--bg); font-weight: 700; }
+.item.block { display: block; }
 .mus-row { display: flex; align-items: center; gap: 8px; }
 .mus-row .t { flex: 1; min-width: 0; }
 .badge { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: var(--r-input); white-space: nowrap; }

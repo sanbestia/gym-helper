@@ -2,11 +2,11 @@
 
 export const exercises = {
   'press-banca': { id: 'press-banca', kind: 'kg', step: 2.5, muscles: { p: ['pectorals'], s: ['anterior_delts', 'triceps'] } },
-  'remo-mancuernas': { id: 'remo-mancuernas', kind: 'kg', step: 2, muscles: { p: ['lats'], s: ['biceps', 'rear_delts'] } },
-  'sentadilla': { id: 'sentadilla', kind: 'kg', step: 5, muscles: { p: ['quads', 'glutes'], s: ['erector_spinae'] } },
+  'remo-mancuernas': { id: 'remo-mancuernas', kind: 'kg', step: 2, muscles: { p: ['lats'], s: ['biceps', 'posterior_delts'] } },
+  'sentadilla': { id: 'sentadilla', kind: 'kg', step: 5, muscles: { p: ['quadriceps', 'gluteus_maximus'], s: ['erector_spinae'] } },
   'dominadas': { id: 'dominadas', kind: 'bw', step: 1, muscles: { p: ['lats'], s: ['biceps'] } },
   'plancha': { id: 'plancha', kind: 'time', step: 5, muscles: { p: ['abs'], s: [] } },
-  'intervalos': { id: 'intervalos', kind: 'cardio', step: 0.5, muscles: { p: ['quads'], s: ['calves'] } },
+  'intervalos': { id: 'intervalos', kind: 'cardio', step: 0.5, muscles: { p: ['quadriceps'], s: ['calves'] } },
 };
 
 const kgSets = (...pairs) => pairs.map(([kg, reps]) => ({ kg, reps }));
