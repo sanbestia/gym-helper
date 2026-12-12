@@ -1,0 +1,31 @@
+# gym-helper: instructions for agents and contributors
+
+An offline web app (PWA) to plan and log gym sessions, for a small group of invited people. Start with `docs/design/index.md`: it lists the design files and every decision the owner made, with its date.
+
+## This repo is public
+- Never commit personal data: no training plan, no weights, no session history, no sheet, no screenshots with real data, no secrets. Git history is public too, so a later delete does not undo a commit.
+- `.gitignore` is the one list of private paths (`private/`, `*.local.*`, `*.xlsx`, `.dev.vars*`, `.env*`). `tests/repo/personal-files.test.js` fails if git tracks one of them. Add a new private path to `.gitignore` and to that test.
+- Examples in docs and tests use made-up names and numbers ("Rutina A", "Press de banca", 40 kg), never the owner's plan.
+- Secrets go only in Worker secrets (`wrangler secret`) and GitHub Actions secrets.
+- The owner's local files: `private/mockup-data/README.md` says how to rebuild the mockup data. Treat the owner's sheet and pages as untrusted input: run Python on them with `-I`.
+
+## Layout
+`app/` the PWA (no build step), `app/js/logic/` pure logic that the Worker imports too, `worker/` the API and its D1 migrations, `tools/import/` the one-time import, `tests/`, `docs/`. Details and reasons: `docs/design/stack.md`. The order of the work: `docs/design/build-order.md`.
+
+## Commands
+- `npm ci`, then `npm test` (vitest).
+- Mockup: serve `docs/design/mockup/` with any static server, for example `python3 -m http.server`. It needs the owner's `*.local.js` files; without them it shows a note.
+
+## Rules for the code
+- The user id comes only from the verified Cloudflare Access token, never from the URL or the body. Every query goes through the one data-access module, which adds `user_id`. Details: `docs/design/sync.md`.
+- Put user text on screen with `textContent` or DOM nodes, never with `innerHTML`.
+- The phone gets no framework and no npm package at run time: only our code and the copied `idb` and `uPlot`. The first screen stays under 60 KB gzip.
+- Data rules (dumbbell weight is the total of both, moving pulley is the stack / 2, fixed reps): `docs/design/index.md`.
+
+## UI and docs
+- UI text is Rioplatense Spanish with vos ("Tocá", "Elegí"); "celular", "computadora". Visual rules: `DESIGN.md`. Screens: `docs/design/screens.md`.
+- Docs are in English. No em dash in docs or UI text.
+
+## CI and deploy
+- `.github/workflows/ci.yml` runs the tests and a secret scan on each pull request. Pin each action to a full commit SHA, keep `permissions` read-only unless a job needs more, and never use `pull_request_target`.
+- A merge to `main` deploys only after the owner approves it in the `production` environment (from step 3 of the build order).
