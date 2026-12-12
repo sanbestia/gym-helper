@@ -1,6 +1,6 @@
 // The app: loads the device copy, keeps it in memory, and shows one screen at a time.
 import { $, fill, h } from './dom.js';
-import { DB_NAME, deleteMeta, getMeta, loadAll, openStore, saveLocal, setMeta } from './db.js';
+import { DB_NAME, deleteMeta, getMeta, loadAll, openStore, saveLocal, setMeta, stamp } from './db.js';
 import { deleteDB } from './vendor/idb.js';
 import { localDay, syncText } from './format.js';
 import { progressRoutine } from './shared/progression.js';
@@ -62,10 +62,12 @@ class App {
     return { routineName: routine.name };
   }
 
+  // The memory copy changes first, so a screen drawn during the write already shows the edit.
   async saveRecords(table, records) {
-    const saved = await saveLocal(this.db, table, records);
+    const saved = stamp(records);
     const ids = new Set(saved.map((r) => r.id));
     this.data[table] = [...this.data[table].filter((r) => !ids.has(r.id)), ...saved];
+    await saveLocal(this.db, table, saved);
     this.syncer.soon();
     return saved;
   }
