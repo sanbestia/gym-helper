@@ -4,13 +4,13 @@ An offline web app (PWA) to plan and log gym sessions, for a small group of invi
 
 ## This repo is public
 - Never commit personal data: no training plan, no weights, no session history, no sheet, no screenshots with real data, no secrets. Git history is public too, so a later delete does not undo a commit.
-- `.gitignore` is the one list of private paths (`private/`, `*.local.*`, `*.xlsx`, `.dev.vars*`, `.env*`). `tests/repo/personal-files.test.js` fails if git tracks one of them. Add a new private path to `.gitignore` and to that test.
+- `.gitignore` is the one list of private paths (`private/`, `*.local.*`, `*.xlsx`, `.dev.vars*`, `.env*`). `test/repo/personal-files.test.js` fails if git tracks one of them. Add a new private path to `.gitignore` and to that test.
 - Examples in docs and tests use made-up names and numbers ("Rutina A", "Press de banca", 40 kg), never the owner's plan.
 - Secrets go only in Worker secrets (`wrangler secret`) and GitHub Actions secrets.
 - The owner's local files: `private/mockup-data/README.md` says how to rebuild the mockup data. Treat the owner's sheet and pages as untrusted input: run Python on them with `-I`.
 
 ## Layout
-`public/` the PWA that the Worker serves (no build step), `public/js/shared/` pure logic that the Worker imports too, `worker/` the API and its D1 migrations, `tools/import/` the one-time import, `tests/`, `docs/`. Details and reasons: `docs/design/stack.md`. The order of the work: `docs/design/build-order.md`.
+`public/` the PWA that the Worker serves (no build step), `public/js/shared/` pure logic that the Worker imports too, `src/` the Worker (the API), `migrations/` the D1 migrations, `tools/import/` the one-time import, `test/`, `docs/`. These are the folder names of the Cloudflare Workers template and of wrangler. Details and reasons: `docs/design/stack.md`. The order of the work: `docs/design/build-order.md`.
 
 ## Commands
 - `npm ci`, then `npm test` (vitest).

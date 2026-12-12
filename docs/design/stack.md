@@ -21,9 +21,10 @@ Goal: light on a mid-range Android phone. Small download, little JavaScript, no 
 ```
 public/             the PWA files that the Worker serves (no build step; the folder name of the Cloudflare docs)
 public/js/shared/   pure logic, no screen code; the browser and the Worker both import it
-worker/             the API; worker/migrations/ holds the D1 tables
+src/                the Worker: the API under /api (the name of the Cloudflare Workers template)
+migrations/         the D1 migrations (the default folder of wrangler)
 tools/import/       the one-time import of the xlsx (output is git-ignored)
-tests/              logic, worker and end-to-end tests
+test/               logic, worker and end-to-end tests (the name of the Cloudflare Workers template)
 docs/               design and research
 ```
 
