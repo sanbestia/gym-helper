@@ -2,11 +2,18 @@
   "name": "gym-helper",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "vitest run"
   },
   "devDependencies": {
-    "vitest": "5.1.2"
+    "@cloudflare/vitest-plugin": "1.11.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
+  },
+  "dependencies": {
+    "jose": "6.3.1"
   }
 }
