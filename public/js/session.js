@@ -1,0 +1,95 @@
+// Today's session while it is in progress (the "draft"), and the records it becomes.
+// No screen code here, so the rules can be tested on their own.
+
+// Cardio parts in order: warm-up (if on), work sets, cool-down (if on). Keys: w, s0..sN, c.
+export function cardioParts(cardio) {
+  const parts = [];
+  if (cardio.warmup.on) parts.push({ key: 'w', part: 'warmup', value: cardio.warmup });
+  cardio.sets.forEach((value, i) => parts.push({ key: `s${i}`, part: 'work', value }));
+  if (cardio.cooldown.on) parts.push({ key: 'c', part: 'cooldown', value: cardio.cooldown });
+  return parts;
+}
+
+// A session starts as a copy of its routine (docs/design/data.md).
+export function startDraft(routine) {
+  return { routineId: routine.id, open: 0, items: routine.items.map(draftItem) };
+}
+
+export function draftItem(routineItem) {
+  const item = structuredClone(routineItem);
+  delete item.reason;
+  return item.cardio ? { ...item, feel: null, done: {} } : { ...item, feel: null, done: item.sets.map(() => false) };
+}
+
+export function progress(item) {
+  if (item.cardio) {
+    const parts = cardioParts(item.cardio);
+    return { done: parts.filter((p) => item.done[p.key]).length, total: parts.length };
+  }
+  return { done: item.done.filter(Boolean).length, total: item.sets.length };
+}
+
+export const isFinished = (item) => { const p = progress(item); return p.done === p.total && item.feel != null; };
+export const anyMarked = (draft) => draft.items.some((it) => progress(it).done > 0 || it.feel);
+
+// One set more (a copy of the last) or one less, for this session only. Never fewer than 1.
+export function changeSetCount(item, delta) {
+  const sets = item.cardio ? item.cardio.sets : item.sets;
+  if (delta > 0) {
+    sets.push({ ...sets[sets.length - 1] });
+    if (!item.cardio) item.done.push(false);
+  } else if (sets.length > 1) {
+    sets.pop();
+    if (item.cardio) delete item.done[`s${sets.length}`];
+    else item.done.pop();
+  }
+}
+
+// The draft items in routine shape (for the "update the routine?" changes).
+export const routineShape = (draft) =>
+  draft.items.map(({ feel, done, ...item }) => item);
+
+// The session record (docs/design/data.md, "Session"): only the sets done, and only the
+// exercises with a set done. Names are snapshots of today.
+export function sessionRecord(draft, { id, date, routineName, nameOf }) {
+  const items = draft.items
+    .map((item) => ({ exercise: item.exercise, name: nameOf(item.exercise), feel: item.feel, sets: doneSets(item) }))
+    .filter((item) => item.sets.length);
+  return { id, deleted: false, routineId: draft.routineId, routineName, date, items };
+}
+
+function doneSets(item) {
+  if (!item.cardio) return item.sets.filter((_, i) => item.done[i]).map((s) => ({ ...s }));
+  return cardioParts(item.cardio)
+    .filter((p) => item.done[p.key])
+    .map((p) => ({ part: p.part, kmh: p.value.kmh, min: p.value.min }));
+}
+
+// The newest session that has this exercise, and its item.
+export function lastTimeOf(exerciseId, sessions) {
+  let best = null;
+  for (const s of sessions) {
+    if (s.deleted) continue;
+    const item = s.items.find((it) => it.exercise === exerciseId);
+    if (item && (!best || s.date > best.session.date)) best = { session: s, item };
+  }
+  return best;
+}
+
+// A first target for an exercise added today: its last logged sets, or a plain start.
+export function defaultItem(exercise, sessions) {
+  const last = lastTimeOf(exercise.id, sessions);
+  if (exercise.kind === 'cardio') {
+    const work = last?.item.sets.filter((s) => s.part === 'work').map(({ kmh, min }) => ({ kmh, min }));
+    return {
+      exercise: exercise.id,
+      cardio: {
+        warmup: { on: false, kmh: 6, min: 5 }, sets: work?.length ? work : [{ kmh: 8, min: 10 }],
+        rest: { kmh: 5, min: 2 }, cooldown: { on: false, kmh: 6, min: 5 },
+      },
+    };
+  }
+  if (last) return { exercise: exercise.id, sets: last.item.sets.map((s) => ({ ...s })) };
+  const first = { kg: { kg: 0, reps: 10 }, bw: { kg: null, reps: 10 }, time: { seconds: 30 } }[exercise.kind];
+  return { exercise: exercise.id, trial: true, sets: [first, first, first].map((s) => ({ ...s })) };
+}

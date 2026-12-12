@@ -1,0 +1,71 @@
+import { describe, expect, test } from 'vitest';
+import { applyChanges, shapeChanges } from '../../public/js/shared/routine-changes.js';
+import { changeSetCount, defaultItem, isFinished, lastTimeOf, progress, routineShape, sessionRecord, startDraft } from '../../public/js/session.js';
+import { exercises, routineA, session } from './sample-plan.js';
+
+const names = { 'press-banca': 'Press de banca', 'remo-mancuernas': 'Remo con mancuernas', intervalos: 'Intervalos' };
+const record = (draft) => sessionRecord(draft, { id: 's1', date: '2026-12-12', routineName: 'Rutina A', nameOf: (id) => names[id] });
+
+describe('the draft of a session', () => {
+  test('starts as a copy of the routine with nothing done', () => {
+    const draft = startDraft(routineA());
+    expect(draft.items.map(progress)).toEqual([{ done: 0, total: 3 }, { done: 0, total: 2 }, { done: 0, total: 3 }]);
+    expect(shapeChanges(routineA(), routineShape(draft))).toEqual([]);
+  });
+
+  test('keeps only the sets done, and only the exercises with a set done', () => {
+    const draft = startDraft(routineA());
+    draft.items[0].done = [true, false, true];
+    draft.items[0].sets[2].kg = 35;
+    draft.items[0].feel = 'desafiante';
+    draft.items[2].done = { w: true, s1: true };
+    expect(record(draft)).toEqual({
+      id: 's1', deleted: false, routineId: 'rutina-a', routineName: 'Rutina A', date: '2026-12-12',
+      items: [
+        { exercise: 'press-banca', name: 'Press de banca', feel: 'desafiante', sets: [{ kg: 40, reps: 10 }, { kg: 35, reps: 10 }] },
+        { exercise: 'intervalos', name: 'Intervalos', feel: null, sets: [{ part: 'warmup', kmh: 8, min: 5 }, { part: 'work', kmh: 12.5, min: 2 }] },
+      ],
+    });
+  });
+
+  test('one set more or less changes the shape, never below one set', () => {
+    const draft = startDraft(routineA());
+    changeSetCount(draft.items[0], 1);
+    changeSetCount(draft.items[1], -1);
+    changeSetCount(draft.items[1], -1);
+    changeSetCount(draft.items[2], 1);
+    expect(draft.items[0].sets).toHaveLength(4);
+    expect(draft.items[0].done).toEqual([false, false, false, false]);
+    expect(draft.items[1].sets).toHaveLength(1);
+    const types = shapeChanges(routineA(), routineShape(draft)).map((c) => `${c.type}:${c.exercise}`);
+    expect(types).toEqual(['sets:press-banca', 'sets:remo-mancuernas', 'cardioSets:intervalos']);
+    expect(shapeChanges(applyChanges(routineA(), shapeChanges(routineA(), routineShape(draft))), routineShape(draft))).toEqual([]);
+  });
+
+  test('an exercise is finished when every set is done and it has an answer', () => {
+    const item = startDraft(routineA()).items[1];
+    item.done = [true, true];
+    expect(isFinished(item)).toBe(false);
+    item.feel = 'facil';
+    expect(isFinished(item)).toBe(true);
+  });
+});
+
+describe('last time and new exercises', () => {
+  const history = [
+    session('rutina-a', '2026-12-01', undefined, { items: [{ exercise: 'press-banca', sets: [{ kg: 40, reps: 10 }] }] }),
+    session('rutina-c', '2026-12-08', undefined, { items: [{ exercise: 'press-banca', sets: [{ kg: 42.5, reps: 8 }] }] }),
+    session('rutina-c', '2026-12-10', undefined, { deleted: true, items: [{ exercise: 'press-banca', sets: [{ kg: 99, reps: 1 }] }] }),
+  ];
+
+  test('last time is the newest session with the exercise, from any routine, not deleted', () => {
+    expect(lastTimeOf('press-banca', history).session.date).toBe('2026-12-08');
+    expect(lastTimeOf('sentadilla', history)).toBeNull();
+  });
+
+  test('a new exercise starts from its last sets, or from a plain trial target', () => {
+    expect(defaultItem(exercises['press-banca'], history)).toEqual({ exercise: 'press-banca', sets: [{ kg: 42.5, reps: 8 }] });
+    expect(defaultItem(exercises.dominadas, history)).toMatchObject({ trial: true, sets: [{ kg: null, reps: 10 }, { kg: null, reps: 10 }, { kg: null, reps: 10 }] });
+    expect(defaultItem(exercises.intervalos, []).cardio.sets).toEqual([{ kmh: 8, min: 10 }]);
+  });
+});

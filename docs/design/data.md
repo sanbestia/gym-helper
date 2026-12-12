@@ -85,4 +85,4 @@ Example, up: 50/50/50 → 52.5/50/50 → 52.5/52.5/50 → 52.5/52.5/52.5. Down f
 
 Cardio uses the same three answers on every work set: Fácil → +0.5 km/h, Desafiante → same speed, Demasiado → −0.5 km/h. Warm-up, cool-down and rest do not change.
 
-The weights come from the sets done in that session, so a weight the user changed with a long press counts. Next to the target, the app shows the reason in a few words ("Sube la serie 1 (+2,5 kg): la última vez fue fácil"). After an answer, the open exercise shows the result at once ("La próxima vez: serie 1 a 47,5 kg").
+The weights come from the sets done in that session, so a weight the user changed with a long press counts. Next to the target, the app shows the reason in a few words ("Sube la serie 1 (+2,5 kg): la última vez fue fácil"). The routine item keeps it as `reason: {feel, change}`, written when the session ends. After an answer, the open exercise shows the result at once ("La próxima vez: serie 1 a 47,5 kg").

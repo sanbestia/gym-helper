@@ -1,0 +1,112 @@
+// The app: loads the device copy, keeps it in memory, and shows one screen at a time.
+import { $, h } from './dom.js';
+import { deleteMeta, getMeta, loadAll, openStore, saveLocal, setMeta } from './db.js';
+import { localDay } from './format.js';
+import { progressRoutine } from './shared/progression.js';
+import { nextRoutineId } from './shared/rotation.js';
+import { applyChanges, shapeChanges } from './shared/routine-changes.js';
+import { routineShape, sessionRecord } from './session.js';
+import { renderNueva } from './views/nueva.js';
+
+const VIEWS = { nueva: 'Nueva sesión', registro: 'Registro', evolucion: 'Evolución', rutinas: 'Rutinas', musculos: 'Músculos' };
+const SCREENS = { nueva: renderNueva };
+const live = (records) => records.filter((r) => !r.deleted);
+
+class App {
+  constructor(db, data, draft) {
+    this.db = db;
+    this.data = data;
+    this.draft = draft ?? null;
+  }
+
+  liveRoutines() { return live(this.data.routines).sort((a, b) => a.order - b.order); }
+  liveSessions() { return live(this.data.sessions); }
+  liveExercises() { return live(this.data.exercises); }
+  routineById(id) { return this.liveRoutines().find((r) => r.id === id) ?? null; }
+  // Deleted exercises too: past sessions and drafts still need their names.
+  exerciseById(id) { return this.data.exercises.find((ex) => ex.id === id) ?? null; }
+  exercisesById() { return Object.fromEntries(this.data.exercises.map((ex) => [ex.id, ex])); }
+  routineItem(routineId, exerciseId) { return this.routineById(routineId)?.items.find((it) => it.exercise === exerciseId) ?? null; }
+  nextRoutineId() { return nextRoutineId(this.data.routines, this.data.sessions); }
+  today() { return localDay(); }
+
+  saveDraft(draft) {
+    this.draft = draft;
+    setMeta(this.db, 'draft', draft).catch(storageFailed);
+  }
+
+  shapeChangesOfDraft() {
+    return shapeChanges(this.routineById(this.draft.routineId), routineShape(this.draft));
+  }
+
+  // Save today's session, apply the chosen shape changes and the progression to the routine.
+  async finishSession(chosenChanges) {
+    const routine = this.routineById(this.draft.routineId);
+    const session = sessionRecord(this.draft, {
+      id: `s-${crypto.randomUUID()}`, date: this.today(), routineName: routine.name,
+      nameOf: (id) => this.exerciseById(id)?.name ?? id,
+    });
+    const next = progressRoutine(applyChanges(routine, chosenChanges), session, this.exercisesById());
+    await this.saveRecords('sessions', [session]);
+    await this.saveRecords('routines', [next]);
+    this.draft = null;
+    await deleteMeta(this.db, 'draft');
+    show(currentView());
+    return { routineName: routine.name };
+  }
+
+  async saveRecords(table, records) {
+    const saved = await saveLocal(this.db, table, records);
+    const ids = new Set(saved.map((r) => r.id));
+    this.data[table] = [...this.data[table].filter((r) => !ids.has(r.id)), ...saved];
+    return saved;
+  }
+}
+
+let app = null;
+
+const currentView = () => (location.hash.slice(1) in VIEWS ? location.hash.slice(1) : 'nueva');
+
+function show(view) {
+  $('#title').textContent = VIEWS[view];
+  for (const name of Object.keys(VIEWS)) $(`#v-${name}`).hidden = name !== view;
+  document.querySelectorAll('.tabs a').forEach((a) => {
+    if (a.dataset.view === view) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  const root = $(`#v-${view}`);
+  if (!app) return;
+  if (SCREENS[view]) SCREENS[view](root, app);
+  else root.replaceChildren(h('div', { class: 'empty' }, h('p', {}, 'Esta pantalla todavía no está lista. Llega en un próximo cambio de la app.')));
+}
+
+function storageFailed() {
+  $('#v-nueva').replaceChildren(h('div', { class: 'empty', role: 'alert' },
+    h('p', {}, 'No se pudo guardar en este navegador. Revisá que no esté en modo incógnito y que tenga espacio libre.')));
+}
+
+async function boot() {
+  window.addEventListener('hashchange', () => show(currentView()));
+  show(currentView());
+  try {
+    const db = await openStore();
+    app = new App(db, await loadAll(db), await getMeta(db, 'draft'));
+  } catch {
+    $('#v-nueva').hidden = false;
+    return storageFailed();
+  }
+  show(currentView());
+  registerServiceWorker();
+}
+
+// The Content Security Policy requires Trusted Types, and register() takes a script URL,
+// so the one policy of the app allows only the service worker's own URL.
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const policy = window.trustedTypes?.createPolicy('sw', {
+    createScriptURL: (url) => { if (url !== '/sw.js') throw new TypeError(url); return url; },
+  });
+  navigator.serviceWorker.register(policy ? policy.createScriptURL('/sw.js') : '/sw.js').catch(() => {});
+}
+
+boot();

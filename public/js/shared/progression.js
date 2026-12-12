@@ -39,6 +39,7 @@ function nextCardio(sets, dir) {
 
 // The routine with the next targets for each exercise that the session logged.
 // The base is the routine's targets, with the logged numbers in their place, so a long-press change counts.
+// Each progressed item keeps `reason: { feel, change }`, so the screen can say why the target moved.
 export function progressRoutine(routine, session, exercisesById) {
   const logged = new Map(session.items.map((it) => [it.exercise, it]));
   const items = routine.items.map((item) => {
@@ -52,12 +53,14 @@ export function progressRoutine(routine, session, exercisesById) {
 
 function progressSetsItem(item, done, exercise) {
   const base = item.sets.map((target, i) => done.sets[i] ?? target);
-  return { ...item, sets: nextTargets(exercise, base, done.feel).sets };
+  const { sets, change } = nextTargets(exercise, base, done.feel);
+  return { ...item, sets, reason: { feel: done.feel ?? null, change } };
 }
 
 // Only the work sets progress; warm-up, cool-down and rest stay.
 function progressCardioItem(item, done, exercise) {
   const work = done.sets.filter((s) => s.part === 'work').map(({ kmh, min }) => ({ kmh, min }));
   const base = item.cardio.sets.map((target, i) => work[i] ?? target);
-  return { ...item, cardio: { ...item.cardio, sets: nextTargets(exercise, base, done.feel).sets } };
+  const { sets, change } = nextTargets(exercise, base, done.feel);
+  return { ...item, cardio: { ...item.cardio, sets }, reason: { feel: done.feel ?? null, change } };
 }
