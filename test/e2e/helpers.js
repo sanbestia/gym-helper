@@ -17,11 +17,19 @@ export async function logIn(context, sub) {
 }
 
 // Each test is a new user, so the server data of one test never meets another.
+// Each test also fails on a page error or a console error, unless it allows that one
+// with `pageErrors.allow(/.../)`.
 export const test = base.extend({
   user: [async ({ context }, use) => {
     const sub = `t-${randomUUID()}`;
     await logIn(context, sub);
     await use(sub);
+  }, { auto: true }],
+  pageErrors: [async ({ page }, use) => {
+    const allowed = [];
+    const check = failOnPageErrors(page, { test: (text) => allowed.some((re) => re.test(text)) });
+    await use({ allow: (re) => allowed.push(re) });
+    check();
   }, { auto: true }],
 });
 

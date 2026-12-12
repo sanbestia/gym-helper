@@ -1,12 +1,6 @@
-import { expect, failOnPageErrors, hold, openWith, readTable, test } from './helpers.js';
+import { expect, hold, openWith, readTable, test } from './helpers.js';
 import { plan } from './plan.js';
 
-let checkErrors, allowedError;
-test.beforeEach(({ page }) => {
-  allowedError = null;
-  checkErrors = failOnPageErrors(page, { test: (text) => allowedError?.test(text) ?? false });
-});
-test.afterEach(() => checkErrors());
 
 const exercise = (page, name) => page.locator('.ex').filter({ has: page.getByRole('button', { name, exact: false }) });
 const plate = (page, label) => page.getByRole('button', { name: new RegExp(`^${label}:`) });
@@ -110,6 +104,23 @@ test('finishing saves the session, offers the shape change, and moves the routin
     sets: [{ kg: 40, reps: 10 }, { kg: 40, reps: 10 }, { kg: 37.5, reps: 10 }, { kg: 37.5, reps: 10 }] }]);
 });
 
+test('an edit of the routine reaches the session until a set is marked', async ({ page }) => {
+  await openWith(page, plan);
+  const addBenchSet = async () => {
+    await page.getByRole('link', { name: 'Rutinas' }).click();
+    await page.getByRole('link', { name: /Rutina A/ }).click();
+    await page.locator('.sort-row').filter({ hasText: 'Press de banca' }).getByRole('button', { name: 'Agregar una serie' }).click();
+    await page.getByRole('link', { name: 'Nueva sesión' }).click();
+  };
+  await expect(page.locator('.ex-title').first()).toHaveText('Press de banca');
+  await addBenchSet();
+  await expect(plate(page, 'Serie 4')).toBeVisible();
+  await plate(page, 'Serie 1').click();
+  await addBenchSet();
+  await expect(plate(page, 'Serie 1')).toHaveAttribute('aria-pressed', 'true');
+  await expect(plate(page, 'Serie 5')).toHaveCount(0);
+});
+
 test('changing the routine asks first when sets are marked', async ({ page }) => {
   await openWith(page, plan);
   await plate(page, 'Serie 1').click();
@@ -126,7 +137,7 @@ test('adding an exercise searches the list and starts from its last sets', async
   await page.getByRole('button', { name: 'Agregar ejercicio a esta sesión' }).click();
   const dialog = page.getByRole('dialog', { name: 'Agregar ejercicio' });
   await dialog.getByLabel('Buscar por nombre').fill('senta');
-  await expect(dialog.getByRole('listitem')).toHaveCount(1);
+  await expect(dialog.locator('.item')).toHaveCount(1);
   await dialog.getByRole('button', { name: 'Sentadilla' }).click();
   await expect(page.locator('.ex-title').last()).toHaveText('Sentadilla');
   await expect(plate(page, 'Serie 1')).toHaveAccessibleName('Serie 1: 60 kg × 8');
@@ -142,8 +153,8 @@ test('the layout has no sideways scroll and every control is at least 44 px', as
   expect(small).toEqual([]);
 });
 
-test('after one visit the app starts with no network', async ({ page, context }) => {
-  allowedError = /ERR_INTERNET_DISCONNECTED/;   // the sync call while offline
+test('after one visit the app starts with no network', async ({ page, context, pageErrors }) => {
+  pageErrors.allow(/ERR_INTERNET_DISCONNECTED/);   // the sync call while offline
   await openWith(page, plan);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();

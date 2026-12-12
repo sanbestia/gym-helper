@@ -11,8 +11,9 @@ export function cardioParts(cardio) {
 }
 
 // A session starts as a copy of its routine (docs/design/data.md).
+// `routineUpdatedAt` tells if the routine changed since (see renderNueva).
 export function startDraft(routine) {
-  return { routineId: routine.id, open: 0, items: routine.items.map(draftItem) };
+  return { routineId: routine.id, routineUpdatedAt: routine.updatedAt, open: 0, items: routine.items.map(draftItem) };
 }
 
 export function draftItem(routineItem) {

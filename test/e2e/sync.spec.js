@@ -59,7 +59,6 @@ test('a phone and a computer of one user both log offline, then each sees both s
 });
 
 test('Ajustes shows who is logged in, and the export has the data', async ({ page, user }) => {
-  const check = failOnPageErrors(page);
   await openWith(page, plan);
   await syncNow(page);
   await expect(page.getByText(`Entraste como ${user}@example.com.`)).toBeVisible();
@@ -68,20 +67,17 @@ test('Ajustes shows who is logged in, and the export has the data', async ({ pag
   const file = await (await download).path();
   const data = JSON.parse(await (await import('node:fs/promises')).readFile(file, 'utf8'));
   expect(data.routines.map((r) => r.name).sort()).toEqual(['Rutina A', 'Rutina B']);
-  check();
 });
 
-test('an expired login says so, and offers to log in again', async ({ page, context }) => {
-  const check = failOnPageErrors(page, /status of 401/);
+test('an expired login says so, and offers to log in again', async ({ page, context, pageErrors }) => {
+  pageErrors.allow(/status of 401/);
   await context.setExtraHTTPHeaders({});
   await page.goto('/#ajustes');
   await expect(syncBar(page)).toHaveText('Tu sesión venció');
   await expect(page.getByRole('link', { name: 'Volver a entrar' })).toHaveAttribute('href', '/?entrar');
-  check();
 });
 
 test('another account on this device does not upload the data of the first one', async ({ page, context, request }) => {
-  const check = failOnPageErrors(page);
   await openWith(page, plan, { outbox: true });
   await expect(syncBar(page)).toHaveText(/^Sincronizado/);
   const stranger = `t-otra-${Date.now()}`;
@@ -94,10 +90,10 @@ test('another account on this device does not upload the data of the first one',
   await expect(syncBar(page)).toHaveText('Otra cuenta: no se sincroniza');
   const theirs = await request.get('/api/changes?since=0', { headers: { [TOKEN_HEADER]: await tokenFor(stranger) } });
   expect((await theirs.json()).changes.sessions).toEqual([]);
-  check();
 });
 
-test('Cerrar sesión deletes the device copy before it goes to the Access logout', async ({ page }) => {
+test('Cerrar sesión deletes the device copy before it goes to the Access logout', async ({ page, pageErrors }) => {
+  pageErrors.allow(/status of 404/);   // wrangler dev has no Access logout page
   await openWith(page, plan);
   await page.getByRole('link', { name: 'Ajustes' }).click();
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();

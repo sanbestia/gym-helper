@@ -4,18 +4,18 @@ import { exercises, routineA, routineB, routineC } from './sample-plan.js';
 
 describe('muscleCoverage', () => {
   test('counts each exercise once over the rotation, and skips cardio', () => {
-    // press-banca is in Rutina A and Rutina C; intervalos (cardio) also lists quads and calves.
+    // press-banca is in Rutina A and Rutina C; intervalos (cardio) also lists quadriceps and calves.
     const coverage = muscleCoverage([routineA(), routineB(), routineC()], exercises);
     expect(coverage.pectorals).toEqual({ focused: 1, related: 1 });
     expect(coverage.lats).toEqual({ focused: 2, related: 2 });
     expect(coverage.biceps).toEqual({ focused: 0, related: 2 });
-    expect(coverage.quads).toEqual({ focused: 1, related: 1 });
+    expect(coverage.quadriceps).toEqual({ focused: 1, related: 1 });
     expect(coverage.calves).toBeUndefined();
   });
 
   test('skips deleted routines', () => {
     const b = { ...routineB(), deleted: true };
-    expect(muscleCoverage([routineA(), b], exercises).quads).toBeUndefined();
+    expect(muscleCoverage([routineA(), b], exercises).quadriceps).toBeUndefined();
   });
 });
 

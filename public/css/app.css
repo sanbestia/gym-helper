@@ -41,8 +41,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px; background: var(--bg);
   border-bottom: 1px solid var(--surface-2);
 }
-.top h1 { margin: 0; font-size: 20px; font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sync { font-size: 13px; color: var(--muted); text-align: right; line-height: 1.2; }
+.top h1 { margin: 0; font-size: 20px; font-weight: 700; flex: 1 0 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync { font-size: 13px; color: var(--muted); text-align: right; line-height: 1.2; min-width: 0; }   /* wraps before the title is cut */
 .sync.warn { color: var(--danger); }
 .icon-btn {
   width: 48px; height: 48px; display: grid; place-items: center;
@@ -82,6 +82,11 @@ p { margin: 0 0 8px; }
   background: var(--surface); border: 1px solid var(--line); font-weight: 600;
 }
 .btn:hover { background: var(--surface-2); }
+/* A link that looks like a button or a list row (it goes to another screen). */
+a.btn { display: inline-flex; align-items: center; justify-content: center; color: var(--text); text-decoration: none; }
+a.btn.primary { color: var(--on-accent); }
+a.btn.wide { display: flex; }
+a.item { color: var(--text); text-decoration: none; }
 .btn:active { transform: translateY(1px); }
 .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .btn.primary:hover { filter: brightness(1.08); }
@@ -201,7 +206,7 @@ html.sorting-page { overflow-anchor: none; user-select: none; -webkit-user-selec
 .item .s { font-size: 14px; color: var(--muted); display: block; }
 .item .v { font-weight: 700; font-size: 17px; white-space: nowrap; }
 .item .right { display: flex; flex-direction: column; align-items: flex-end; text-align: right; flex: none; max-width: 45%; }
-.list .group { list-style: none; font-size: 13px; font-weight: 700; color: var(--muted); margin-top: 8px; }
+.list .group, .pick-list .group { list-style: none; font-size: 13px; font-weight: 700; color: var(--muted); margin-top: 8px; }
 .plain { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
 .plain li { padding-left: 12px; border-left: 2px solid var(--surface-2); }
 .tag { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: var(--r-input); background: var(--text); color: var(--bg); }
@@ -226,6 +231,7 @@ html.sorting-page { overflow-anchor: none; user-select: none; -webkit-user-selec
 .chart .dot.sel { fill: var(--bg); stroke: var(--text); stroke-width: 3; }
 .chart svg { cursor: pointer; }
 .chart text { fill: var(--muted); font-size: 11px; }
+.chart-box { width: 100%; min-height: 220px; cursor: pointer; }
 .chart-t { font-size: 14px; font-weight: 600; margin: 0 0 4px; }
 .legend-line { font-size: 13px; margin: 4px 0 0; }
 .summary { font-size: 15px; margin: 0 0 8px; }
@@ -250,6 +256,7 @@ html.sorting-page { overflow-anchor: none; user-select: none; -webkit-user-selec
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
 .chips button { min-height: 44px; padding: 0 14px; border-radius: var(--r-plate); background: var(--surface); border: 1px solid var(--line); }
 .chips button[aria-pressed="true"] { background: var(--text); color: var(--bg); font-weight: 700; }
+.item.block { display: block; }
 .mus-row { display: flex; align-items: center; gap: 8px; }
 .mus-row .t { flex: 1; min-width: 0; }
 .badge { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: var(--r-input); white-space: nowrap; }

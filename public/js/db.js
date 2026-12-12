@@ -21,9 +21,11 @@ export async function loadAll(db) {
   return Object.fromEntries(TABLES.map((table, i) => [table, lists[i]]));
 }
 
-// A local edit: stamp the time, store the records, and put them in the outbox.
-export async function saveLocal(db, table, records, now = new Date()) {
-  const stamped = records.map((r) => ({ ...r, updatedAt: now.toISOString() }));
+// A local edit gets the time of the edit, which decides the merge (docs/design/sync.md).
+export const stamp = (records, now = new Date()) => records.map((r) => ({ ...r, updatedAt: now.toISOString() }));
+
+// Store stamped records and put them in the outbox.
+export async function saveLocal(db, table, stamped) {
   const tx = db.transaction([table, 'meta'], 'readwrite');
   const outbox = new Set((await tx.objectStore('meta').get('outbox')) ?? []);
   for (const record of stamped) {
@@ -32,7 +34,6 @@ export async function saveLocal(db, table, records, now = new Date()) {
   }
   tx.objectStore('meta').put([...outbox], 'outbox');
   await tx.done;
-  return stamped;
 }
 
 export const getMeta = (db, key) => db.get('meta', key);

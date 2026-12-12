@@ -69,7 +69,7 @@ Every record has `id`, `updatedAt` (ISO time) and `deleted` (true or false).
 - The user can choose another routine on the Nueva sesión tab (for example after a break).
 
 ## A session is a copy of its routine
-- Nueva sesión starts from a copy of the routine. Changes in the session (one set more or less, an exercise added or removed, warm-up on or off, a number changed with a long press) change only that session.
+- Nueva sesión starts from a copy of the routine. Until the first set is marked (or a survey answered), the copy follows the routine: when the routine changes (an edit in Rutinas, or new targets from another device), the copy starts again. Changes in the session (one set more or less, an exercise added or removed, warm-up on or off, a number changed with a long press) change only that session.
 - **At the end of the session**, if the shape of the session is different from the routine, a dialog lists each difference with a checkbox: an exercise added, an exercise removed, a different number of sets, warm-up or cool-down on or off, a different number of cardio sets. **Actualizar rutina** saves the checked changes in the routine; **Dejar la rutina como está** saves none. Numbers (kg, reps, km/h, minutes) are not in the list: the progression rule handles them (pattern from Hevy, see `docs/research/ui-patterns/`).
 - Then the progression rule sets the next targets of each exercise that is still in the routine.
 
@@ -85,4 +85,4 @@ Example, up: 50/50/50 → 52.5/50/50 → 52.5/52.5/50 → 52.5/52.5/52.5. Down f
 
 Cardio uses the same three answers on every work set: Fácil → +0.5 km/h, Desafiante → same speed, Demasiado → −0.5 km/h. Warm-up, cool-down and rest do not change.
 
-The weights come from the sets done in that session, so a weight the user changed with a long press counts. Next to the target, the app shows the reason in a few words ("Sube la serie 1 (+2,5 kg): la última vez fue fácil"). The routine item keeps it as `reason: {feel, change}`, written when the session ends. After an answer, the open exercise shows the result at once ("La próxima vez: serie 1 a 47,5 kg").
+The weights come from the sets done in that session, so a weight the user changed with a long press counts. Next to the target, the app shows the reason in a few words ("Sube la serie 1 (+2,5 kg): la última vez fue fácil"). The routine item keeps it as `reason: {feel, change}`, written when the session ends. A change of the targets by hand in Rutinas removes it, because it no longer explains the targets. After an answer, the open exercise shows the result at once ("La próxima vez: serie 1 a 47,5 kg").
