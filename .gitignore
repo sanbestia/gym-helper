@@ -5,3 +5,9 @@ private/
 
 # Test browser output (screenshots and logs can show personal data)
 .playwright-mcp/
+
+# Secrets and tool output
+.env*
+.dev.vars*
+.wrangler/
+node_modules/
