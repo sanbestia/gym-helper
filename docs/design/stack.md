@@ -41,7 +41,7 @@ docs/               design and research
 - **Before each release:** a manual check on the Android emulator (`Gym_Phone_360dp`, 360 × 800 dp), and at the end on the owner's phone.
 
 ## CI/CD (GitHub Actions)
-- **Each pull request:** all the tests. Then a preview version of the Worker, behind Access, to try on the phone.
+- **Each pull request:** all the tests and a secret scan. A preview version for each pull request waits for its own D1 database (`deploy.md`).
 - **Deploy:** on each merge to `main`, apply the D1 migrations, then deploy the Worker. The deploy job runs in a GitHub `production` environment with the owner as required reviewer, so nothing deploys without the owner's approval. (Required reviewers are free on public repos only.)
 - **Hardening (the repo becomes public):** fork pull requests run with `pull_request` and get no secrets; every action is pinned to a commit SHA; `GITHUB_TOKEN` is read-only unless a job needs more; the Cloudflare token can deploy only this app; CI scans for secrets and for tracked personal files. Details: `docs/research/security/public-repo.md`.
-- The Cloudflare API token is a GitHub repo secret. The owner creates it.
+- The Cloudflare API token and account id are secrets of the `production` environment, so only the approved deploy job can read them. The owner creates them: `deploy.md`.
