@@ -61,8 +61,8 @@ function exerciseRows(app) {
   const inRoutines = rows.filter((r) => r.routines.length), outside = rows.filter((r) => !r.routines.length);
   if (!rows.length) return h('p', { class: 'muted' }, 'Ningún ejercicio coincide con la búsqueda.');
   return [
-    inRoutines.length && [h('h2', {}, `En tus rutinas (${inRoutines.length})`), h('ul', { class: 'list' }, inRoutines.map((r) => exerciseRow(app, r)))],
-    outside.length && [h('h2', {}, `Fuera de las rutinas (${outside.length})`), h('ul', { class: 'list' }, outside.map((r) => exerciseRow(app, r)))],
+    inRoutines.length > 0 && [h('h2', {}, `En tus rutinas (${inRoutines.length})`), h('ul', { class: 'list' }, inRoutines.map((r) => exerciseRow(app, r)))],
+    outside.length > 0 && [h('h2', {}, `Fuera de las rutinas (${outside.length})`), h('ul', { class: 'list' }, outside.map((r) => exerciseRow(app, r)))],
   ];
 }
 
@@ -115,7 +115,7 @@ function detail(root, app, exercise) {
     h('div', { class: 'chart' },
       h('p', { class: 'chart-t' }, `${measure.name} de cada sesión (${measure.unit})`),
       box,
-      breaks(points).length && h('p', { class: 'muted legend-line' }, 'Línea punteada: más de 3 semanas sin hacer este ejercicio.'),
+      breaks(points).length > 0 && h('p', { class: 'muted legend-line' }, 'Línea punteada: más de 3 semanas sin hacer este ejercicio.'),
       h('p', { class: 'muted legend-line' }, 'Tocá el gráfico para ver la sesión más cercana.'),
       pointInfo),
     h('h2', {}, `Sesiones del período (${points.length})`),

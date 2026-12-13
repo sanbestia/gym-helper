@@ -54,9 +54,9 @@ function allHeader(app, { sets }) {
     h('div', { class: none.length || low.length ? 'status warnbox' : 'status' },
       h('p', {},
         h('b', {}, none.length ? plural(none.length, 'músculo sin trabajo', 'músculos sin trabajo') : 'Ningún músculo sin trabajo'),
-        low.length && [' · ', h('b', {}, `${plural(low.length, 'músculo', 'músculos')} con poco`), ` (menos de ${app.lowSets()} series)`], '.'),
-      none.length && h('p', { class: 'muted' }, `Sin trabajo: ${none.map((m) => m.name).join(', ')}.`),
-      low.length && h('p', { class: 'muted' }, `Con poco: ${low.map((m) => m.name).join(', ')}.`),
+        low.length > 0 && [' · ', h('b', {}, `${plural(low.length, 'músculo', 'músculos')} con poco`), ` (menos de ${app.lowSets()} series)`], '.'),
+      none.length > 0 && h('p', { class: 'muted' }, `Sin trabajo: ${none.map((m) => m.name).join(', ')}.`),
+      low.length > 0 && h('p', { class: 'muted' }, `Con poco: ${low.map((m) => m.name).join(', ')}.`),
       h('p', { class: 'muted' }, 'El límite se cambia en Ajustes.')),
   ];
 }
