@@ -1,0 +1,27 @@
+import { expect, test } from 'vitest';
+import { plateLabel, shortValue } from '../../public/js/format.js';
+
+test('a body-weight set shows its extra weight only when it has one', () => {
+  expect(plateLabel('bw', { kg: null, reps: 8 })).toMatchObject({ big: 'PC', reps: '× 8', text: 'peso corporal × 8' });
+  expect(plateLabel('bw', { kg: 7.5, reps: 8 })).toMatchObject({ big: '+7,5', reps: '× 8', text: 'peso corporal más 7,5 kg × 8' });
+  expect(shortValue('bw', { kg: null, reps: 8 })).toBe('PC × 8');
+  expect(shortValue('bw', { kg: 7.5, reps: 8 })).toBe('PC + 7,5 × 8');
+});
+
+test('a timed set shows its extra weight only when it has one', () => {
+  expect(plateLabel('time', { seconds: 45 })).toMatchObject({ big: '45 s', reps: '', text: '45 segundos' });
+  expect(plateLabel('time', { seconds: 45, kg: 10 })).toMatchObject({ big: '45 s', reps: '+10', text: '45 segundos con 10 kg extra' });
+  expect(shortValue('time', { seconds: 45, kg: null })).toBe('45 s');
+  expect(shortValue('time', { seconds: 45, kg: 10 })).toBe('45 s + 10 kg');
+});
+
+test('a number of 5 or more characters is marked long, so the plate draws it smaller', () => {
+  expect(plateLabel('kg', { kg: 40, reps: 10 }).long).toBe(false);
+  expect(plateLabel('kg', { kg: 102.5, reps: 10 }).long).toBe(true);
+  expect(plateLabel('bw', { kg: 17.5, reps: 10 }).long).toBe(true);
+});
+
+test('a weight set shows kg, and a set with no weight reads as body weight', () => {
+  expect(shortValue('kg', { kg: 42.5, reps: 10 })).toBe('42,5 × 10');
+  expect(shortValue('kg', { kg: null, reps: 10 })).toBe('PC × 10');
+});

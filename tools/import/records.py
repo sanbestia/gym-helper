@@ -94,9 +94,14 @@ def set_value(kind, s):
     if kind == "cardio":
         return {"part": "work", "kmh": s.weight, "min": s.reps}
     if kind == "time":
-        return {"seconds": round(s.reps * SECONDS_PER_MINUTE)}
+        return {"seconds": round(s.reps * SECONDS_PER_MINUTE), "kg": extra_kg(s.weight)}
     reps = int(s.reps) if s.reps == int(s.reps) else s.reps
-    return {"kg": None if kind == "bw" else s.weight, "reps": reps}
+    return {"kg": extra_kg(s.weight) if kind == "bw" else s.weight, "reps": reps}
+
+
+def extra_kg(weight):
+    """The extra weight of a body-weight or timed set: none (null) when the sheet has 0."""
+    return weight if weight > 0 else None
 
 
 def set_load(kind, value):
@@ -104,5 +109,5 @@ def set_load(kind, value):
     if kind == "cardio":
         return value["kmh"] * value["min"]
     if kind == "time":
-        return 0.0
+        return (value["kg"] or 0) * value["seconds"] / SECONDS_PER_MINUTE
     return (value["kg"] or 0) * value["reps"]

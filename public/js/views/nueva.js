@@ -140,7 +140,7 @@ class NuevaView {
     return h('button', {
       class: cls, type: 'button', data: { plate: `${i}:${part.key}` },
       aria: { pressed: done, label: `${part.label}: ${label.text}`, describedby: `hold-${i}` },
-    }, h('span', { class: 'big' }, label.big), label.reps && h('span', { class: 'reps' }, label.reps), state);
+    }, h('span', { class: label.long ? 'big long' : 'big' }, label.big), label.reps && h('span', { class: 'reps' }, label.reps), state);
   }
 
   restLine(item, i) {
