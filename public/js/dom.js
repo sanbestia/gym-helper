@@ -2,12 +2,18 @@
 
 export const $ = (selector, root = document) => root.querySelector(selector);
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
 // h('button', { class: 'btn', onclick, aria: { pressed: true }, data: { i: 2 } }, 'Text', child)
-export function h(tag, attrs = {}, ...children) {
-  const el = document.createElement(tag);
+export const h = (tag, attrs = {}, ...children) => build(document.createElement(tag), attrs, children);
+
+// The same for SVG elements: svg('path', { d: 'M0 0 L10 10' }).
+export const svg = (tag, attrs = {}, ...children) => build(document.createElementNS(SVG_NS, tag), attrs, children);
+
+function build(el, attrs, children) {
   for (const [key, value] of Object.entries(attrs)) {
     if (value === false || value == null) continue;
-    if (key === 'class') el.className = value;
+    if (key === 'class') el.setAttribute('class', value);   // an SVG element has no settable className
     else if (key === 'aria') for (const [k, v] of Object.entries(value)) el.setAttribute(`aria-${k}`, String(v));
     else if (key === 'data') Object.assign(el.dataset, value);
     else if (key === 'style') for (const [k, v] of Object.entries(value)) el.style.setProperty(k, v);
