@@ -58,6 +58,25 @@ test('a phone and a computer of one user both log offline, then each sees both s
   await pcContext.close();
 });
 
+test('a sync that ends while you type in Ajustes leaves the field alone', async ({ page }) => {
+  let releaseSync;
+  const syncHeld = new Promise((resolve) => { releaseSync = resolve; });
+  await page.route('**/api/me', async (route) => { await syncHeld; await route.continue(); });
+  await openWith(page, plan);
+  await page.goto('/#ajustes');
+  const limit = page.getByLabel(/Marcar «Poco»/);
+  await limit.fill('1');
+  releaseSync();
+  await expect(syncBar(page)).toHaveText(/^Sincronizado/);
+  await expect(page.getByText(/^Entraste como /)).toBeVisible();
+  await expect(limit).toBeFocused();
+  expect((await readTable(page, 'settings')).length).toBe(0);
+  await limit.press('End');
+  await limit.press('2');
+  await limit.press('Tab');
+  await expect.poll(async () => (await readTable(page, 'settings'))[0]?.lowSets).toBe(12);
+});
+
 test('Ajustes shows who is logged in, and the export has the data', async ({ page, user }) => {
   await openWith(page, plan);
   await syncNow(page);
