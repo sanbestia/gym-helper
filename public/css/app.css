@@ -119,12 +119,16 @@ a.item { color: var(--text); text-decoration: none; }
   min-height: 76px; padding: 8px; border-radius: var(--r-plate);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   background: var(--bg); border: 1px solid var(--line);
+  container-type: inline-size;   /* a long number ("102,5", "+17,5") shrinks to fit 4 plates on a phone */
 }
 .plate .big { font-size: 24px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
 .plate .reps { font-size: 17px; font-weight: 600; white-space: nowrap; }
 .plate .unit { max-width: 100%; font-size: 13px; line-height: 1.25; text-align: center; color: var(--muted); text-wrap: balance; }
 .plate.current { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .plate.current .big { font-size: 28px; }
+.plate .big.long { font-size: min(24px, 36cqi); }
+.plate.current .big.long { font-size: min(28px, 36cqi); }
+.plate .big.long + .reps { font-size: min(17px, 36cqi); }
 .plate.current .unit { color: var(--on-accent); }
 .plate.done { border-color: var(--ok); }
 .plate.done .state { color: var(--ok); font-size: 13px; font-weight: 600; }

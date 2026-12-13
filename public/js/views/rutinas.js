@@ -169,7 +169,7 @@ function cardioTargets(item, name, target, change, i) {
 function targetPlate(kind, value, unit, what, onclick, quiet = false) {
   const label = plateLabel(kind, value);
   return h('button', { class: quiet ? 'plate quiet' : 'plate', type: 'button', aria: { label: `${what}: ${label.text}. Tocá para cambiarlo.` }, onclick },
-    h('span', { class: 'big' }, label.big), label.reps && h('span', { class: 'reps' }, label.reps), h('span', { class: 'unit' }, unit));
+    h('span', { class: label.long ? 'big long' : 'big' }, label.big), label.reps && h('span', { class: 'reps' }, label.reps), h('span', { class: 'unit' }, unit));
 }
 
 function setCounter(item, target) {

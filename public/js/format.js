@@ -22,8 +22,15 @@ export const daysBetween = (from, to) => Math.round((dateOf(to) - dateOf(from)) 
 // A body-weight or timed set can carry extra weight in `kg`; null (or 0) means none.
 const hasExtra = (v) => v.kg > 0;
 
-// The text of one plate: { big, reps, text } (text is for screen readers).
+const LONG_BIG_CHARS = 5;   // "102,5", "+17,5", "120 s": the plate draws these smaller
+
+// The text of one plate: { big, reps, text, long } (text is for screen readers).
 export function plateLabel(kind, v) {
+  const label = plateText(kind, v);
+  return { ...label, long: label.big.length >= LONG_BIG_CHARS };
+}
+
+function plateText(kind, v) {
   if (kind === 'cardio') return { big: num(v.kmh), reps: `${num(v.min)} min`, text: `${num(v.kmh)} km/h, ${num(v.min)} min` };
   if (kind === 'time') {
     if (!hasExtra(v)) return { big: `${v.seconds} s`, reps: '', text: `${v.seconds} segundos` };
