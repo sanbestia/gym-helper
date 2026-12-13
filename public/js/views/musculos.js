@@ -1,6 +1,6 @@
 // Músculos (docs/design/screens.md): which muscles the training works, and which ones it misses.
-// The body map waits for the owner's choice of drawing; the lists carry the same numbers.
-import { fill, h } from '../dom.js';
+// The body map and the list under it show the same numbers.
+import { fill, h, svg } from '../dom.js';
 import { localDay, longDate, num, plural, setsText } from '../format.js';
 import { MUSCLES, rotationEntries, sessionEntries, setsPerMuscle } from '../shared/muscles.js';
 
@@ -9,6 +9,14 @@ const WEEK_DAYS = 7;
 const state = { view: 'all', routineId: null, selected: null };
 
 const nameOf = (id) => MUSCLES.find((m) => m.id === id)?.name ?? id;
+
+// The drawing loads only when Músculos opens (docs/design/stack.md).
+let bodyMap = null;
+const loadBodyMap = () => (bodyMap ??= import('../body-map.js'));
+
+// Map shades: lighter means more sets. The legend says the same in words.
+const SHADE = { most: '#f2f2f2', secondary: '#8a8a8a', fewer: '#5a5a5a', none: '#3c3c3c' };
+const GREY_FROM = 70, GREY_RANGE = 172;   // 1 set is dark grey (70), the most sets near white (242)
 const dayBefore = (day, n) => { const d = new Date(`${day}T12:00:00`); d.setDate(d.getDate() - n); return localDay(d); };
 
 export function renderMusculos(root, app) {
@@ -29,15 +37,69 @@ export function renderMusculos(root, app) {
   if (state.view === 'week' && !entries.length) return empty(`No hay sesiones del ${longDate(weekStart)} a hoy.`, null);
 
   const info = h('div', { id: 'mus-info', aria: { live: 'polite' } }, state.selected && muscleInfo(app, state.selected, counts, lowFlag(app)));
-  const select = (id) => { state.selected = id; fill(info, muscleInfo(app, id, counts, lowFlag(app))); };
+  const select = (id) => {
+    state.selected = id;
+    fill(info, muscleInfo(app, id, counts, lowFlag(app)));
+    root.querySelectorAll('.bodies .m').forEach((g) => g.classList.toggle('sel', g.dataset.muscle === id));
+  };
 
   fill(root, tabs,
     state.view === 'all' && allHeader(app, counts),
     state.view === 'week' && h('p', { class: 'muted' }, `Series de tu historial del ${longDate(weekStart)} a hoy. Principal = 1 serie, secundario = 0,5. El cardio no cuenta.`),
     state.view === 'routine' && h('div', { class: 'chips', role: 'group', aria: { label: 'Rutina' } },
       routines.map((r) => h('button', { type: 'button', aria: { pressed: r.id === routine.id }, onclick: () => choose({ routineId: r.id }) }, r.name))),
+    bodyFigures(counts, select),
+    legend(),
     info,
     state.view === 'routine' ? routineList(routine, counts, select) : countList(app, counts, select));
+}
+
+// The two figures appear at once (the viewBox gives their size); their shapes come with the drawing.
+function bodyFigures(counts, select) {
+  const box = h('div', { class: 'bodies' });
+  const shadeOf = shades(counts);
+  loadBodyMap().then(({ BODY_VIEWBOX, BODY_VIEWS }) => {
+    fill(box, BODY_VIEWS.map((view) => h('figure', {},
+      svg('svg', { viewBox: BODY_VIEWBOX, role: 'group', aria: { label: `Mapa del cuerpo: ${view.label.toLowerCase()}` } },
+        svg('g', { class: 'body', aria: { hidden: true } }, view.outline.map(shape)),
+        view.muscles.map(([id, shapes]) => muscleShape(id, shapes, counts, shadeOf, select))),
+      h('figcaption', {}, view.label))));
+  });
+  return box;
+}
+
+const shape = ([tag, attrs]) => svg(tag, attrs);
+
+function muscleShape(id, shapes, { sets }, shadeOf, select) {
+  const pick = (event) => {
+    if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    select(id);
+  };
+  return svg('g', {
+    class: state.selected === id ? 'm sel' : 'm', role: 'button', tabindex: 0, data: { muscle: id },
+    aria: { label: `${nameOf(id)}: ${setsText(sets[id] ?? 0)}` }, onclick: pick, onkeydown: pick,
+  }, shapes.map(([tag, attrs]) => svg(tag, { ...attrs, style: { fill: shadeOf(id) } })));
+}
+
+function shades({ sets, users }) {
+  if (state.view === 'routine') {
+    return (id) => (users[id]?.some((u) => u.role === 'principal') ? SHADE.most : users[id] ? SHADE.secondary : SHADE.none);
+  }
+  const max = Math.max(1, ...Object.values(sets));
+  return (id) => {
+    const value = sets[id] ?? 0;
+    if (!value) return SHADE.none;
+    const grey = Math.round(GREY_FROM + (value / max) * GREY_RANGE);
+    return `rgb(${grey}, ${grey}, ${grey})`;
+  };
+}
+
+function legend() {
+  const swatch = (color, text) => h('span', {}, h('span', { class: 'sw', style: { background: color } }), text);
+  return h('p', { class: 'legend' }, state.view === 'routine'
+    ? [swatch(SHADE.most, 'Principal'), swatch(SHADE.secondary, 'Secundario'), swatch(SHADE.none, 'No se trabaja')]
+    : [swatch(SHADE.most, 'Más series'), swatch(SHADE.fewer, 'Menos series'), swatch(SHADE.none, 'Ninguna')]);
 }
 
 const lowFlag = (app) => (sets) => {

@@ -55,3 +55,34 @@ test('the last 7 days count the real sets', async ({ page }) => {
   await expect(row(page, 'Cuádriceps')).toContainText('2');
   await expect(page.locator('#v-musculos .item').first()).toContainText(/Cuádriceps|Glúteo mayor/);
 });
+
+test('the body map shades each muscle by its sets, and a muscle on it opens the same detail', async ({ page }) => {
+  await openWith(page, plan);
+  await page.goto('/#musculos');
+  const front = page.getByRole('group', { name: 'Mapa del cuerpo: frente' });
+  const back = page.getByRole('group', { name: 'Mapa del cuerpo: espalda' });
+  const lats = back.getByRole('button', { name: 'Dorsal ancho: 4 series' });
+  const shade = (muscle) => muscle.locator('> *').first().evaluate((el) => el.style.fill);
+  expect(await shade(front.getByRole('button', { name: 'Oblicuos: 0 series' }))).toBe('rgb(60, 60, 60)');
+  expect(await shade(lats)).not.toBe('rgb(60, 60, 60)');
+  await expect(page.locator('.legend')).toHaveText('Más seriesMenos seriesNinguna');
+
+  await lats.locator('> *').first().click();   // one side: the middle of both is the spine
+  await expect(page.locator('#mus-info').getByRole('heading')).toHaveText('Dorsal ancho');
+  await expect(lats).toHaveClass(/sel/);
+  await front.getByRole('button', { name: /^Cuádriceps:/ }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#mus-info').getByRole('heading')).toHaveText('Cuádriceps');
+});
+
+test('in the routine view the map marks main muscles lighter than secondary ones', async ({ page }) => {
+  await openWith(page, plan);
+  await page.goto('/#musculos');
+  await page.getByRole('button', { name: 'Por rutina' }).click();
+  await page.getByRole('button', { name: 'Rutina B' }).click();
+  const front = page.getByRole('group', { name: 'Mapa del cuerpo: frente' });
+  const shade = (name) => front.getByRole('button', { name: new RegExp(`^${name}:`) }).locator('> *').first().evaluate((el) => el.style.fill);
+  expect(await shade('Cuádriceps')).toBe('rgb(242, 242, 242)');
+  expect(await shade('Bíceps')).toBe('rgb(138, 138, 138)');
+  await expect(page.locator('.legend')).toHaveText('PrincipalSecundarioNo se trabaja');
+});
