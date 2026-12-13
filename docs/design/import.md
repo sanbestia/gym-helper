@@ -11,7 +11,7 @@ Source: the owner's routine sheet (xlsx), sheet "Registro". The file is treated 
    - one exercise for each exercise in the plan or in the history, with its muscles and its `step` (the smallest weight change in its history; 2.5 kg if none).
 4. **Checks before the data is used.** The tool runs the SQL on an empty SQLite database made from `migrations/`, reads the records back, and compares them with the sheet. It writes the file only when all of these match:
    - The number of sessions is the same as the cell "Sesiones totales" of the sheet.
-   - The number of sets and the sum of weight × reps per year are the same in the sheet and in the file. A weight that the app's kind cannot hold (for example kg on a body-weight exercise) shows here as a difference.
+   - The number of sets and the sum of weight × reps per year are the same in the sheet and in the file. A weight that the app's kind cannot hold shows here as a difference. A body-weight or timed set keeps the sheet's weight as its extra kg (`docs/design/data.md`).
 5. The user approves, then `wrangler d1 execute --remote --file import.local.sql` loads it into D1. The next sync brings it to each device.
 
 ## Run it
