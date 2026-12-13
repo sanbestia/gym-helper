@@ -31,6 +31,7 @@ A small offline web app (PWA) that replaces the owner's routine sheet (an xlsx f
 - Coverage rule: every muscle is in 1 focused exercise or in 3 related exercises over the rotation. The app logic gets a function for it, tested with sample plans; the owner's own plan is checked in a private note (2026-12-12).
 - The owner's training plan is **private**: it is never in git. The exercise list is not private, but it goes into the repo only after it is expanded (2026-12-12).
 - Músculos flags muscles with 0 sets ("Sin trabajo") and fewer than 6 sets per rotation ("Poco"); the limit is editable (2026-12-11).
+- Body-weight and timed exercises are done with body weight plus an optional extra weight, so their sets can carry extra kg (2026-12-12).
 
 ## Prior art
 `docs/research/prior-art/` (the apps, the sync code and the libraries this design builds on). UI patterns for round 3: `docs/research/ui-patterns/`.

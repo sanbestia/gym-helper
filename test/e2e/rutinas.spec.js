@@ -1,4 +1,4 @@
-import { expect, openWith, test } from './helpers.js';
+import { expect, openWith, readTable, test } from './helpers.js';
 import { plan } from './plan.js';
 
 const rows = (page) => page.locator('#v-rutinas .sort-row');
@@ -128,4 +128,23 @@ test('the last routine cannot be deleted', async ({ page }) => {
   await page.getByRole('button', { name: 'Borrar rutina' }).click();
   await expect(toastText(page)).toHaveText('Tiene que quedar al menos una rutina.');
   await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('a body-weight target takes extra weight, and 0 takes it away', async ({ page }) => {
+  await openWith(page, plan);
+  await page.goto('/#rutinas/rutina-b');
+  const pullUps = page.locator('.sort-row').filter({ hasText: 'Dominadas' });
+  await pullUps.getByRole('button', { name: /^Objetivo de la serie 1: peso corporal × 6/ }).click();
+  await page.getByLabel(/^Peso extra/).fill('5');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  const withExtra = pullUps.getByRole('button', { name: /^Objetivo de la serie 1: peso corporal más 5 kg × 6/ });
+  await expect(withExtra).toBeVisible();
+  await expect(withExtra).toContainText('+5');
+
+  await withExtra.click();
+  await page.getByLabel(/^Peso extra/).fill('0');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(pullUps.getByRole('button', { name: /^Objetivo de la serie 1: peso corporal × 6/ })).toBeVisible();
+  const saved = (await readTable(page, 'routines')).find((r) => r.id === 'rutina-b');
+  expect(saved.items.find((it) => it.exercise === 'dominadas').sets[0]).toEqual({ kg: null, reps: 6 });
 });

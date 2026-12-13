@@ -17,14 +17,14 @@ def block(session, routine, date):
 
 
 def grid():
-    """Two sessions of the sheet layout: a blank set cell, an empty weight, minutes for a plank."""
+    """Two sessions of the sheet layout: a blank set cell, an empty weight, minutes and extra kg for a plank."""
     return [
         ["Sesiones totales:", 2] + [None] * 18,
         [None, None] + block(1, "Rutina A", datetime.datetime(2025, 12, 30)) + block(2, "Rutina B", datetime.date(2026, 1, 2)),
         ["Ejercicio", None] + ["Peso / Velocidad"] * 18,
         ["Press de banca", None, 40, 40, 37.5, None, 10, 10, 9, None, 3] + [None] * 9,
         ["Fondos", None, None, None, None, None, 12, 10, None, None, 2] + [None] * 9,
-        ["Plancha (x)", None] + [None] * 9 + [0, None, None, None, 1.5, None, None, None, 1],
+        ["Plancha (x)", None] + [None] * 9 + [5, None, None, None, 1.5, None, None, None, 1],
         ["Intervalos", None] + [None] * 9 + [12, 12, None, None, 2, 2, None, None, 2],
         ["Remo", None] + [None] * 18,
     ]
@@ -69,8 +69,16 @@ class BuildRecords(unittest.TestCase):
         self.assertIsNone(first["routineId"])
         self.assertEqual(first["items"][0]["sets"][2], {"kg": 37.5, "reps": 9})
         self.assertEqual(first["items"][1]["sets"], [{"kg": None, "reps": 12}, {"kg": None, "reps": 10}])
-        self.assertEqual(second["items"][0]["sets"], [{"seconds": 90}])
+        self.assertEqual(second["items"][0]["sets"], [{"seconds": 90, "kg": 5.0}])
         self.assertEqual(second["items"][1]["sets"][0], {"part": "work", "kmh": 12.0, "min": 2.0})
+
+    def test_body_weight_and_timed_sets_keep_their_extra_kg(self):
+        with_extra = registro.SheetSet(1, "Rutina A", "2025-12-30", "Dominadas", 1, 10.0, 6.0)
+        without = registro.SheetSet(1, "Rutina A", "2025-12-30", "Dominadas", 2, 0.0, 6.0)
+        self.assertEqual(records.set_value("bw", with_extra), {"kg": 10.0, "reps": 6})
+        self.assertEqual(records.set_value("bw", without), {"kg": None, "reps": 6})
+        self.assertEqual(records.set_load("bw", records.set_value("bw", with_extra)), 60.0)
+        self.assertEqual(records.set_value("time", without), {"seconds": 360, "kg": None})
 
     def test_a_sheet_name_out_of_the_plan_becomes_an_exercise(self):
         _, out = built()

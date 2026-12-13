@@ -19,18 +19,28 @@ const dateOf = (day) => new Date(`${day}T12:00:00`);
 export const shortDate = (day) => { const d = dateOf(day); return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`; };
 export const daysBetween = (from, to) => Math.round((dateOf(to) - dateOf(from)) / DAY_MS);
 
+// A body-weight or timed set can carry extra weight in `kg`; null (or 0) means none.
+const hasExtra = (v) => v.kg > 0;
+
 // The text of one plate: { big, reps, text } (text is for screen readers).
 export function plateLabel(kind, v) {
   if (kind === 'cardio') return { big: num(v.kmh), reps: `${num(v.min)} min`, text: `${num(v.kmh)} km/h, ${num(v.min)} min` };
-  if (kind === 'time') return { big: `${v.seconds} s`, reps: '', text: `${v.seconds} segundos` };
-  if (v.kg == null) return { big: 'PC', reps: `× ${v.reps}`, text: `peso corporal × ${v.reps}` };
+  if (kind === 'time') {
+    if (!hasExtra(v)) return { big: `${v.seconds} s`, reps: '', text: `${v.seconds} segundos` };
+    return { big: `${v.seconds} s`, reps: `+${num(v.kg)}`, text: `${v.seconds} segundos con ${num(v.kg)} kg extra` };
+  }
+  if (kind === 'bw' || v.kg == null) {
+    if (!hasExtra(v)) return { big: 'PC', reps: `× ${v.reps}`, text: `peso corporal × ${v.reps}` };
+    return { big: `+${num(v.kg)}`, reps: `× ${v.reps}`, text: `peso corporal más ${num(v.kg)} kg × ${v.reps}` };
+  }
   return { big: num(v.kg), reps: `× ${v.reps}`, text: `${num(v.kg)} kg × ${v.reps}` };
 }
 
 export function shortValue(kind, v) {
   if (kind === 'cardio') return `${num(v.kmh)} km/h · ${num(v.min)} min`;
-  if (kind === 'time') return `${v.seconds} s`;
-  return v.kg == null ? `PC × ${v.reps}` : `${num(v.kg)} × ${v.reps}`;
+  if (kind === 'time') return hasExtra(v) ? `${v.seconds} s + ${num(v.kg)} kg` : `${v.seconds} s`;
+  if (kind === 'bw' || v.kg == null) return hasExtra(v) ? `PC + ${num(v.kg)} × ${v.reps}` : `PC × ${v.reps}`;
+  return `${num(v.kg)} × ${v.reps}`;
 }
 
 const lastTime = (feel) => (feel ? `la última vez fue ${feelWord[feel]}` : 'la última vez no marcaste cómo estuvo');
