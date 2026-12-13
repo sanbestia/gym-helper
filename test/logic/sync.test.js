@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { pushBodies } from '../../public/js/sync.js';
+import { callApi, pushBodies } from '../../public/js/sync.js';
 import { syncText } from '../../public/js/format.js';
 
 const entry = (table, id, noteBytes) => ({ table, record: { id, updatedAt: '2026-12-12T18:00:00.000Z', deleted: false, note: 'x'.repeat(noteBytes) } });
@@ -15,6 +15,18 @@ test('push bodies stay under the size limit and keep every record once, in order
   for (const table of ['routines', 'sessions']) {
     const order = bodies.flatMap((body) => (body[table] ?? []).map((r) => r.id));
     expect(order).toEqual(entries.filter((e) => e.table === table).map((e) => e.record.id));
+  }
+});
+
+// A fetch that answers only when the call is stopped, like a stalled gym network.
+const stalledFetch = (_path, { signal }) => new Promise((_resolve, reject) => {
+  signal?.addEventListener('abort', () => reject(signal.reason));
+});
+const stalledBody = async (_path, { signal }) => ({ ok: true, status: 200, type: 'basic', json: () => stalledFetch(null, { signal }) });
+
+test('an API call with no answer within the time limit ends as offline', async () => {
+  for (const fetch of [stalledFetch, stalledBody]) {
+    await expect(callApi('/api/me', {}, { fetch, timeoutMs: 20 })).rejects.toMatchObject({ state: 'offline' });
   }
 });
 
