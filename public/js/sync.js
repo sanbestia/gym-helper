@@ -6,6 +6,8 @@ import { winners } from './shared/merge.js';
 export const CHANGE_DELAY_MS = 5_000;
 export const PERIOD_MS = 5 * 60_000;
 export const MAX_PUSH_BYTES = 500_000;   // the server takes 1 MB; half leaves room
+// A gym network can stall a request for minutes. Long enough for a first full pull on a slow line.
+export const CALL_TIMEOUT_MS = 30_000;
 const LOCK_NAME = 'gym-helper-sync';
 
 // A failed sync carries one of these states: offline, expired, not-configured, other-account, error.
@@ -17,17 +19,24 @@ export class SyncError extends Error {
 }
 
 // One API call. Access answers an expired login with a redirect to its login page, not JSON.
-export async function callApi(path, init = {}) {
+// A call that gets no answer within the time limit counts as offline, so the sync ends.
+export async function callApi(path, init = {}, { fetch = globalThis.fetch, timeoutMs = CALL_TIMEOUT_MS } = {}) {
+  const signal = AbortSignal.timeout(timeoutMs);
   let response;
   try {
-    response = await fetch(path, { ...init, redirect: 'manual', credentials: 'same-origin', cache: 'no-store' });
+    response = await fetch(path, { ...init, redirect: 'manual', credentials: 'same-origin', cache: 'no-store', signal });
   } catch {
     throw new SyncError('offline');
   }
   if (response.type === 'opaqueredirect' || response.status === 401) throw new SyncError('expired');
   if (response.status === 503) throw new SyncError('not-configured');
   if (!response.ok) throw new SyncError('error', `HTTP ${response.status}`);
-  return response.json();
+  try {
+    return await response.json();
+  } catch (error) {
+    if (signal.aborted) throw new SyncError('offline');
+    throw error;
+  }
 }
 
 // Split records into push bodies of at most `maxBytes` of JSON each.

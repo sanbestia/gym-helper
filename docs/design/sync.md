@@ -26,6 +26,8 @@ The data on each device is the main copy (IndexedDB). The server copy in Cloudfl
 3. **Pull.** `GET /api/changes?since=<rev>` returns every record of the user with a `rev` above the device's last `rev`, and the new last `rev`. The device keeps each record whose `updatedAt` is newer than its own copy.
 4. **Status.** "Sincronizado 19:42", "Cambios sin subir", or the error.
 
+Each API call has a time limit of 30 s (`CALL_TIMEOUT_MS`). A call with no answer by then counts as offline, so a stalled gym network cannot keep "Sincronizando…" and a disabled **Sincronizar ahora** for minutes, nor hold the lock.
+
 - The unit of merge is one record (a session, a routine, an exercise). For the same record, the newest `updatedAt` wins. If the phone and the PC edit **the same routine** while both are offline, the older edit is lost. For one person this is rare, and the session records never conflict, because each session is written by one device.
 - Push and pull use one function to compare records, so a second sync with no new changes changes nothing (round-trip test).
 - A delete is a record with `deleted: true`. It stays, so the other devices learn about it.
