@@ -3,6 +3,13 @@ import { $, fill, h, openDialog, submitButton } from '../dom.js';
 import { localDay, parseNum, plural, syncDetail, syncText } from '../format.js';
 
 export const DEFAULT_LOW_SETS = 6;   // Schoenfeld 2017, see docs/design/screens.md
+// Where Nueva sesión shows its progress bar (owner's idea of 2026-12-12, docs/design/screens.md).
+export const PROGRESS_BAR_MODES = [
+  ['fixed', 'Fija arriba: siempre visible'],
+  ['top', 'Solo al principio de la sesión'],
+  ['off', 'No mostrar'],
+];
+export const DEFAULT_PROGRESS_BAR = 'fixed';
 const LOGOUT_URL = '/cdn-cgi/access/logout';
 const LOGIN_URL = '/?entrar';        // the service worker sends this one to the network, so Access can ask
 
@@ -29,6 +36,8 @@ export function renderAjustes(root, app) {
       h('label', { for: 'low-sets' }, 'Marcar «Poco» con menos de estas series por rotación'),
       limitInput, limitError),
     h('p', { class: 'muted' }, 'Un músculo con 0 series siempre se marca «Sin trabajo».'),
+    h('h2', {}, 'Barra de progreso'),
+    progressBarChoices(app),
     h('h2', {}, 'Cuenta'),
     h('p', { id: 'ajustes-account' }, accountText(app)),
     h('p', { class: 'muted' }, 'Tus datos se guardan en tu cuenta y se sincronizan entre el celular y la computadora.'),
@@ -36,6 +45,16 @@ export function renderAjustes(root, app) {
     h('h2', {}, 'Datos'),
     h('button', { class: 'btn wide', type: 'button', onclick: () => exportJson(app) }, 'Exportar todo (JSON)'),
   );
+}
+
+function progressBarChoices(app) {
+  const current = app.progressBarMode();
+  const save = (mode) => app.saveRecords('settings', [{ id: 'progress-bar', deleted: false, mode }]);
+  return h('fieldset', { class: 'choices' },
+    h('legend', {}, 'En Nueva sesión, la barra que cuenta las series hechas'),
+    PROGRESS_BAR_MODES.map(([mode, text]) => h('label', { class: 'check' },
+      h('input', { type: 'radio', name: 'progress-bar', value: mode, checked: mode === current, onchange: () => save(mode) }),
+      ` ${text}`)));
 }
 
 // A sync status changes only these parts. Ajustes is not drawn again, so a field being typed in

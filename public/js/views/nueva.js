@@ -3,7 +3,7 @@ import { announce, fill, h, openDialog, submitButton, toast } from '../dom.js';
 import { FEELS, changeText, daysBetween, num, plateLabel, plural, previewText, reasonText, shortDate, shortValue } from '../format.js';
 import { pickExercise } from '../exercise-picker.js';
 import { askNumbers, fieldsFor } from '../numbers-dialog.js';
-import { anyMarked, cardioParts, changeSetCount, defaultItem, draftItem, isFinished, lastTimeOf, progress, startDraft } from '../session.js';
+import { anyMarked, cardioParts, changeSetCount, defaultItem, draftItem, isFinished, lastTimeOf, progress, sessionProgress, startDraft } from '../session.js';
 
 const HOLD_MS = 1000;
 const HOLD_MOVE_PX = 10;
@@ -48,6 +48,7 @@ class NuevaView {
     const routine = this.app.routineById(this.draft.routineId);
     fill(this.root, 
       this.header(routine),
+      this.progressBar(),
       ...this.draft.items.map((item, i) => this.itemBlock(item, i)),
       h('button', { class: 'btn wide gap-top', type: 'button', data: { act: 'add' } }, 'Agregar ejercicio a esta sesión'),
       h('button', { class: 'btn primary wide gap-top-lg', type: 'button', data: { act: 'finish' } }, 'Terminar sesión'),
@@ -63,6 +64,16 @@ class NuevaView {
         h('p', { class: 'day-name' }, routine.name),
         h('p', { class: 'muted' }, `${chosen} · ${position} de ${routines.length}`, h('br'), this.lastText(routine))),
       h('button', { class: 'btn', type: 'button', data: { act: 'change-routine' } }, 'Cambiar rutina'));
+  }
+
+  // How much of the session is done. Gray, not the accent: yellow marks only the current set.
+  progressBar() {
+    const mode = this.app.progressBarMode();
+    const { done, total } = sessionProgress(this.draft);
+    if (mode === 'off' || total === 0) return null;
+    return h('div', { class: mode === 'fixed' ? 'session-progress fixed' : 'session-progress' },
+      h('label', { for: 'session-progress' }, h('b', {}, String(done)), ` de ${plural(total, 'serie', 'series')}`),
+      h('progress', { id: 'session-progress', max: total, value: done }));
   }
 
   lastText(routine) {

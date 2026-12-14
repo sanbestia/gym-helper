@@ -8,7 +8,7 @@ import { nextRoutineId } from './shared/rotation.js';
 import { applyChanges, shapeChanges } from './shared/routine-changes.js';
 import { routineShape, sessionRecord } from './session.js';
 import { Syncer } from './sync.js';
-import { DEFAULT_LOW_SETS, renderAjustes, showSyncInAjustes } from './views/ajustes.js';
+import { DEFAULT_LOW_SETS, DEFAULT_PROGRESS_BAR, renderAjustes, showSyncInAjustes } from './views/ajustes.js';
 import { renderEvolucion } from './views/evolucion.js';
 import { renderMusculos } from './views/musculos.js';
 import { renderRutinas } from './views/rutinas.js';
@@ -38,6 +38,7 @@ class App {
   routineItem(routineId, exerciseId) { return this.routineById(routineId)?.items.find((it) => it.exercise === exerciseId) ?? null; }
   nextRoutineId() { return nextRoutineId(this.data.routines, this.data.sessions); }
   lowSets() { return this.data.settings.find((s) => s.id === 'muscles' && !s.deleted)?.lowSets ?? DEFAULT_LOW_SETS; }
+  progressBarMode() { return this.data.settings.find((s) => s.id === 'progress-bar' && !s.deleted)?.mode ?? DEFAULT_PROGRESS_BAR; }
   today() { return localDay(); }
 
   saveDraft(draft) {
@@ -106,7 +107,12 @@ const route = () => {
 };
 const currentView = () => route().view;
 
+let shownView = null;
+
 function show(view) {
+  // A new screen starts at its top. The same screen drawn again (after a sync) keeps its place.
+  if (view !== shownView) window.scrollTo(0, 0);
+  shownView = view;
   $('#title').textContent = VIEWS[view];
   for (const name of Object.keys(VIEWS)) $(`#v-${name}`).hidden = name !== view;
   document.querySelectorAll('.tabs a, .top a').forEach((a) => {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { applyChanges, shapeChanges } from '../../public/js/shared/routine-changes.js';
-import { changeSetCount, defaultItem, isFinished, lastTimeOf, progress, routineShape, sessionRecord, startDraft } from '../../public/js/session.js';
+import { changeSetCount, defaultItem, isFinished, lastTimeOf, progress, routineShape, sessionProgress, sessionRecord, startDraft } from '../../public/js/session.js';
 import { exercises, routineA, session } from './sample-plan.js';
 
 const names = { 'press-banca': 'Press de banca', 'remo-mancuernas': 'Remo con mancuernas', intervalos: 'Intervalos' };
@@ -11,6 +11,14 @@ describe('the draft of a session', () => {
     const draft = startDraft(routineA());
     expect(draft.items.map(progress)).toEqual([{ done: 0, total: 3 }, { done: 0, total: 2 }, { done: 0, total: 3 }]);
     expect(shapeChanges(routineA(), routineShape(draft))).toEqual([]);
+  });
+
+  test('its progress counts every set of the session, the cardio parts too', () => {
+    const draft = startDraft(routineA());
+    expect(sessionProgress(draft)).toEqual({ done: 0, total: 8 });
+    draft.items[0].done = [true, false, true];
+    draft.items[2].done = { w: true };
+    expect(sessionProgress(draft)).toEqual({ done: 3, total: 8 });
   });
 
   test('keeps only the sets done, and only the exercises with a set done', () => {

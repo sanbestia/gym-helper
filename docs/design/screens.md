@@ -9,6 +9,7 @@ Visual rules: `/DESIGN.md`. Mockup: `docs/design/mockup/index.html`.
 ## Nueva sesión
 Job: do today's workout and log each set with as few taps as possible.
 - **Header block:** the routine name in large type ("Rutina A"), "Siguiente en la rotación · 1 de 5", and when this routine was done last. **Cambiar rutina** opens the list of routines (a confirmation first if sets are already marked).
+- **Progress bar:** under the header, "9 de 24 series" and a thin gray bar: the sets marked done in the whole session, out of all its sets (cardio parts count as sets). By default it sticks under the top bar, so it stays in view while the page scrolls. Gray, not yellow: the accent marks only the current set. Ajustes can let it scroll away with the page or hide it.
 - **One exercise open at a time.** Closed exercises show one line: name, target ("3 series · 40 kg × 10") and progress ("2/3 hechas"). Tap a closed exercise to open it.
 - **Open exercise:**
   - what the weight means, and the reason for the target ("Sube la serie 1 (+2,5 kg): la última vez fue fácil");
@@ -63,6 +64,7 @@ Job: see which muscles the training works, and which ones it misses.
 - Sync status: last sync, changes waiting, or the last error in words. **Sincronizar ahora**. When the login expired: "Tu sesión venció" and **Volver a entrar**.
 - **Cuenta:** "Entraste como <email>" and **Cerrar sesión**, which deletes the data on this device first (it stays on the server). There is no token and no device setup: Cloudflare Access handles the login (see `sync.md`).
 - **Avisos en Músculos:** the "Poco" limit (sets per rotation).
+- **Barra de progreso:** Fija arriba: siempre visible (default) / Solo al principio de la sesión / No mostrar.
 - **Exportar JSON** (exercises, routines and sessions, as one file).
 
 ## Language
