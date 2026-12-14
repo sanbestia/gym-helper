@@ -86,3 +86,19 @@ test('in the routine view the map marks main muscles lighter than secondary ones
   expect(await shade('Bíceps')).toBe('rgb(138, 138, 138)');
   await expect(page.locator('.legend')).toHaveText('PrincipalSecundarioNo se trabaja');
 });
+
+// With the service worker on, the page's requests never reach page.route.
+test.describe('a failed load of the drawing', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('says so, and a tap loads it again', async ({ page, pageErrors }) => {
+    pageErrors.allow(/ERR_FAILED|Failed to fetch dynamically imported module/);
+    await openWith(page, plan);
+    await page.route('**/js/body-map.js', (route) => route.abort());
+    await page.goto('/#musculos');
+    const retry = page.getByRole('button', { name: 'No se pudo cargar el mapa del cuerpo. Tocá para reintentar.' });
+    await expect(retry).toBeVisible();
+    await page.unroute('**/js/body-map.js');
+    await retry.click();
+    await expect(page.getByRole('group', { name: 'Mapa del cuerpo: frente' })).toBeVisible();
+  });
+});

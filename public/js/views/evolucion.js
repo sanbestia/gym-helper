@@ -130,7 +130,11 @@ function detail(root, app, exercise) {
   drawChart(box, points, {
     unit: measure.unit, today: app.today(), spanDays: state.period.days, selected: state.selected,
     onPick: (k) => { state.selected = k; redraw(root, app); },
-  }).then((remove) => { removeChart = remove; });
+  }).then((remove) => { removeChart = remove; },
+    () => {
+      box.removeAttribute('role');   // a button inside role="img" would be hidden from screen readers
+      fill(box, h('button', { class: 'btn', type: 'button', onclick: () => redraw(root, app) }, t('evo.chartFailed')));
+    });
 }
 
 const percent = (from, to) => (from ? ` (${to >= from ? '+' : '−'}${num(Math.abs(Math.round(((to - from) / from) * 100)))} %)` : '');

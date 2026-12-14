@@ -10,9 +10,10 @@ const WEEK_DAYS = 7;
 const state = { view: 'all', routineId: null, selected: null };
 const byName = (a, b) => muscleName(a.id).localeCompare(muscleName(b.id));
 
-// The drawing loads only when Músculos opens (docs/design/stack.md).
+// The drawing loads only when Músculos opens (docs/design/stack.md). A failed load is not
+// remembered, so a tap on the message loads it again.
 let bodyMap = null;
-const loadBodyMap = () => (bodyMap ??= import('../body-map.js'));
+const loadBodyMap = () => (bodyMap ??= import('../body-map.js').catch((error) => { bodyMap = null; throw error; }));
 
 // Map shades: lighter means more sets. The legend says the same in words.
 const SHADE = { most: '#f2f2f2', secondary: '#8a8a8a', fewer: '#5a5a5a', none: '#3c3c3c' };
@@ -58,13 +59,14 @@ export function renderMusculos(root, app) {
 function bodyFigures(counts, select) {
   const box = h('div', { class: 'bodies' });
   const shadeOf = shades(counts);
-  loadBodyMap().then(({ BODY_VIEWBOX, BODY_VIEWS }) => {
+  const draw = () => loadBodyMap().then(({ BODY_VIEWBOX, BODY_VIEWS }) => {
     fill(box, BODY_VIEWS.map((view) => h('figure', {},
       svg('svg', { viewBox: BODY_VIEWBOX, role: 'group', aria: { label: t('mus.bodyMap', t(`mus.${view.key}`).toLowerCase()) } },
         svg('g', { class: 'body', aria: { hidden: true } }, view.outline.map(shape)),
         view.muscles.map(([id, shapes]) => muscleShape(id, shapes, counts, shadeOf, select))),
       h('figcaption', {}, t(`mus.${view.key}`)))));
-  });
+  }, () => fill(box, h('button', { class: 'btn', type: 'button', onclick: draw }, t('mus.mapFailed'))));
+  draw();
   return box;
 }
 
