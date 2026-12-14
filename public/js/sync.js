@@ -20,7 +20,11 @@ export class SyncError extends Error {
 
 // One API call. Access answers an expired login with a redirect to its login page, not JSON.
 // A call that gets no answer within the time limit counts as offline, so the sync ends.
-export async function callApi(path, init = {}, { fetch = globalThis.fetch, timeoutMs = CALL_TIMEOUT_MS } = {}) {
+// When the browser already knows it is offline, no request goes out: it could only fail.
+const browserOnline = () => globalThis.navigator?.onLine !== false;
+
+export async function callApi(path, init = {}, { fetch = globalThis.fetch, timeoutMs = CALL_TIMEOUT_MS, online = browserOnline } = {}) {
+  if (!online()) throw new SyncError('offline');
   const signal = AbortSignal.timeout(timeoutMs);
   let response;
   try {

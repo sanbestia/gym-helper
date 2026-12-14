@@ -30,6 +30,13 @@ test('an API call with no answer within the time limit ends as offline', async (
   }
 });
 
+test('an API call while the browser knows it is offline ends as offline and sends nothing', async () => {
+  const calls = [];
+  const fetch = async (path) => { calls.push(path); return { ok: true, status: 200, type: 'basic', json: async () => ({}) }; };
+  await expect(callApi('/api/me', {}, { fetch, online: () => false })).rejects.toMatchObject({ state: 'offline' });
+  expect(calls).toEqual([]);
+});
+
 test('nothing to push gives no body', () => {
   expect(pushBodies([])).toEqual([]);
 });
