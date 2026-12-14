@@ -6,7 +6,7 @@ A small offline web app to plan and log gym sessions, on an Android phone and on
 
 ## How it works
 - The app is plain HTML, CSS and JavaScript, with no build step. It works offline and saves each change on the device first.
-- One Cloudflare Worker serves the app and a small sync API. The data is in Cloudflare D1. Cloudflare Access handles the login.
+- One Cloudflare Worker serves the app and a small sync API. The data is in Cloudflare D1, with a daily copy in a private R2 bucket ([`docs/design/backup.md`](docs/design/backup.md)). Cloudflare Access handles the login.
 - Details: [`docs/design/`](docs/design/index.md). The order of the work: [`docs/design/build-order.md`](docs/design/build-order.md).
 
 ## Develop

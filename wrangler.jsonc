@@ -19,6 +19,10 @@
       "migrations_dir": "migrations"
     }
   ],
+  // The daily copy of the database (docs/design/backup.md). The bucket is private: no public
+  // access and no custom domain. Cron times are UTC: 06:00 UTC is 03:00 in Buenos Aires.
+  "r2_buckets": [{ "binding": "BACKUPS", "bucket_name": "gym-helper-backups" }],
+  "triggers": { "crons": ["0 6 * * *"] },
   // Cloudflare Access settings (configuration, not secrets). Empty means "not set up":
   // then every API call answers 503 and no data is read.
   "vars": {

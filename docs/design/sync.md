@@ -10,7 +10,7 @@ The data on each device is the main copy (IndexedDB). The server copy in Cloudfl
 ## Login and the user id
 - Access adds a signed token to each request (`Cf-Access-Jwt-Assertion`). The Worker checks its signature and audience on every API call, and takes the user id from it (`sub`). A request with no valid token gets 401 and touches no data.
 - Only invited people can log in: the Access policy is an allow-list of emails.
-- One data-access module builds every query and always adds `WHERE user_id = ?` with that id; no other code sends SQL. A user can never read or write the rows of another user, and a CI test checks it.
+- One data-access module builds every query and always adds `WHERE user_id = ?` with that id; no other request code sends SQL. (The daily backup reads every table, from the cron trigger only: `backup.md`.) A user can never read or write the rows of another user, and a CI test checks it.
 - `GET /api/me` returns the user id and email. Ajustes shows the email.
 - There is no token for the user to paste, and no device setup.
 

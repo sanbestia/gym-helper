@@ -12,6 +12,7 @@ A small offline web app (PWA) that replaces the owner's routine sheet (an xlsx f
 | `import.md` | The one-time import of the sessions from the xlsx |
 | `stack.md` | Technology, size budget, repo, tests and CI/CD |
 | `deploy.md` | The deploy workflow and the owner's one-time setup of Cloudflare and GitHub |
+| `backup.md` | The daily copy of the database to R2, its setup, and how to restore it |
 | `build-order.md` | The order of the work: one pull request for each step, with its tests |
 
 ## Decisions made by the user
@@ -19,6 +20,7 @@ A small offline web app (PWA) that replaces the owner's routine sheet (an xlsx f
 - The code repo is **public** from the start (2026-12-12). Nothing secret or personal goes into git: `docs/research/security/public-repo.md`.
 - Scale: **invited people only** (Cloudflare Access email allow-list). A larger version would be a new private repo with the changes in `docs/research/security/` (2026-12-12).
 - Login: **Sign in with Google**, with an emailed code as the backup, for an allow-list of exact emails; the session lasts 1 month. No login code in the app. Opening the app to any Google account is a one-rule change in Access, but it needs the larger version's changes first: the user limit, abuse limits, the law and public pages (2026-12-14; setup in `deploy.md`, step 8).
+- Backup: **once a day, the whole database** is copied into a private Cloudflare R2 bucket by the Worker's cron trigger, and each copy is kept **90 days**. The backup never uses **10% of the R2 free tier**, by limits in the code and tests. After a restore, the devices send back what the copy lacks (2026-12-14; `backup.md`).
 - Simple app with tabs, close to the sheet. openGym was rejected as "too crowded".
 - Tabs: **Nueva sesión · Registro · Evolución · Rutinas · Músculos**, and Ajustes as a gear icon at the top right.
 - Phone: **Android, mid-range** ("not high end"): the app must not use many resources.
