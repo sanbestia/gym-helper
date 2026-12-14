@@ -1,5 +1,6 @@
 // The one data-access module: every query of the app is here, and each one has
-// `user_id = ?` with the verified user id. No other code sends SQL.
+// `user_id = ?` with the verified user id. No other request code sends SQL; the daily backup
+// (src/backup.js) reads every table, from the cron trigger only.
 import { winners } from '../public/js/shared/merge.js';
 import { TABLES } from './changes.js';
 

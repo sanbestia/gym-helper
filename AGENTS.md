@@ -20,7 +20,7 @@ An offline web app (PWA) to plan and log gym sessions, for a small group of invi
 - Mockup: serve `docs/design/mockup/` with any static server, for example `python3 -m http.server`. It needs the owner's `*.local.js` files; without them it shows a note.
 
 ## Rules for the code
-- The user id comes only from the verified Cloudflare Access token, never from the URL or the body. Every query goes through the one data-access module, which adds `user_id`. Details: `docs/design/sync.md`.
+- The user id comes only from the verified Cloudflare Access token, never from the URL or the body. Every query goes through the one data-access module, which adds `user_id`. Details: `docs/design/sync.md`. The one exception is the daily backup, `src/backup.js`: it runs only from the cron trigger and writes only to the private bucket (`docs/design/backup.md`).
 - Put user text on screen with `textContent` or DOM nodes, never with `innerHTML`.
 - The phone gets no framework and no npm package at run time: only our code and the copied `idb` and `uPlot`. The first screen stays under 60 KB gzip.
 - Data rules (dumbbell weight is the total of both, moving pulley is the stack / 2, fixed reps): `docs/design/index.md`.
