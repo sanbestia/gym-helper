@@ -116,7 +116,7 @@ export default {
   'nueva.cardioSummary': (n, min, kmh) => `${n} × ${min} min a ${kmh} km/h`,
   'nueva.weightMeans': (means) => `Peso: ${means}`,
   'nueva.trial': 'Peso de prueba: primera vez con este ejercicio',
-  'nueva.hint': 'Tocá una serie para marcarla o desmarcarla. Para cambiar los números, mantenela apretada 1 segundo (en la computadora, clic derecho).',
+  'nueva.hint': 'Tocá una serie para marcarla o desmarcarla. Para cambiar los números, mantenela apretada un momento (en la computadora, clic derecho).',
   'nueva.remove': 'Quitar de esta sesión',
   'nueva.done': '✓ Hecha',
   'nueva.tapWhenDone': 'Tocá al terminar',

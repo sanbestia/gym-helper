@@ -77,7 +77,7 @@ export async function finishEarly(page) {
   await page.getByRole('dialog', { name: '¿Terminar la sesión antes?' }).getByRole('button', { name: 'Terminar igual' }).click();
 }
 
-// Hold a plate for longer than the 1 second hold.
+// Hold a plate for longer than the 0.7 second hold.
 export async function hold(page, locator) {
   const box = await locator.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
