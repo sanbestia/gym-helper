@@ -23,7 +23,7 @@ The data on each device is the main copy (IndexedDB). The server copy in Cloudfl
 ## The sync loop
 1. **Lock.** Only one tab syncs at a time (`navigator.locks`).
 2. **Push.** `POST /api/changes` with every record changed on this device since the last sync. For each record, the server keeps the incoming copy only if its `updatedAt` is newer than the stored one, and then gives it the next `rev` of that user.
-3. **Pull.** `GET /api/changes?since=<rev>` returns every record of the user with a `rev` above the device's last `rev`, and the new last `rev`. The device keeps each record whose `updatedAt` is newer than its own copy.
+3. **Pull.** `GET /api/changes?since=<rev>` returns every record of the user with a `rev` above the device's last `rev`, the new last `rev`, and the database's `epoch`. The device keeps each record whose `updatedAt` is newer than its own copy.
 4. **Status.** "Sincronizado 19:42", "Cambios sin subir", or the error.
 
 Each API call has a time limit of 30 s (`CALL_TIMEOUT_MS`). A call with no answer by then counts as offline, so a stalled gym network cannot keep "Sincronizando…" and a disabled **Sincronizar ahora** for minutes, nor hold the lock.
@@ -32,11 +32,20 @@ Each API call has a time limit of 30 s (`CALL_TIMEOUT_MS`). A call with no answe
 - Push and pull use one function to compare records, so a second sync with no new changes changes nothing (round-trip test).
 - A delete is a record with `deleted: true`. It stays, so the other devices learn about it.
 
+## A restored server
+After a restore from a backup, the server is older than the devices: it lacks the records that were sent after the copy was made, and its `rev` is lower. A device that asks for the records above its own `rev` would get nothing, and it would not send again what it had already sent. So the device checks each pull:
+- **A new `epoch`**: the server is another copy of the database. Every restore from a backup file makes a new epoch, because the file does not carry it.
+- **A `rev` below the device's own**: the same database was put back in time (D1 Time Travel keeps the epoch).
+
+Either way, the pull writes nothing. The device puts all of its records in the outbox, forgets the server's `rev` and `epoch`, pushes, and pulls from 0. The server keeps the newer copy of each record, so the records it lost come back, and the device gets every record of the server. A device with no stored epoch (the first sync, or the first one after this check was added) only stores it.
+
+The rev check alone is not enough: if another device sends records first, the server's `rev` can climb back to this device's value, and the restore goes unseen.
+
 ## The API (`src/api.js`)
 | Call | Answer |
 |---|---|
 | `GET /api/me` | `{ userId, email }` from the token |
-| `GET /api/changes?since=<rev>` | `{ rev, changes: { exercises, routines, sessions, settings } }`: every record of the user above `since` |
+| `GET /api/changes?since=<rev>` | `{ rev, epoch, changes: { exercises, routines, sessions, settings } }`: every record of the user above `since` |
 | `POST /api/changes` with `{ exercises?, routines?, sessions?, settings? }` | `{ written, rev }`: how many records won, and the user's rev after the push |
 
 - Errors are `{ error: <code> }`: 401 `not-logged-in`, 503 `not-configured` (no Access settings), 400 for a bad body, id, date or `since`, 403 `bad-origin`, 415 `not-json`, 413 for a body over 1 MB or a record over 100 KB.

@@ -1,5 +1,6 @@
-// The one data-access module: every query of the app is here, and each one has
-// `user_id = ?` with the verified user id. No other code sends SQL.
+// The one data-access module: every query of the app is here, and each one that reads or
+// writes user data has `user_id = ?` with the verified user id (the epoch is not user data).
+// No other code sends SQL.
 import { winners } from '../public/js/shared/merge.js';
 import { TABLES } from './changes.js';
 
@@ -60,10 +61,12 @@ const upsert = (db, userId, table, record) =>
     )
     .bind(userId, record.id, record.updatedAt, record.deleted ? 1 : 0, JSON.stringify(record));
 
-// Every record of the user above `sinceRev`, and the user's current rev.
-// One batch is one transaction, so the rev and the rows come from the same moment.
+// Every record of the user above `sinceRev`, the user's current rev, and the database's epoch.
+// One batch is one transaction, so the rev and the rows come from the same moment. The epoch
+// is the one query with no user_id: it is not user data.
 async function pull(db, userId, sinceRev) {
-  const [revResult, ...tableResults] = await db.batch([
+  const [epochResult, revResult, ...tableResults] = await db.batch([
+    db.prepare("SELECT value FROM server_meta WHERE key = 'epoch'"),
     db.prepare('SELECT rev FROM user_revs WHERE user_id = ?').bind(userId),
     ...TABLES.map((table) =>
       db.prepare(`SELECT data FROM ${table} WHERE user_id = ? AND rev > ? ORDER BY rev`).bind(userId, sinceRev),
@@ -72,5 +75,5 @@ async function pull(db, userId, sinceRev) {
   const changes = Object.fromEntries(
     TABLES.map((table, i) => [table, tableResults[i].results.map((row) => JSON.parse(row.data))]),
   );
-  return { rev: revResult.results[0]?.rev ?? 0, changes };
+  return { rev: revResult.results[0]?.rev ?? 0, epoch: epochResult.results[0].value, changes };
 }
