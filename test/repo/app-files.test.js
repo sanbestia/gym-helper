@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { expect, test } from 'vitest';
+import { appFiles as listedFiles, appVersion, fileOf, writtenVersion } from '../../tools/stamp-sw/stamp-sw.js';
 
 const PUBLIC_DIR = 'public';
 const FIRST_SCREEN_BUDGET_BYTES = 60 * 1024;   // AGENTS.md: the first screen stays under 60 KB gzip
@@ -11,18 +12,18 @@ const servedFiles = () => readdirSync(PUBLIC_DIR, { recursive: true, withFileTyp
   .filter((entry) => entry.isFile())
   .map((entry) => `/${relative(PUBLIC_DIR, join(entry.parentPath, entry.name)).replaceAll('\\', '/')}`);
 
-const appFiles = () => {
-  const source = readFileSync(join(PUBLIC_DIR, 'sw.js'), 'utf8');
-  const list = source.match(/const APP_FILES = \[([\s\S]*?)\];/)[1];
-  return [...list.matchAll(/'([^']+)'/g)].map((m) => m[1]);
-};
-
-const fileOf = (path) => join(PUBLIC_DIR, path === '/' ? 'index.html' : path.slice(1));
+const swSource = () => readFileSync(join(PUBLIC_DIR, 'sw.js'), 'utf8');
+const appFiles = () => listedFiles(swSource());
 
 test('the service worker caches every file that the app serves, and nothing else', () => {
   const served = servedFiles().filter((path) => !NOT_CACHED.includes(path.slice(1)));
   const cached = appFiles().map((path) => (path === '/' ? '/index.html' : path));
   expect([...cached].sort()).toEqual([...served].sort());
+});
+
+// A new version installs only when sw.js changes, so its version must follow the app files.
+test('the service worker version is the hash of the app files (else run npm run stamp-sw)', () => {
+  expect(writtenVersion(swSource())).toBe(appVersion(swSource()));
 });
 
 // The first screen loads the page, its style sheets and scripts, and every module that those

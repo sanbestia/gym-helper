@@ -49,6 +49,8 @@ export default {
   'shell.sections': 'Secciones',
   'shell.loadFailed': 'Esta pantalla no se pudo cargar. Revisá la conexión y probá de nuevo.',
   'shell.retry': 'Probar de nuevo',
+  'shell.newVersion': 'Hay una versión nueva de la app.',
+  'shell.update': 'Actualizar',
   'shell.storageFailed': 'No se pudo guardar en este navegador. Revisá que no esté en modo incógnito y que tenga espacio libre.',
 
   // plates and values

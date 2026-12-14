@@ -168,6 +168,9 @@ function storageFailed() {
     h('p', {}, t('shell.storageFailed'))));
 }
 
+// start-check.js looks for this mark: without it, the app did not start.
+const markStarted = () => { document.documentElement.dataset.started = ''; };
+
 async function boot() {
   window.addEventListener('hashchange', () => show(currentView()));
   show(currentView());
@@ -178,10 +181,12 @@ async function boot() {
     });
   } catch {
     $('#v-nueva').hidden = false;
+    markStarted();
     return storageFailed();
   }
   await app.applyLanguage();
   show(currentView());
+  markStarted();
   if (new URLSearchParams(location.search).has('entrar')) history.replaceState(null, '', '/');
   registerServiceWorker();
   app.syncer.start();
@@ -194,7 +199,25 @@ function registerServiceWorker() {
   const policy = window.trustedTypes?.createPolicy('sw', {
     createScriptURL: (url) => { if (url !== '/sw.js') throw new TypeError(url); return url; },
   });
-  navigator.serviceWorker.register(policy ? policy.createScriptURL('/sw.js') : '/sw.js').catch(() => {});
+  navigator.serviceWorker.register(policy ? policy.createScriptURL('/sw.js') : '/sw.js').then(offerUpdates, () => {});
+}
+
+// A new version waits in the service worker until the user taps Update (docs/design/sync.md,
+// "New versions"): a reload by itself could come in the middle of a set. The browser looks
+// for a new sw.js at each page load; the app also asks when it comes back on screen.
+function offerUpdates(registration) {
+  let updating = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) location.reload(); });
+  const offer = () => {
+    const waiting = registration.waiting;
+    if (!waiting || !navigator.serviceWorker.controller || $('#update-bar')) return;
+    $('#main').prepend(h('div', { id: 'update-bar', class: 'update-bar', role: 'status' },
+      h('span', { data: { t: 'shell.newVersion' } }, t('shell.newVersion')),
+      h('button', { class: 'btn', type: 'button', data: { t: 'shell.update' }, onclick: () => { updating = true; waiting.postMessage('skip-waiting'); } }, t('shell.update'))));
+  };
+  offer();
+  registration.addEventListener('updatefound', () => registration.installing?.addEventListener('statechange', offer));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') registration.update().catch(() => {}); });
 }
 
 boot();

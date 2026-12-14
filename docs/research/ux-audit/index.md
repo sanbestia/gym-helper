@@ -38,7 +38,7 @@ Speed itself is not a problem (`performance.md`). The one budget to watch: the f
 
 Suggested order: N1 and S1 first (small, and they protect the data), then U1 with U2 and U3 as one change to the update flow, then the low ones when their screens change.
 
-Status: N1 and S1 are fixed by the branch `first-pull-and-draft-date` (2026-12-14).
+Status: N1 and S1 are fixed by the branch `first-pull-and-draft-date`, and U1, U2 and U3 by the branch `update-flow` (2026-12-14).
 
 ## About skills and research
 
