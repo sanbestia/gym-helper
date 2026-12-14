@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { applyChanges, shapeChanges } from '../../public/js/shared/routine-changes.js';
-import { allSetsDone, changeSetCount, defaultItem, earlyFinishGroups, isFinished, lastTimeOf, progress, routineShape, sessionDone, sessionProgress, sessionRecord, startDraft, startsAgain, unfinishedDay } from '../../public/js/session.js';
+import { allSetsDone, changeSetCount, defaultItem, earlyFinishGroups, isFinished, lastTimeOf, progress, routineShape, sessionDone, sessionProgress, sessionRecord, startDraft, draftForToday, unfinishedDay } from '../../public/js/session.js';
 import { exercises, routineA, session } from './sample-plan.js';
 
 const names = { 'press-banca': 'Press de banca', 'remo-mancuernas': 'Remo con mancuernas', intervalos: 'Intervalos' };
@@ -50,18 +50,21 @@ describe('the draft of a session', () => {
     expect(shapeChanges(applyChanges(routineA(), shapeChanges(routineA(), routineShape(draft))), routineShape(draft))).toEqual([]);
   });
 
-  test('starts again on a routine change or a new day, until a mark; edited numbers survive a routine change only', () => {
+  test('starts again on a routine change or a new day until a mark; an edited session keeps its numbers and moves to the new day', () => {
     const routine = routineA();
     const changed = { ...routine, updatedAt: '2026-11-20T10:00:00.000Z' };
     const draft = startDraft(routine, '2026-12-14');
-    expect(startsAgain(draft, routine, '2026-12-14')).toBe(false);
-    expect(startsAgain(draft, changed, '2026-12-14')).toBe(true);
-    expect(startsAgain(draft, routine, '2026-12-15')).toBe(true);
+    expect(draftForToday(draft, routine, '2026-12-14')).toBe(draft);
+    expect(draftForToday(draft, changed, '2026-12-14')).toEqual(startDraft(changed, '2026-12-14'));
+    expect(draftForToday(draft, routine, '2026-12-15')).toEqual(startDraft(routine, '2026-12-15'));
+
+    draft.items[0].sets[0].kg = 42.5;
     draft.edited = true;
-    expect(startsAgain(draft, changed, '2026-12-14')).toBe(false);
-    expect(startsAgain(draft, routine, '2026-12-15')).toBe(true);
+    expect(draftForToday(draft, changed, '2026-12-14')).toBe(draft);
+    expect(draftForToday(draft, routine, '2026-12-15')).toEqual({ ...draft, day: '2026-12-15' });
+
     draft.items[0].done[1] = true;
-    expect(startsAgain(draft, changed, '2026-12-15')).toBe(false);
+    expect(draftForToday(draft, changed, '2026-12-15')).toBe(draft);
   });
 
   test('an exercise is finished when every set is done and it has an answer', () => {

@@ -280,10 +280,8 @@ test('after one visit the app starts with no network', async ({ page, context, p
   await context.setOffline(false);
 });
 
-// Mark the first set, then move the start day of the open session to yesterday.
-async function leaveOpenSinceYesterday(page) {
-  await openWith(page, plan);
-  await plate(page, 'Serie 1').click();
+// Move the start day of the open session to yesterday, then open the app again.
+async function moveSessionToYesterday(page) {
   const yesterday = await page.evaluate(async () => {
     const day = new Date(Date.now() - 86_400_000).toLocaleDateString('sv');
     const db = await new Promise((resolve) => { const req = indexedDB.open('gym-helper'); req.onsuccess = () => resolve(req.result); });
@@ -295,6 +293,26 @@ async function leaveOpenSinceYesterday(page) {
   await page.reload();
   return yesterday;
 }
+
+async function leaveOpenSinceYesterday(page) {
+  await openWith(page, plan);
+  await plate(page, 'Serie 1').click();
+  return moveSessionToYesterday(page);
+}
+
+test('an edited session with no marks moves to the new day and keeps its numbers', async ({ page }) => {
+  await openWith(page, plan);
+  await plate(page, 'Serie 2').click({ button: 'right' });
+  const dialog = page.getByRole('dialog', { name: 'Serie 2: lo que hiciste' });
+  await dialog.getByLabel(/Peso/).fill('42,5');
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect.poll(async () => (await readTable(page, 'meta')).find((value) => value?.routineId)?.edited).toBe(true);
+  await moveSessionToYesterday(page);
+  await expect(plate(page, 'Serie 2')).toHaveAccessibleName('Serie 2: 42,5 kg × 10');
+  await expect(page.getByText(/sesión sin terminar/)).toHaveCount(0);
+  const today = await page.evaluate(() => new Date().toLocaleDateString('sv'));
+  await expect.poll(async () => (await readTable(page, 'meta')).find((value) => value?.routineId)?.day).toBe(today);
+});
 
 test('a session left open since yesterday is saved with its own day', async ({ page }) => {
   const yesterday = await leaveOpenSinceYesterday(page);

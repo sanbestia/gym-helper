@@ -5,7 +5,7 @@ import { t } from '../i18n.js';
 import { pickExercise } from '../exercise-picker.js';
 import { askNumbers, fieldsFor } from '../numbers-dialog.js';
 import { LOGIN_URL } from './ajustes.js';
-import { allSetsDone, anyMarked, cardioParts, changeSetCount, defaultItem, draftItem, earlyFinishGroups, isFinished, lastTimeOf, progress, sessionDone, sessionProgress, startDraft, startsAgain, unfinishedDay } from '../session.js';
+import { allSetsDone, anyMarked, cardioParts, changeSetCount, defaultItem, draftItem, earlyFinishGroups, isFinished, lastTimeOf, progress, sessionDone, sessionProgress, startDraft, draftForToday, unfinishedDay } from '../session.js';
 
 const partLabel = (key) => (key === 'w' ? t('warmup') : key === 'c' ? t('cooldown') : t('setN', +key.slice(1) + 1));
 const HOLD_MS = 700;
@@ -18,8 +18,8 @@ export function renderNueva(root, app) {
   if (!routines.length) return fill(root, noRoutines(app));
   const today = app.today();
   const routine = app.draft && app.routineById(app.draft.routineId);
-  if (!routine) app.saveDraft(startDraft(app.routineById(app.nextRoutineId()), today));
-  else if (startsAgain(app.draft, routine, today)) app.saveDraft(startDraft(routine, today));
+  const draft = routine ? draftForToday(app.draft, routine, today) : startDraft(app.routineById(app.nextRoutineId()), today);
+  if (draft !== app.draft) app.saveDraft(draft);
   const view = new NuevaView(root, app);
   view.render();
 }

@@ -53,12 +53,15 @@ export function earlyFinishGroups(draft) {
 }
 export const anyMarked = (draft) => draft.items.some((it) => progress(it).done > 0 || it.feel);
 
-// Until a set is marked, the session follows its routine and the day. An edit in Rutinas or new
-// targets from another device start it again, unless the user changed its numbers (`edited`):
-// those changes stay. A new day always starts it again, since a session with no marks is not saved.
-export function startsAgain(draft, routine, today) {
-  if (anyMarked(draft)) return false;
-  return draft.day !== today || (routine.updatedAt !== draft.routineUpdatedAt && !draft.edited);
+// The session to show today. Until a set is marked, it follows its routine and the day: an edit
+// in Rutinas, new targets from another device, or a new day start it again. Once the user changed
+// its numbers (`edited`), it keeps them, and a new day only moves it to today. A session with marks
+// stays as it is: one from an earlier day gets the unfinished note.
+export function draftForToday(draft, routine, today) {
+  if (anyMarked(draft)) return draft;
+  if (draft.edited) return draft.day === today ? draft : { ...draft, day: today };
+  const current = draft.day === today && routine.updatedAt === draft.routineUpdatedAt;
+  return current ? draft : startDraft(routine, today);
 }
 
 // The start day of a session with marks that was left open on an earlier day, else null.
