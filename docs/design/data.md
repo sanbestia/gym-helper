@@ -9,11 +9,13 @@ exercises (user_id, id, updated_at, deleted, rev, data)   the catalog
 routines  (user_id, id, updated_at, deleted, rev, data)   the routines and their order
 sessions  (user_id, id, updated_at, deleted, rev, data)   the logged sessions
 settings  (user_id, id, updated_at, deleted, rev, data)   Ajustes values, for example the "Poco" limit
+server_meta (key, value)                                  the database's epoch, not user data
 ```
 
 - The primary key of each table is `(user_id, id)`. Each table has an index on `(user_id, rev)` for the pull.
 - `user_id` is the Access user id (`sub`). It is in every table from the first day, so more users need no data change.
 - `rev` is a number per user that the server raises on each write. The pull asks for the rows above the device's last `rev`.
+- `server_meta` holds one row, `epoch`: a random value made when the table is created, and made again by each restore. A device that sees a new epoch sends all of its records again (`sync.md`, "A restored server").
 - `data` is the record below as JSON text. The app reads and writes whole records, so the columns stay few.
 - The tables change only through numbered migrations in `migrations/`. Each migration must work with the code that is live before it, because CI applies it before the new code goes live.
 

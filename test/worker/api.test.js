@@ -37,6 +37,13 @@ describe('sync', () => {
     expect(body.changes.sessions).toEqual([]);
   });
 
+  test('every pull carries the epoch of the database: the same for each user and each call', async () => {
+    const first = (await pull('epoch-a')).body.epoch;
+    expect(first).toMatch(/^[0-9a-f]{16}$/);
+    expect((await pull('epoch-b')).body.epoch).toBe(first);
+    expect((await pull('epoch-a', 5)).body.epoch).toBe(first);
+  });
+
   test('a second push of the same records changes nothing', async () => {
     const changes = { routines: [routine('r1', '2026-12-01T10:00:00Z')], sessions: [routine('s1', '2026-12-01T11:00:00Z')] };
     await push('sync-b', changes);
@@ -73,7 +80,7 @@ describe('isolation between users', () => {
   test('user B cannot read the records of user A', async () => {
     await push('iso-a', { routines: [routine('r1', '2026-12-01T10:00:00Z', { name: 'de A' })] });
     const { body } = await pull('iso-b');
-    expect(body).toEqual({ rev: 0, changes: { exercises: [], routines: [], sessions: [], settings: [] } });
+    expect(body).toEqual({ rev: 0, epoch: expect.any(String), changes: { exercises: [], routines: [], sessions: [], settings: [] } });
   });
 
   test('a record of user B with the same id does not change the record of user A', async () => {
