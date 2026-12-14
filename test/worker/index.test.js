@@ -1,7 +1,7 @@
 import { exports } from 'cloudflare:workers';
 import { expect, test } from 'vitest';
 
-// The deployed entry point, with the settings of wrangler.jsonc (Access not set up yet).
+// The deployed entry point, with Access not set up (empty settings, see vitest.config.js).
 test('the API answers 503 until Access is set up', async () => {
   const response = await exports.default.fetch('https://gym.example/api/me');
   expect(response.status).toBe(503);

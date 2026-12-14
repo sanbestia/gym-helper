@@ -22,7 +22,7 @@
   // Cloudflare Access settings (configuration, not secrets). Empty means "not set up":
   // then every API call answers 503 and no data is read.
   "vars": {
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": ""
+    "ACCESS_TEAM_DOMAIN": "https://blue-sun-8f86.cloudflareaccess.com",
+    "ACCESS_AUD": "6c0d050a389642318cbec0a805b722aeebf0ecd7f69ebde8281d1c1be9779704"
   }
 }

@@ -13,7 +13,8 @@ export default defineConfig(async () => {
           plugins: [
             cloudflareTest({
               wrangler: { configPath: './wrangler.jsonc' },
-              miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+              // The tests never use the live Access settings: each test that needs Access gives its own.
+              miniflare: { bindings: { TEST_MIGRATIONS: migrations, ACCESS_TEAM_DOMAIN: '', ACCESS_AUD: '' } },
             }),
           ],
           test: { name: 'worker', include: ['test/worker/**/*.test.js'], setupFiles: ['./test/worker/apply-migrations.js'] },

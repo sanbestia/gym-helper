@@ -1,0 +1,17 @@
+# Keep every built-in rule of gitleaks.
+[extend]
+useDefault = true
+
+# The Cloudflare Access AUD tag is not a secret: the Access login link gives it to every
+# visitor, and Cloudflare's JWT example keeps it in a plain variable (docs/design/deploy.md,
+# step 6). The generic-api-key rule takes it for a key. Allow only that line of wrangler.jsonc:
+# every other line and file is still scanned. gitleaks 8.24 (the CI version) applies "AND"
+# only in a rule's own allowlist, not in the global [allowlist].
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+description = "Cloudflare Access AUD tag"
+condition = "AND"
+paths = ['''^wrangler\.jsonc$''']
+regexTarget = "line"
+regexes = ['''^\s*"ACCESS_AUD": "[0-9a-f]{64}"$''']
