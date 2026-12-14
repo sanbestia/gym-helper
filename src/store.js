@@ -1,5 +1,6 @@
-// The one data-access module: every query of the app is here, and each one has
-// `user_id = ?` with the verified user id. No other code sends SQL.
+// The one data-access module: every query of the app is here, and each one that reads or
+// writes user data has `user_id = ?` with the verified user id (the epoch is not user data).
+// No other code sends SQL.
 import { winners } from '../public/js/shared/merge.js';
 import { TABLES } from './changes.js';
 
