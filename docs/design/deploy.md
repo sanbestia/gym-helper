@@ -15,10 +15,18 @@ These steps need the owner's Cloudflare and GitHub accounts. Do them in this ord
 6. **Cloudflare Access.** Workers & Pages, gym-helper, the **Access** tab:
    - The first time, the tab asks to set up Zero Trust: a team name (the login address becomes `https://<team>.cloudflareaccess.com`) and the Free plan.
    - Protect this Worker behind Access, **All traffic**. "Previews only" leaves the live app public.
-   - Authentication policy: **Cloudflare account** (members of this account). Never "Email domain" with a public mail domain such as `gmail.com`: it lets in every user of that domain. Invited people get an Allow policy with their exact emails.
-   - Session duration: this form offers at most 7 days. When it ends, the app still works offline, and only the sync asks for a new login.
+   - The form offers only the policies "Cloudflare account" and "Email domain". Pick "Cloudflare account" for now: step 8 replaces it. Never "Email domain" with a public mail domain such as `gmail.com`: it lets in every user of that domain.
    - The team domain and the **Application Audience (AUD) tag** are in the login redirect: `curl -s -o /dev/null -w '%{redirect_url}' <Worker URL>/api/me` gives `https://<team>.cloudflareaccess.com/cdn-cgi/access/login/<host>?kid=<AUD tag>&...`.
 7. **Tell the Worker about Access.** Put the team domain in `ACCESS_TEAM_DOMAIN` and the AUD tag in `ACCESS_AUD` in `wrangler.jsonc` (configuration, not secrets), commit, merge, and approve the deploy.
+8. **The login.** With the policy of step 6, Access asks for a Cloudflare dashboard login, and every user would need a Cloudflare account. Replace it with Sign in with Google and an emailed code, for an allow-list of exact emails:
+   - **Google Cloud** (console.cloud.google.com): a new project; APIs & Services, Credentials, Configure Consent Screen: an app name, a support email, Audience **External**. Then Create OAuth client, type Web application, with the JavaScript origin `https://<team>.cloudflareaccess.com` and the redirect URI `https://<team>.cloudflareaccess.com/cdn-cgi/access/callback`. Keep the client ID and secret.
+   - **Leave the Google app in Testing.** A login that asks only for name, email and profile is an exception: users need not be on the test-user list, see no warning, and their consent does not expire after 7 days (Google Cloud help, "Manage App Audience"). "Publish app" needs a public homepage and privacy policy on a domain verified in Search Console, which a `workers.dev` app behind a login does not have.
+   - **Zero Trust, Integrations, Identity providers:** Add new identity provider, Google (the client ID goes in **App ID**, the secret in **Client Secret**), then **Test**: it shows the name and email that Access gets. Add **One-time PIN** too, as the backup: new Zero Trust organizations do not have it.
+   - **Zero Trust, Access controls, Policies:** a policy `Invited people`: Allow, Include **Emails** with each invited email, Session duration **1 month**. Never Include "Login Methods" with One-time PIN: anyone can get a code for their own email.
+   - **Access controls, Applications**, the Worker's application, Edit: add `Invited people`, then remove the "Cloudflare account" policy; login methods Google and One-time PIN. Never delete this application: a new one gets a new AUD tag, and the API rejects every login until step 7 is done again.
+   - To invite someone later, add their email to `Invited people`.
+
+The page asks for the manifest with the login cookie (`crossorigin="use-credentials"` in `public/index.html`). Without it, Access answers the manifest request with its login page, and the phone cannot install the app.
 
 ## Check that it works
 - The deploy job's log shows "Migrations applied" (or "No migrations to apply") and the deployed URL.
