@@ -64,9 +64,11 @@ test('a phone and a computer of one user both log offline, then each sees both s
 test('a sync that ends while you type in Ajustes leaves the field alone', async ({ page }) => {
   let releaseSync;
   const syncHeld = new Promise((resolve) => { releaseSync = resolve; });
-  await page.route('**/api/me', async (route) => { await syncHeld; await route.continue(); });
   await openWith(page, plan);
+  await page.route('**/api/me', async (route) => { await syncHeld; await route.continue(); });
   await page.goto('/#ajustes');
+  await page.reload();   // the sync of this page load waits for releaseSync
+  await expect(syncBar(page)).toHaveText('Sincronizando…');
   const limit = page.getByLabel(/Marcar «Poco»/);
   await limit.fill('1');
   releaseSync();
@@ -123,4 +125,26 @@ test('Cerrar sesión deletes the device copy before it goes to the Access logout
   await page.getByRole('dialog', { name: '¿Cerrar sesión?' }).getByRole('button', { name: 'Cerrar sesión' }).click();
   await page.waitForURL('**/cdn-cgi/access/logout');
   expect((await page.evaluate(() => indexedDB.databases())).map((d) => d.name)).not.toContain('gym-helper');
+});
+
+test('a new device says that it downloads the data, and shows the empty state only after the pull', async ({ page }) => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route('**/api/changes**', async (route) => { await held; await route.continue(); });
+  await page.goto('/');
+  await expect(page.getByText('Downloading your data…')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Go to Routines' })).toHaveCount(0);
+  release();
+  await expect(page.getByText('You have no routines yet')).toBeVisible();
+});
+
+test('a failed first download says so, and its retry gets the data', async ({ page, pageErrors }) => {
+  pageErrors.allow(/status of 500/);
+  await page.route('**/api/changes**', (route) => route.fulfill({ status: 500, body: 'down' }));
+  await page.goto('/');
+  await expect(page.getByText('Could not download your data.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Go to Routines' })).toHaveCount(0);
+  await page.unroute('**/api/changes**');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('You have no routines yet')).toBeVisible();
 });

@@ -8,7 +8,7 @@ export const DEFAULT_LOW_SETS = 6;   // Schoenfeld 2017, see docs/design/screens
 export const PROGRESS_BAR_MODES = ['fixed', 'top', 'off'];
 export const DEFAULT_PROGRESS_BAR = 'fixed';
 const LOGOUT_URL = '/cdn-cgi/access/logout';
-const LOGIN_URL = '/?entrar';        // the service worker sends this one to the network, so Access can ask
+export const LOGIN_URL = '/?entrar';        // the service worker sends this one to the network, so Access can ask
 
 export function renderAjustes(root, app) {
   const limitInput = h('input', { id: 'low-sets', inputmode: 'numeric', value: String(app.lowSets()), autocomplete: 'off' });

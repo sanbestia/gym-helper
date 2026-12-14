@@ -222,3 +222,38 @@ test('after one visit the app starts with no network', async ({ page, context, p
   await expect(page.locator('.day-name')).toHaveText('Rutina A');
   await context.setOffline(false);
 });
+
+// Mark the first set, then move the start day of the open session to yesterday.
+async function leaveOpenSinceYesterday(page) {
+  await openWith(page, plan);
+  await plate(page, 'Serie 1').click();
+  const yesterday = await page.evaluate(async () => {
+    const day = new Date(Date.now() - 86_400_000).toLocaleDateString('sv');
+    const db = await new Promise((resolve) => { const req = indexedDB.open('gym-helper'); req.onsuccess = () => resolve(req.result); });
+    const store = db.transaction('meta', 'readwrite').objectStore('meta');
+    await new Promise((resolve) => { store.get('draft').onsuccess = (e) => { store.put({ ...e.target.result, day }, 'draft').onsuccess = resolve; }; });
+    db.close();
+    return day;
+  });
+  await page.reload();
+  return yesterday;
+}
+
+test('a session left open since yesterday is saved with its own day', async ({ page }) => {
+  const yesterday = await leaveOpenSinceYesterday(page);
+  await expect(page.getByText(/^Tenés una sesión sin terminar del /)).toBeVisible();
+  await page.getByRole('button', { name: 'Guardarla con esa fecha' }).click();
+  await expect(page.getByText('Sesión guardada.')).toBeVisible();
+  await expect.poll(async () => (await readTable(page, 'sessions')).some((s) => s.date === yesterday)).toBe(true);
+  await expect(page.getByText(/sesión sin terminar/)).toHaveCount(0);
+});
+
+test('a session left open since yesterday can be discarded, and the discard undone', async ({ page }) => {
+  await leaveOpenSinceYesterday(page);
+  await page.getByRole('button', { name: 'Descartarla' }).click();
+  await expect(page.getByText(/^Tenés una sesión sin terminar/)).toHaveCount(0);
+  await expect(plate(page, 'Serie 1')).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(page.getByText(/^Tenés una sesión sin terminar/)).toBeVisible();
+  await expect(plate(page, 'Serie 1')).toHaveAttribute('aria-pressed', 'true');
+});

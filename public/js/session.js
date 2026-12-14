@@ -10,10 +10,11 @@ export function cardioParts(cardio) {
   return parts;
 }
 
-// A session starts as a copy of its routine (docs/design/data.md).
-// `routineUpdatedAt` tells if the routine changed since (see renderNueva).
-export function startDraft(routine) {
-  return { routineId: routine.id, routineUpdatedAt: routine.updatedAt, open: 0, items: routine.items.map(draftItem) };
+// A session starts as a copy of its routine (docs/design/data.md), on the day `day`.
+// `routineUpdatedAt` tells if the routine changed since (see renderNueva). The session keeps
+// its start day, also when it ends after midnight.
+export function startDraft(routine, day) {
+  return { routineId: routine.id, routineUpdatedAt: routine.updatedAt, day, open: 0, items: routine.items.map(draftItem) };
 }
 
 export function draftItem(routineItem) {
@@ -37,6 +38,9 @@ export function sessionProgress(draft) {
 
 export const isFinished = (item) => { const p = progress(item); return p.done === p.total && item.feel != null; };
 export const anyMarked = (draft) => draft.items.some((it) => progress(it).done > 0 || it.feel);
+
+// The start day of a session with marks that was left open on an earlier day, else null.
+export const unfinishedDay = (draft, today) => (draft?.day && draft.day < today && anyMarked(draft) ? draft.day : null);
 
 // One set more (a copy of the last) or one less, for this session only. Never fewer than 1.
 export function changeSetCount(item, delta) {

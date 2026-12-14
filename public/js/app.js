@@ -25,11 +25,12 @@ const LATER_SCREENS = {
 const live = (records) => records.filter((r) => !r.deleted);
 
 class App {
-  constructor(db, data, { draft, owner }) {
+  constructor(db, data, { draft, owner, pulledOnce }) {
     this.db = db;
     this.data = data;
     this.draft = draft ?? null;
     this.owner = owner ?? null;
+    this.pulledOnce = pulledOnce;   // false on a new device until its first pull ends
     this.syncer = new Syncer(db, { onStatus: (status) => this.onSyncStatus(status), onPulled: () => this.reload() });
   }
 
@@ -56,11 +57,11 @@ class App {
     return shapeChanges(this.routineById(this.draft.routineId), routineShape(this.draft));
   }
 
-  // Save today's session, apply the chosen shape changes and the progression to the routine.
+  // Save the session with its start day, apply the chosen shape changes and the progression to the routine.
   async finishSession(chosenChanges) {
     const routine = this.routineById(this.draft.routineId);
     const session = sessionRecord(this.draft, {
-      id: `s-${crypto.randomUUID()}`, date: this.today(), routineName: routine.name,
+      id: `s-${crypto.randomUUID()}`, date: this.draft.day ?? this.today(), routineName: routine.name,
       nameOf: (id) => this.exerciseById(id)?.name ?? id,
     });
     const next = progressRoutine(applyChanges(routine, chosenChanges), session, this.exercisesById());
@@ -108,8 +109,11 @@ class App {
     const bar = $('#sync');
     bar.textContent = syncText(status);
     bar.classList.toggle('warn', ['expired', 'other-account', 'error'].includes(status.state));
+    if (status.state === 'ok') this.pulledOnce = true;
     if (status.state === 'ok' || status.state === 'other-account') this.owner = await getMeta(this.db, 'owner');
     if (currentView() === 'ajustes') showSyncInAjustes(this);
+    // With no routines, Nueva sesión shows the state of the first download.
+    if (currentView() === 'nueva' && this.liveRoutines().length === 0 && !$('#dlg').open) show('nueva');
   }
 
   // Logging out: the next person on this device must not see or upload this data.
@@ -169,7 +173,9 @@ async function boot() {
   show(currentView());
   try {
     const db = await openStore();
-    app = new App(db, await loadAll(db), { draft: await getMeta(db, 'draft'), owner: await getMeta(db, 'owner') });
+    app = new App(db, await loadAll(db), {
+      draft: await getMeta(db, 'draft'), owner: await getMeta(db, 'owner'), pulledOnce: (await getMeta(db, 'rev')) !== undefined,
+    });
   } catch {
     $('#v-nueva').hidden = false;
     return storageFailed();

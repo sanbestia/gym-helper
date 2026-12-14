@@ -132,6 +132,12 @@ export default {
   'nueva.keepRoutine': 'Keep the routine as it is',
   'nueva.savedUpdated': (name) => `Session saved and routine ${name} updated.`,
   'nueva.saved': 'Session saved.',
+  'nueva.downloading': 'Downloading your data…',
+  'nueva.downloadFailed': 'Could not download your data.',
+  'nueva.unfinished': (date) => `You have an unfinished session from ${date}.`,
+  'nueva.saveWithDate': 'Save it with that date',
+  'nueva.discard': 'Discard it',
+  'nueva.discarded': 'Unfinished session discarded.',
 
   // the numbers dialog
   'numbers.extra': 'Extra weight (kg, 0 if none)',
