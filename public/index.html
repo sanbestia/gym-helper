@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#121212">
 <title>Gym helper</title>
-<link rel="manifest" href="/manifest.webmanifest">
+<!-- Cloudflare Access guards every path; without its login cookie the manifest would be the login page. -->
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/uplot.css">
