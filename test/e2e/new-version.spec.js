@@ -6,10 +6,11 @@ const NEW_VERSION = 'fffffffffff1';
 const cacheNames = (page) => page.evaluate(() => caches.keys());
 
 // A deploy, played by writing another version into public/sw.js for the length of the test.
-// Playwright cannot route the browser's own fetch of sw.js. A file left changed fails
-// test/repo/app-files.test.js. Only one project runs this, so two copies never write the file.
-test('a new version waits until the user taps Update, then the page runs it', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'phone', 'this test changes public/sw.js');
+// Playwright cannot route the browser's own fetch of sw.js. The dev server picks up the
+// change, which can break a test that runs at that moment, so this file runs in its own
+// project, after all the others (playwright.config.js). A file left changed fails
+// test/repo/app-files.test.js.
+test('a new version waits until the user taps Update, then the page runs it', async ({ page }) => {
   await openWith(page, plan);
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   const oldCaches = await cacheNames(page);
@@ -36,19 +37,4 @@ test('a new version waits until the user taps Update, then the page runs it', as
   await expect.poll(() => cacheNames(page)).toEqual([`app-${NEW_VERSION}`]);
   await expect(page.locator('.day-name')).toHaveText('Rutina A');
   await expect(bar).toHaveCount(0);
-});
-
-test('an app that does not start says so after a while, and offers a reload', async ({ page, pageErrors }) => {
-  pageErrors.allow(/404|Failed to fetch dynamically imported module|Failed to load module script/);
-  await page.clock.install();
-  await page.route('**/js/app.js', (route) => route.fulfill({ status: 404, body: 'missing' }));
-  await page.goto('/');
-  await page.clock.fastForward(9000);
-  await expect(page.getByRole('alert')).toContainText('La app no arrancó.');
-
-  await page.unroute('**/js/app.js');
-  await page.getByRole('button', { name: 'Recargar' }).click();
-  await expect(page.locator('#v-nueva .empty a[href="#rutinas"]')).toBeVisible();
-  await page.clock.fastForward(9000);
-  await expect(page.getByText('La app no arrancó.')).toHaveCount(0);
 });
