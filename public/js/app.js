@@ -206,6 +206,7 @@ function registerServiceWorker() {
 // "New versions"): a reload by itself could come in the middle of a set. The browser looks
 // for a new sw.js at each page load; the app also asks when it comes back on screen.
 function offerUpdates(registration) {
+  if (!registration) return;   // a test browser that blocks service workers gives none
   let updating = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) location.reload(); });
   const offer = () => {

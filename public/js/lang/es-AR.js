@@ -103,7 +103,8 @@ export default {
   'nueva.finish': 'Terminar sesión',
   'nueva.nextInRotation': 'Siguiente en la rotación',
   'nueva.chosen': 'Elegida por vos',
-  'nueva.position': (chosen, position, total) => `${chosen} · ${position} de ${total}`,
+  // No-break spaces keep "· 2 de 2" on the line of the word before it (UX audit S3).
+  'nueva.position': (chosen, position, total) => `${chosen}\u00a0·\u00a0${position}\u00a0de\u00a0${total}`,
   'nueva.changeRoutine': 'Cambiar rutina',
   'nueva.progress': (total) => ` de ${plural(total, 'serie', 'series')}`,
   'nueva.lastTime': (date, days) => `Última vez: ${date} (hace ${days})`,
@@ -310,6 +311,8 @@ export default {
   'mus.whereRoutine': (routine, sets) => `${routine}, ${plural(sets, 'serie', 'series')}`,
   'mus.workedBy': 'Lo trabajan:',
   'mus.noExercise': 'Ningún ejercicio lo trabaja.',
+  'mus.mapFailed': 'No se pudo cargar el mapa del cuerpo. Tocá para reintentar.',
+  'evo.chartFailed': 'No se pudo cargar el gráfico. Tocá para reintentar.',
   'muscle.pectorals': 'Pectorales',
   'muscle.anterior_delts': 'Deltoides anterior',
   'muscle.lateral_delts': 'Deltoides lateral',

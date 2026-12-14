@@ -99,6 +99,8 @@ a.item { color: var(--text); text-decoration: none; }
 /* Session progress. "fixed" sticks under the top bar; the page background hides what scrolls under it. */
 .session-progress { padding: 0 0 16px; background: var(--bg); }
 .session-progress.fixed { position: sticky; top: var(--top-h); z-index: 1; margin: -8px -16px 0; padding: 8px 16px 16px; }
+/* On a short screen (a phone held sideways) the fixed bars would leave too little room: the bar scrolls away. */
+@media (max-height: 450px) { .session-progress.fixed { position: static; } }
 .session-progress label { display: block; margin-bottom: 6px; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .session-progress label b { color: var(--text); }
 .session-progress progress { display: block; width: 100%; height: 6px; border: 0; border-radius: 3px; background: var(--surface-2); appearance: none; }

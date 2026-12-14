@@ -257,3 +257,27 @@ test('a session left open since yesterday can be discarded, and the discard undo
   await expect(page.getByText(/^Tenés una sesión sin terminar/)).toBeVisible();
   await expect(plate(page, 'Serie 1')).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('on a phone, the rotation count stays on the line of the word before it', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'the line breaks only on a narrow screen');
+  await openWith(page, plan);
+  const lines = await page.locator('.day-head .muted').evaluate((p) => {
+    const text = p.firstChild;
+    const at = text.data.indexOf('·');
+    const range = document.createRange();
+    const lineOf = (from, to) => { range.setStart(text, from); range.setEnd(text, to); return Math.round(range.getClientRects()[0].top); };
+    const wordBefore = text.data.lastIndexOf(' ', at - 2) + 1;
+    return { word: lineOf(wordBefore, at - 1), count: lineOf(at, text.data.length) };
+  });
+  expect(lines.count).toBe(lines.word);
+});
+
+test('on a short screen the progress bar scrolls away with the page', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 360 });
+  await openWith(page, plan);
+  const bar = page.getByRole('progressbar', { name: '0 de 8 series' });
+  await expect(bar).toBeInViewport();
+  await scrollToBottom(page);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+  await expect(bar).not.toBeInViewport();
+});
