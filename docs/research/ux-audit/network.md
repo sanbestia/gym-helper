@@ -8,6 +8,7 @@ Method as in `performance.md`. The API was delayed, held open, or answered with 
 - **Offline:** the app opened in 94 ms with the network off, marks worked, Evolución showed every exercise, and the sync went from "Sin conexión" to "Sincronizado" by itself when the network came back (the `online` event).
 - **Errors are named in words.** A 500 shows "No se pudo sincronizar". An expired login (401 or a redirect to Access) shows "Tu sesión venció", and Ajustes says the data is safe and offers "Volver a entrar".
 - **An expired login never blocks the app.** The service worker serves `/` from the cache, so the owner can log a session even when the Access login (1 month) runs out at the gym.
+- **Random faults lose no data.** With every API call delayed 0 to 3 s and 30% of them answered with a 500 (seeded random), the owner marked 3 sets, finished the session and pressed the sync button 6 times. Then the faults stopped and one more sync ran. The outbox was empty, and a new device pulled all 246 sessions, 5 routines and 63 exercises. While a sync runs, the sync button in Ajustes is disabled, so a second tap does nothing.
 
 ## Findings
 

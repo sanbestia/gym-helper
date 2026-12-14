@@ -45,7 +45,7 @@ No new skill was needed. The run used `cloudflare:web-perf` (metric thresholds),
 ## Not covered in this run
 
 - A real phone, and the real API time through Access to D1 (needs the owner's login). A short checklist for the owner's phone would close this.
-- Random delays and errors over many syncs in a row (only single delays, hangs, 500 and 401 were tested), and a login that expires in the middle of a push.
+- A login that expires in the middle of a push (random delays with 500 errors over many syncs were tested: no data lost; the 401 was tested alone).
 - The install flow and the app icon on Android, and the first Access login, by hand.
 - A screen reader pass, 200% zoom, and a second person on the same device.
 - A detailed text review of every message in the app.
