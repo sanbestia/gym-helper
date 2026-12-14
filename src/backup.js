@@ -39,15 +39,52 @@ export async function dumpDatabase(db) {
   return { sql: `${lines.join('\n')}\n`, rowCounts };
 }
 
-// Write today's copy as backups/YYYY-MM-DD.sql (UTC day). A second run on the same day replaces it.
-export async function backUp(db, bucket, now) {
+// Hard limits, far below the R2 free tier: 10 GB-month of storage, 1 million Class A and 10
+// million Class B operations a month. Owner's rule (2026-12-14): never reach 10% of any of them.
+// Storage is billed by the peak of each day, so the limit holds at every moment. A GB is taken
+// as 10^9 bytes, the smaller reading. test/worker/backup.test.js checks each number.
+export const BACKUP_LIMITS = {
+  keepDays: 90,                 // older daily copies are deleted (deletes are free)
+  maxFileBytes: 5_000_000,      // 90 copies of 5 MB stay under maxStoredBytes
+  maxStoredBytes: 500_000_000,  // 5% of the free 10 GB, other files in the bucket included
+};
+// Each run makes one list and at most one put (both Class A) and no get or head (Class B).
+// The cron runs once a day, and a second run on the same day does not write.
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const COPY_KEY = /^backups\/(\d{4}-\d{2}-\d{2})\.sql$/;
+const copyKey = (date) => `backups/${date.toISOString().slice(0, 10)}.sql`;
+
+// Write today's copy as backups/YYYY-MM-DD.sql (UTC day), then delete the copies older than
+// keepDays. A copy that would pass a limit is not written: the run throws, so Cloudflare marks
+// it as failed. Files that are not daily copies count toward the storage, and are never deleted.
+export async function backUp(db, bucket, now, limits = BACKUP_LIMITS) {
+  const key = copyKey(now);
+  const stored = await listAll(bucket);
+  if (stored.some((object) => object.key === key)) return { key, written: false };
+
   const { sql, rowCounts } = await dumpDatabase(db);
-  const key = `backups/${now.toISOString().slice(0, 10)}.sql`;
+  const bytes = new TextEncoder().encode(sql).length;
+  if (bytes > limits.maxFileBytes) throw new Error(`backup: ${bytes} bytes is over the file limit of ${limits.maxFileBytes}; nothing written`);
+  const oldest = copyKey(new Date(now.getTime() - (limits.keepDays - 1) * DAY_MS));
+  const expired = stored.filter((object) => COPY_KEY.test(object.key) && object.key < oldest).map((object) => object.key);
+  const storedBytes = stored.filter((object) => !expired.includes(object.key)).reduce((sum, object) => sum + object.size, 0) + bytes;
+  if (storedBytes > limits.maxStoredBytes) throw new Error(`backup: the bucket would hold ${storedBytes} bytes, over the limit of ${limits.maxStoredBytes}; nothing written`);
+
   await bucket.put(key, sql, {
     httpMetadata: { contentType: 'application/sql; charset=utf-8' },
     customMetadata: { rows: JSON.stringify(rowCounts), madeAt: now.toISOString() },
   });
-  return { key, bytes: new TextEncoder().encode(sql).length, rowCounts };
+  if (expired.length) await bucket.delete(expired);
+  return { key, written: true, bytes, storedBytes, deleted: expired.length, rowCounts };
+}
+
+// The bucket holds about 90 objects, so one list call (up to 1,000 keys) has them all. A longer
+// list means files that no one expected: stop, as their size is unknown.
+async function listAll(bucket) {
+  const listing = await bucket.list();
+  if (listing.truncated) throw new Error('backup: the bucket has more than 1,000 objects; nothing written');
+  return listing.objects;
 }
 
 // Each schema statement on one line, as D1's exec splits its input on line breaks (the restore
