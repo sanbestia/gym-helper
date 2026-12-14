@@ -1,29 +1,14 @@
 // The muscles that the app counts, in body order (top to bottom). Exercises name them by id
 // in `muscles.p` (main) and `muscles.s` (secondary); see docs/design/data.md.
+// The muscle ids; the names are in the language tables (format.js, muscleName).
 export const MUSCLES = [
-  ['pectorals', 'Pectorales'],
-  ['anterior_delts', 'Deltoides anterior'],
-  ['lateral_delts', 'Deltoides lateral'],
-  ['posterior_delts', 'Deltoides posterior'],
-  ['upper_traps', 'Trapecio superior'],
-  ['mid_lower_traps', 'Trapecio medio e inferior, romboides'],
-  ['lats', 'Dorsal ancho'],
-  ['teres_rotator', 'Redondo mayor e infraespinoso'],
-  ['biceps', 'Bíceps'],
-  ['triceps', 'Tríceps'],
-  ['forearm_flexors', 'Flexores del antebrazo'],
-  ['forearm_extensors', 'Extensores del antebrazo'],
-  ['abs', 'Recto abdominal'],
-  ['obliques', 'Oblicuos'],
-  ['erector_spinae', 'Erectores espinales'],
-  ['hip_flexors', 'Flexores de cadera'],
-  ['gluteus_maximus', 'Glúteo mayor'],
-  ['gluteus_medius', 'Glúteo medio y abductores'],
-  ['adductors', 'Aductores'],
-  ['quadriceps', 'Cuádriceps'],
-  ['hamstrings', 'Isquiotibiales'],
-  ['calves', 'Gemelos, sóleo y tibial'],
-].map(([id, name]) => ({ id, name }));
+  'pectorals', 'anterior_delts', 'lateral_delts', 'posterior_delts',
+  'upper_traps', 'mid_lower_traps', 'lats', 'teres_rotator',
+  'biceps', 'triceps', 'forearm_flexors', 'forearm_extensors',
+  'abs', 'obliques', 'erector_spinae', 'hip_flexors',
+  'gluteus_maximus', 'gluteus_medius', 'adductors', 'quadriceps',
+  'hamstrings', 'calves',
+].map((id) => ({ id }));
 
 export const MAIN_WEIGHT = 1;
 export const SECONDARY_WEIGHT = 0.5;

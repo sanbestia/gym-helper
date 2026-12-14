@@ -1,5 +1,9 @@
-import { expect, test } from 'vitest';
+import { beforeAll, expect, test } from 'vitest';
 import { plateLabel, shortValue } from '../../public/js/format.js';
+import { setLanguage } from '../../public/js/i18n.js';
+
+// The texts below are the Spanish ones.
+beforeAll(() => setLanguage('es-AR'));
 
 test('a body-weight set shows its extra weight only when it has one', () => {
   expect(plateLabel('bw', { kg: null, reps: 8 })).toMatchObject({ big: 'PC', reps: '× 8', text: 'peso corporal × 8' });

@@ -26,7 +26,7 @@ An offline web app (PWA) to plan and log gym sessions, for a small group of invi
 - Data rules (dumbbell weight is the total of both, moving pulley is the stack / 2, fixed reps): `docs/design/index.md`.
 
 ## UI and docs
-- UI text is Rioplatense Spanish with vos ("Tocá", "Elegí"); "celular", "computadora". Visual rules: `DESIGN.md`. Screens: `docs/design/screens.md`.
+- The UI comes in English (the default) and in Rioplatense Spanish with vos ("Tocá", "Elegí"; "celular", "computadora"). Every UI text goes in both tables, `public/js/lang/en.js` and `public/js/lang/es-AR.js`, and code shows it with `t(key)` from `public/js/i18n.js`. `test/logic/i18n.test.js` fails when a key is missing in one table. Visual rules: `DESIGN.md`. Screens: `docs/design/screens.md`.
 - Docs are in English. No em dash in docs or UI text.
 
 ## CI and deploy

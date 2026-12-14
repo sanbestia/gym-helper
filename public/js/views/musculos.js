@@ -1,14 +1,14 @@
 // Músculos (docs/design/screens.md): which muscles the training works, and which ones it misses.
 // The body map and the list under it show the same numbers.
 import { fill, h, svg } from '../dom.js';
-import { localDay, longDate, num, plural, setsText } from '../format.js';
+import { localDay, longDate, muscleName, num, setsText } from '../format.js';
+import { t } from '../i18n.js';
 import { MUSCLES, rotationEntries, sessionEntries, setsPerMuscle } from '../shared/muscles.js';
 
-const VIEWS = [['all', 'Todas las rutinas'], ['routine', 'Por rutina'], ['week', 'Últimos 7 días']];
+const VIEWS = ['all', 'routine', 'week'];
 const WEEK_DAYS = 7;
 const state = { view: 'all', routineId: null, selected: null };
-
-const nameOf = (id) => MUSCLES.find((m) => m.id === id)?.name ?? id;
+const byName = (a, b) => muscleName(a.id).localeCompare(muscleName(b.id));
 
 // The drawing loads only when Músculos opens (docs/design/stack.md).
 let bodyMap = null;
@@ -29,12 +29,12 @@ export function renderMusculos(root, app) {
   const redraw = () => renderMusculos(root, app);
   const choose = (change) => { Object.assign(state, change, { selected: null }); redraw(); };
 
-  const tabs = h('div', { class: 'seg', role: 'group', aria: { label: 'Vista' } },
-    VIEWS.map(([key, label]) => h('button', { type: 'button', aria: { pressed: state.view === key }, onclick: () => choose({ view: key }) }, label)));
+  const tabs = h('div', { class: 'seg', role: 'group', aria: { label: t('mus.view') } },
+    VIEWS.map((key) => h('button', { type: 'button', aria: { pressed: state.view === key }, onclick: () => choose({ view: key }) }, t(`mus.${key}`))));
   const empty = (text, link) => fill(root, tabs, h('div', { class: 'empty' }, h('p', {}, text), link));
 
-  if (state.view !== 'week' && !routines.length) return empty('Todavía no tenés rutinas, así que no hay series para contar.', h('a', { class: 'btn', href: '#rutinas' }, 'Ir a Rutinas'));
-  if (state.view === 'week' && !entries.length) return empty(`No hay sesiones del ${longDate(weekStart)} a hoy.`, null);
+  if (state.view !== 'week' && !routines.length) return empty(t('mus.noRoutines'), h('a', { class: 'btn', href: '#rutinas' }, t('goRoutines')));
+  if (state.view === 'week' && !entries.length) return empty(t('mus.noWeek', longDate(weekStart)), null);
 
   const info = h('div', { id: 'mus-info', aria: { live: 'polite' } }, state.selected && muscleInfo(app, state.selected, counts, lowFlag(app)));
   const select = (id) => {
@@ -45,8 +45,8 @@ export function renderMusculos(root, app) {
 
   fill(root, tabs,
     state.view === 'all' && allHeader(app, counts),
-    state.view === 'week' && h('p', { class: 'muted' }, `Series de tu historial del ${longDate(weekStart)} a hoy. Principal = 1 serie, secundario = 0,5. El cardio no cuenta.`),
-    state.view === 'routine' && h('div', { class: 'chips', role: 'group', aria: { label: 'Rutina' } },
+    state.view === 'week' && h('p', { class: 'muted' }, t('mus.weekHelp', longDate(weekStart))),
+    state.view === 'routine' && h('div', { class: 'chips', role: 'group', aria: { label: t('mus.routineChips') } },
       routines.map((r) => h('button', { type: 'button', aria: { pressed: r.id === routine.id }, onclick: () => choose({ routineId: r.id }) }, r.name))),
     bodyFigures(counts, select),
     legend(),
@@ -60,10 +60,10 @@ function bodyFigures(counts, select) {
   const shadeOf = shades(counts);
   loadBodyMap().then(({ BODY_VIEWBOX, BODY_VIEWS }) => {
     fill(box, BODY_VIEWS.map((view) => h('figure', {},
-      svg('svg', { viewBox: BODY_VIEWBOX, role: 'group', aria: { label: `Mapa del cuerpo: ${view.label.toLowerCase()}` } },
+      svg('svg', { viewBox: BODY_VIEWBOX, role: 'group', aria: { label: t('mus.bodyMap', t(`mus.${view.key}`).toLowerCase()) } },
         svg('g', { class: 'body', aria: { hidden: true } }, view.outline.map(shape)),
         view.muscles.map(([id, shapes]) => muscleShape(id, shapes, counts, shadeOf, select))),
-      h('figcaption', {}, view.label))));
+      h('figcaption', {}, t(`mus.${view.key}`)))));
   });
   return box;
 }
@@ -78,7 +78,7 @@ function muscleShape(id, shapes, { sets }, shadeOf, select) {
   };
   return svg('g', {
     class: state.selected === id ? 'm sel' : 'm', role: 'button', tabindex: 0, data: { muscle: id },
-    aria: { label: `${nameOf(id)}: ${setsText(sets[id] ?? 0)}` }, onclick: pick, onkeydown: pick,
+    aria: { label: `${muscleName(id)}: ${setsText(sets[id] ?? 0)}` }, onclick: pick, onkeydown: pick,
   }, shapes.map(([tag, attrs]) => svg(tag, { ...attrs, style: { fill: shadeOf(id) } })));
 }
 
@@ -98,13 +98,13 @@ function shades({ sets, users }) {
 function legend() {
   const swatch = (color, text) => h('span', {}, h('span', { class: 'sw', style: { background: color } }), text);
   return h('p', { class: 'legend' }, state.view === 'routine'
-    ? [swatch(SHADE.most, 'Principal'), swatch(SHADE.secondary, 'Secundario'), swatch(SHADE.none, 'No se trabaja')]
-    : [swatch(SHADE.most, 'Más series'), swatch(SHADE.fewer, 'Menos series'), swatch(SHADE.none, 'Ninguna')]);
+    ? [swatch(SHADE.most, t('principal')), swatch(SHADE.secondary, t('secondary')), swatch(SHADE.none, t('mus.notWorked'))]
+    : [swatch(SHADE.most, t('mus.moreSets')), swatch(SHADE.fewer, t('mus.fewerSets')), swatch(SHADE.none, t('mus.noneSets'))]);
 }
 
 const lowFlag = (app) => (sets) => {
-  if (!sets) return { cls: 'none', text: 'Sin trabajo' };
-  if (sets < app.lowSets()) return { cls: 'low', text: 'Poco' };
+  if (!sets) return { cls: 'none', text: t('mus.flagNone') };
+  if (sets < app.lowSets()) return { cls: 'low', text: t('mus.flagLow') };
   return null;
 };
 
@@ -112,14 +112,14 @@ function allHeader(app, { sets }) {
   const none = MUSCLES.filter((m) => !sets[m.id]);
   const low = MUSCLES.filter((m) => sets[m.id] && sets[m.id] < app.lowSets());
   return [
-    h('p', { class: 'muted' }, 'Series por músculo en una rotación completa (todas las rutinas una vez). Principal = 1 serie, secundario = 0,5. El cardio no cuenta.'),
+    h('p', { class: 'muted' }, t('mus.allHelp')),
     h('div', { class: none.length || low.length ? 'status warnbox' : 'status' },
       h('p', {},
-        h('b', {}, none.length ? plural(none.length, 'músculo sin trabajo', 'músculos sin trabajo') : 'Ningún músculo sin trabajo'),
-        low.length > 0 && [' · ', h('b', {}, `${plural(low.length, 'músculo', 'músculos')} con poco`), ` (menos de ${app.lowSets()} series)`], '.'),
-      none.length > 0 && h('p', { class: 'muted' }, `Sin trabajo: ${none.map((m) => m.name).join(', ')}.`),
-      low.length > 0 && h('p', { class: 'muted' }, `Con poco: ${low.map((m) => m.name).join(', ')}.`),
-      h('p', { class: 'muted' }, 'El límite se cambia en Ajustes.')),
+        h('b', {}, none.length ? t('mus.countNone', none.length) : t('mus.noneWithout')),
+        low.length > 0 && [' · ', h('b', {}, t('mus.countLow', low.length)), t('mus.lowLimit', app.lowSets())], '.'),
+      none.length > 0 && h('p', { class: 'muted' }, t('mus.listNone', none.map((m) => muscleName(m.id)).join(', '))),
+      low.length > 0 && h('p', { class: 'muted' }, t('mus.listLow', low.map((m) => muscleName(m.id)).join(', '))),
+      h('p', { class: 'muted' }, t('mus.limitInAjustes'))),
   ];
 }
 
@@ -130,36 +130,37 @@ function countList(app, { sets }, select) {
   const max = Math.max(1, ...Object.values(sets));
   const flagOf = lowFlag(app);
   return [
-    h('h2', {}, fewestFirst ? 'Series por músculo (de menos a más)' : 'Series por músculo'),
+    h('h2', {}, fewestFirst ? t('mus.perMuscleFewest') : t('mus.perMuscle')),
     h('ul', { class: 'list' }, order.map((m) => {
       const value = sets[m.id] ?? 0, flag = fewestFirst ? flagOf(value) : null;
       return h('li', {}, h('button', { class: 'item block', type: 'button', onclick: () => select(m.id) },
-        h('span', { class: 'mus-row' }, h('span', { class: 't' }, m.name), flag && h('span', { class: `badge ${flag.cls}` }, `! ${flag.text}`), h('span', { class: 'v' }, num(value))),
+        h('span', { class: 'mus-row' }, h('span', { class: 't' }, muscleName(m.id)), flag && h('span', { class: `badge ${flag.cls}` }, `! ${flag.text}`), h('span', { class: 'v' }, num(value))),
         h('span', { class: 'bar', aria: { hidden: true } }, h('i', { style: { width: `${(value / max) * 100}%` } }))));
     })),
   ];
 }
 
 function routineList(routine, { sets, users }, select) {
-  const roleOf = (id) => (users[id]?.some((u) => u.role === 'principal') ? 'Principal' : 'Secundario');
+  const isMain = (id) => users[id]?.some((u) => u.role === 'principal');
+  const roleOf = (id) => (isMain(id) ? t('principal') : t('secondary'));
   const worked = MUSCLES.filter((m) => users[m.id])
-    .sort((a, b) => (roleOf(a.id) === roleOf(b.id) ? a.name.localeCompare(b.name) : roleOf(a.id) === 'Principal' ? -1 : 1));
+    .sort((a, b) => (isMain(a.id) === isMain(b.id) ? byName(a, b) : isMain(a.id) ? -1 : 1));
   return [
     h('h2', {}, routine.name),
     h('ul', { class: 'list' }, worked.map((m) => h('li', {}, h('button', { class: 'item', type: 'button', onclick: () => select(m.id) },
-      h('span', { class: 'grow' }, h('span', { class: 't' }, m.name)),
+      h('span', { class: 'grow' }, h('span', { class: 't' }, muscleName(m.id))),
       h('span', { class: 's' }, `${roleOf(m.id)} · ${setsText(sets[m.id] ?? 0)}`))))),
   ];
 }
 
 function muscleInfo(app, id, { sets, users }, flagOf) {
   const value = sets[id] ?? 0, flag = state.view === 'all' ? flagOf(value) : null, list = users[id] ?? [];
-  const where = (u) => (state.view === 'week' ? `${plural(u.sets, 'serie', 'series')} el ${longDate(u.where)}` : `${u.where}, ${plural(u.sets, 'serie', 'series')}`);
+  const where = (u) => (state.view === 'week' ? t('mus.whereWeek', u.sets, longDate(u.where)) : t('mus.whereRoutine', u.where, u.sets));
   return h('div', { class: 'info' },
-    h('h2', { class: 'h-card' }, nameOf(id)),
+    h('h2', { class: 'h-card' }, muscleName(id)),
     h('p', {}, setsText(value), flag && [' · ', h('b', {}, flag.text)]),
     list.length
-      ? [h('p', { class: 'muted' }, 'Lo trabajan:'), h('ul', { class: 'plain' }, list.map((u) => h('li', {},
-        h('b', {}, app.exerciseById(u.exercise)?.name ?? u.exercise), h('span', { class: 'muted' }, ` · ${u.role} · ${where(u)}`))))]
-      : h('p', { class: 'muted' }, 'Ningún ejercicio lo trabaja.'));
+      ? [h('p', { class: 'muted' }, t('mus.workedBy')), h('ul', { class: 'plain' }, list.map((u) => h('li', {},
+        h('b', {}, app.exerciseById(u.exercise)?.name ?? u.exercise), h('span', { class: 'muted' }, ` · ${t('role', u.role)} · ${where(u)}`))))]
+      : h('p', { class: 'muted' }, t('mus.noExercise')));
 }

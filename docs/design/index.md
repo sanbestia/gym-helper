@@ -35,6 +35,7 @@ A small offline web app (PWA) that replaces the owner's routine sheet (an xlsx f
 - Músculos flags muscles with 0 sets ("Sin trabajo") and fewer than 6 sets per rotation ("Poco"); the limit is editable (2026-12-11).
 - Body-weight and timed exercises are done with body weight plus an optional extra weight, so their sets can carry extra kg (2026-12-12).
 - Nueva sesión has a progress bar for the whole session, always in view by default; Ajustes can let it scroll away or hide it (owner's idea of 2026-12-12, built 2026-12-14).
+- The app has a language choice in Ajustes: English (US), the default, and Spanish (Argentina, vos). The choice is a synced setting (2026-12-14).
 
 ## Prior art
 `docs/research/prior-art/` (the apps, the sync code and the libraries this design builds on). UI patterns for round 3: `docs/research/ui-patterns/`.

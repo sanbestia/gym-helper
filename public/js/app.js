@@ -3,6 +3,7 @@ import { $, fill, h } from './dom.js';
 import { DB_NAME, deleteMeta, getMeta, loadAll, openStore, saveLocal, setMeta, stamp } from './db.js';
 import { deleteDB } from './vendor/idb.js';
 import { localDay, syncText } from './format.js';
+import { DEFAULT_LANGUAGE, language, setLanguage, t } from './i18n.js';
 import { progressRoutine } from './shared/progression.js';
 import { nextRoutineId } from './shared/rotation.js';
 import { applyChanges, shapeChanges } from './shared/routine-changes.js';
@@ -11,7 +12,7 @@ import { Syncer } from './sync.js';
 import { DEFAULT_LOW_SETS, DEFAULT_PROGRESS_BAR, renderAjustes, showSyncInAjustes } from './views/ajustes.js';
 import { renderNueva } from './views/nueva.js';
 
-const VIEWS = { nueva: 'Nueva sesión', registro: 'Registro', evolucion: 'Evolución', rutinas: 'Rutinas', musculos: 'Músculos', ajustes: 'Ajustes' };
+const VIEWS = ['nueva', 'registro', 'evolucion', 'rutinas', 'musculos', 'ajustes'];
 // The first screen needs only Nueva sesión (and Ajustes, whose sync part the app updates).
 // The other screens load the first time they open, to keep the first screen small (AGENTS.md).
 const screens = { nueva: renderNueva, ajustes: renderAjustes };
@@ -43,6 +44,7 @@ class App {
   nextRoutineId() { return nextRoutineId(this.data.routines, this.data.sessions); }
   lowSets() { return this.data.settings.find((s) => s.id === 'muscles' && !s.deleted)?.lowSets ?? DEFAULT_LOW_SETS; }
   progressBarMode() { return this.data.settings.find((s) => s.id === 'progress-bar' && !s.deleted)?.mode ?? DEFAULT_PROGRESS_BAR; }
+  languageChoice() { return this.data.settings.find((s) => s.id === 'language' && !s.deleted)?.lang ?? DEFAULT_LANGUAGE; }
   today() { return localDay(); }
 
   saveDraft(draft) {
@@ -84,7 +86,22 @@ class App {
   // (its screen redraws when it closes).
   async reload() {
     this.data = await loadAll(this.db);
+    await this.applyLanguage();
     if (!$('#dlg').open) show(currentView());
+  }
+
+  // The choice is a setting, so it syncs: the other devices switch at their next pull.
+  async chooseLanguage(lang) {
+    await this.saveRecords('settings', [{ id: 'language', deleted: false, lang }]);
+    await this.applyLanguage();
+    show(currentView());
+  }
+
+  async applyLanguage() {
+    if (this.languageChoice() === language()) return;
+    await setLanguage(this.languageChoice());
+    translateShell();
+    this.onSyncStatus(this.syncer.status);
   }
 
   async onSyncStatus(status) {
@@ -107,7 +124,7 @@ let app = null;
 // The hash is the route: #view or #view/param (for example #registro/s-1234).
 const route = () => {
   const [view, ...rest] = location.hash.slice(1).split('/');
-  return view in VIEWS ? { view, param: decodeURIComponent(rest.join('/')) || null } : { view: 'nueva', param: null };
+  return VIEWS.includes(view) ? { view, param: decodeURIComponent(rest.join('/')) || null } : { view: 'nueva', param: null };
 };
 const currentView = () => route().view;
 
@@ -117,8 +134,8 @@ function show(view) {
   // A new screen starts at its top. The same screen drawn again (after a sync) keeps its place.
   if (view !== shownView) window.scrollTo(0, 0);
   shownView = view;
-  $('#title').textContent = VIEWS[view];
-  for (const name of Object.keys(VIEWS)) $(`#v-${name}`).hidden = name !== view;
+  $('#title').textContent = t(`view.${view}`);
+  for (const name of VIEWS) $(`#v-${name}`).hidden = name !== view;
   document.querySelectorAll('.tabs a, .top a').forEach((a) => {
     if (a.dataset.view === view) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -131,13 +148,20 @@ function drawScreen(view, root, param) {
   if (screens[view]) return screens[view](root, app, param);
   LATER_SCREENS[view]().then(
     (render) => { screens[view] = render; if (currentView() === view) drawScreen(view, root, param); },
-    () => fill(root, h('div', { class: 'empty', role: 'alert' }, h('p', {}, 'Esta pantalla no se pudo cargar. Revisá la conexión y probá de nuevo.'),
-      h('button', { class: 'btn', type: 'button', onclick: () => show(view) }, 'Probar de nuevo'))));
+    () => fill(root, h('div', { class: 'empty', role: 'alert' }, h('p', {}, t('shell.loadFailed')),
+      h('button', { class: 'btn', type: 'button', onclick: () => show(view) }, t('shell.retry')))));
+}
+
+// index.html has the texts of the default language. `data-t` names the text of an element,
+// `data-t-label` the text of its aria-label.
+function translateShell() {
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('[data-t-label]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.tLabel)));
 }
 
 function storageFailed() {
   fill($('#v-nueva'), h('div', { class: 'empty', role: 'alert' },
-    h('p', {}, 'No se pudo guardar en este navegador. Revisá que no esté en modo incógnito y que tenga espacio libre.')));
+    h('p', {}, t('shell.storageFailed'))));
 }
 
 async function boot() {
@@ -150,6 +174,7 @@ async function boot() {
     $('#v-nueva').hidden = false;
     return storageFailed();
   }
+  await app.applyLanguage();
   show(currentView());
   if (new URLSearchParams(location.search).has('entrar')) history.replaceState(null, '', '/');
   registerServiceWorker();

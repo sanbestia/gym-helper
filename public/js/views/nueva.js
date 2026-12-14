@@ -1,10 +1,12 @@
 // Nueva sesión (docs/design/screens.md): do today's workout and log each set with few taps.
 import { announce, fill, h, openDialog, submitButton, toast } from '../dom.js';
-import { FEELS, changeText, daysBetween, num, plateLabel, plural, previewText, reasonText, shortDate, shortValue } from '../format.js';
+import { FEELS, changeText, daysBetween, feelName, meansText, num, plateLabel, previewText, reasonText, shortDate, shortValue } from '../format.js';
+import { t } from '../i18n.js';
 import { pickExercise } from '../exercise-picker.js';
 import { askNumbers, fieldsFor } from '../numbers-dialog.js';
 import { anyMarked, cardioParts, changeSetCount, defaultItem, draftItem, isFinished, lastTimeOf, progress, sessionProgress, startDraft } from '../session.js';
 
+const partLabel = (key) => (key === 'w' ? t('warmup') : key === 'c' ? t('cooldown') : t('setN', +key.slice(1) + 1));
 const HOLD_MS = 1000;
 const HOLD_MOVE_PX = 10;
 
@@ -12,8 +14,8 @@ export function renderNueva(root, app) {
   const routines = app.liveRoutines();
   if (!routines.length) {
     fill(root, h('div', { class: 'empty' },
-      h('p', {}, 'Todavía no tenés rutinas. Llegan con la importación de tu planilla, o creálas en Rutinas.'),
-      h('a', { class: 'btn', href: '#rutinas' }, 'Ir a Rutinas')));
+      h('p', {}, t('noRoutines')),
+      h('a', { class: 'btn', href: '#rutinas' }, t('goRoutines'))));
     return;
   }
   // Until a set is marked, the session follows its routine: an edit in Rutinas or new targets
@@ -50,20 +52,20 @@ class NuevaView {
       this.header(routine),
       this.progressBar(),
       ...this.draft.items.map((item, i) => this.itemBlock(item, i)),
-      h('button', { class: 'btn wide gap-top', type: 'button', data: { act: 'add' } }, 'Agregar ejercicio a esta sesión'),
-      h('button', { class: 'btn primary wide gap-top-lg', type: 'button', data: { act: 'finish' } }, 'Terminar sesión'),
+      h('button', { class: 'btn wide gap-top', type: 'button', data: { act: 'add' } }, t('nueva.addExercise')),
+      h('button', { class: 'btn primary wide gap-top-lg', type: 'button', data: { act: 'finish' } }, t('nueva.finish')),
     );
   }
 
   header(routine) {
     const routines = this.app.liveRoutines();
     const position = routines.findIndex((r) => r.id === routine.id) + 1;
-    const chosen = routine.id === this.app.nextRoutineId() ? 'Siguiente en la rotación' : 'Elegida por vos';
+    const chosen = routine.id === this.app.nextRoutineId() ? t('nueva.nextInRotation') : t('nueva.chosen');
     return h('div', { class: 'day-head' },
       h('div', {},
         h('p', { class: 'day-name' }, routine.name),
-        h('p', { class: 'muted' }, `${chosen} · ${position} de ${routines.length}`, h('br'), this.lastText(routine))),
-      h('button', { class: 'btn', type: 'button', data: { act: 'change-routine' } }, 'Cambiar rutina'));
+        h('p', { class: 'muted' }, t('nueva.position', chosen, position, routines.length), h('br'), this.lastText(routine))),
+      h('button', { class: 'btn', type: 'button', data: { act: 'change-routine' } }, t('nueva.changeRoutine')));
   }
 
   // How much of the session is done. Gray, not the accent: yellow marks only the current set.
@@ -72,7 +74,7 @@ class NuevaView {
     const { done, total } = sessionProgress(this.draft);
     if (mode === 'off' || total === 0) return null;
     return h('div', { class: mode === 'fixed' ? 'session-progress fixed' : 'session-progress' },
-      h('label', { for: 'session-progress' }, h('b', {}, String(done)), ` de ${plural(total, 'serie', 'series')}`),
+      h('label', { for: 'session-progress' }, h('b', {}, String(done)), t('nueva.progress', total)),
       h('progress', { id: 'session-progress', max: total, value: done }));
   }
 
@@ -80,17 +82,17 @@ class NuevaView {
     const today = this.app.today();
     const sessions = this.app.liveSessions();
     const last = sessions.filter((s) => s.routineId === routine.id).sort((a, b) => b.date.localeCompare(a.date))[0];
-    if (last) return `Última vez: ${shortDate(last.date)} (hace ${plural(daysBetween(last.date, today), 'día', 'días')})`;
+    if (last) return t('nueva.lastTime', shortDate(last.date), t('days', daysBetween(last.date, today)));
     const any = [...sessions].sort((a, b) => b.date.localeCompare(a.date))[0];
-    return any ? `Primera vez con esta rutina. Última sesión: ${shortDate(any.date)} (${any.routineName})` : 'Primera sesión';
+    return any ? t('nueva.firstWithRoutine', shortDate(any.date), any.routineName) : t('nueva.firstSession');
   }
 
   itemBlock(item, i) {
     const open = this.draft.open === i;
     const { done, total } = progress(item);
     const finished = done === total;
-    const feel = FEELS.find(([key]) => key === item.feel)?.[1];
-    const summary = finished ? `✓ ${total}/${total}${feel ? ` · ${feel}` : ''}` : done ? `${done}/${total} hechas` : this.summaryOf(item);
+    const feel = feelName(item.feel);
+    const summary = finished ? `✓ ${total}/${total}${feel ? ` · ${feel}` : ''}` : done ? t('nueva.doneOf', done, total) : this.summaryOf(item);
     return h('div', { class: 'ex' },
       h('button', { class: 'ex-head', type: 'button', aria: { expanded: open }, data: { act: 'toggle', i } },
         h('span', { class: 'ex-title' }, this.name(item.exercise)),
@@ -99,43 +101,43 @@ class NuevaView {
   }
 
   summaryOf(item) {
-    if (item.cardio) { const s = item.cardio.sets[0]; return `${item.cardio.sets.length} × ${num(s.min)} min a ${num(s.kmh)} km/h`; }
-    return `${plural(item.sets.length, 'serie', 'series')} · ${plateLabel(this.kind(item), item.sets[0]).text}`;
+    if (item.cardio) { const s = item.cardio.sets[0]; return t('nueva.cardioSummary', item.cardio.sets.length, num(s.min), num(s.kmh)); }
+    return `${t('sets', item.sets.length)} · ${plateLabel(this.kind(item), item.sets[0]).text}`;
   }
 
   itemBody(item, i) {
     const exercise = this.exercise(item.exercise);
     const kind = this.kind(item);
     const notes = [
-      exercise?.means && `Peso: ${exercise.means}`,
-      item.trial && 'Peso de prueba: primera vez con este ejercicio',
+      exercise?.means && t('nueva.weightMeans', meansText(exercise.means)),
+      item.trial && t('nueva.trial'),
       item.note,
-      item.cardio && 'Cada placa: velocidad en km/h y tiempo.',
+      item.cardio && t('cardioPlates'),
     ].filter(Boolean);
     const why = reasonText(kind, this.app.routineItem(this.draft.routineId, item.exercise)?.reason);
     const sets = item.cardio ? item.cardio.sets : item.sets;
     return h('div', { class: 'ex-body' },
-      notes.map((t) => h('p', { class: 'note' }, t)),
+      notes.map((note) => h('p', { class: 'note' }, note)),
       why && h('p', { class: 'why' }, why),
       this.plates(item, i, kind),
       item.cardio && this.restLine(item, i),
       this.lastLine(item, kind),
-      h('p', { class: 'muted hint', id: `hold-${i}` }, 'Tocá una serie para marcarla o desmarcarla. Para cambiar los números, mantenela apretada 1 segundo (en la computadora, clic derecho).'),
+      h('p', { class: 'muted hint', id: `hold-${i}` }, t('nueva.hint')),
       item.cardio && this.cardioChecks(item, i),
       this.setCounter(sets.length, i),
       this.feelGroup(item, i),
       item.feel && h('p', { class: 'muted next' }, previewText(exercise ?? { kind }, sets, item.feel)),
-      h('button', { class: 'btn small', type: 'button', data: { act: 'remove', i } }, 'Quitar de esta sesión'));
+      h('button', { class: 'btn small', type: 'button', data: { act: 'remove', i } }, t('nueva.remove')));
   }
 
   plates(item, i, kind) {
     const parts = item.cardio
       ? cardioParts(item.cardio).map((p) => ({
         key: p.key, value: p.value, quiet: p.part !== 'work',
-        label: p.part === 'warmup' ? 'Calentamiento' : p.part === 'cooldown' ? 'Enfriamiento' : `Serie ${+p.key.slice(1) + 1}`,
-        short: p.part === 'warmup' ? 'Calentar' : p.part === 'cooldown' ? 'Enfriar' : null,
+        label: partLabel(p.key),
+        short: p.part === 'warmup' ? t('warmupShort') : p.part === 'cooldown' ? t('cooldownShort') : null,
       }))
-      : item.sets.map((value, k) => ({ key: String(k), value, quiet: false, label: `Serie ${k + 1}`, short: null }));
+      : item.sets.map((value, k) => ({ key: String(k), value, quiet: false, label: t('setN', k + 1), short: null }));
     const isDone = (key) => (item.cardio ? !!item.done[key] : item.done[+key]);
     const current = parts.findIndex((p) => !isDone(p.key));
     return h('div', { class: 'plates', style: { '--n': String(Math.min(parts.length, 4)) } },
@@ -146,8 +148,8 @@ class NuevaView {
     const label = plateLabel(kind, part.value);
     const cls = ['plate', done && 'done', current && 'current', part.quiet && 'quiet'].filter(Boolean).join(' ');
     const state = done
-      ? h('span', { class: 'state' }, '✓ Hecha')
-      : h('span', { class: 'unit' }, current && !part.quiet ? 'Tocá al terminar' : part.short ?? part.label);
+      ? h('span', { class: 'state' }, t('nueva.done'))
+      : h('span', { class: 'unit' }, current && !part.quiet ? t('nueva.tapWhenDone') : part.short ?? part.label);
     return h('button', {
       class: cls, type: 'button', data: { plate: `${i}:${part.key}` },
       aria: { pressed: done, label: `${part.label}: ${label.text}`, describedby: `hold-${i}` },
@@ -158,35 +160,35 @@ class NuevaView {
     const { rest, sets } = item.cardio;
     if (sets.length < 2) return null;
     return h('button', { class: 'rest-btn', type: 'button', data: { act: 'rest', i } },
-      'Descanso entre series: ', h('b', {}, `${num(rest.min)} min a ${num(rest.kmh)} km/h`));
+      t('restBetweenLine'), h('b', {}, t('restValue', num(rest.min), num(rest.kmh))));
   }
 
   lastLine(item, kind) {
     const last = lastTimeOf(item.exercise, this.app.liveSessions());
     if (!last) return null;
     const sets = last.item.sets.filter((s) => !s.part || s.part === 'work');
-    return h('p', { class: 'muted last' }, `La última vez (${shortDate(last.session.date)}): ${sets.map((s) => shortValue(kind, s)).join(' · ')}`);
+    return h('p', { class: 'muted last' }, t('nueva.lastLine', shortDate(last.session.date), sets.map((s) => shortValue(kind, s)).join(' · ')));
   }
 
   cardioChecks(item, i) {
     const box = (part, label) => h('label', { class: 'check' },
       h('input', { type: 'checkbox', checked: item.cardio[part].on, data: { part, i } }), ` ${label}`);
-    return h('div', { class: 'checks' }, box('warmup', 'Calentamiento'), box('cooldown', 'Enfriamiento'));
+    return h('div', { class: 'checks' }, box('warmup', t('warmup')), box('cooldown', t('cooldown')));
   }
 
   setCounter(n, i) {
     return h('div', { class: 'count' },
-      h('span', {}, 'Series de hoy'),
-      h('button', { type: 'button', aria: { label: 'Quitar una serie' }, disabled: n <= 1, data: { act: 'count', i, d: -1 } }, '−'),
+      h('span', {}, t('nueva.setsToday')),
+      h('button', { type: 'button', aria: { label: t('removeSet') }, disabled: n <= 1, data: { act: 'count', i, d: -1 } }, '−'),
       h('b', { aria: { live: 'polite' } }, String(n)),
-      h('button', { type: 'button', aria: { label: 'Agregar una serie' }, data: { act: 'count', i, d: 1 } }, '+'));
+      h('button', { type: 'button', aria: { label: t('addSet') }, data: { act: 'count', i, d: 1 } }, '+'));
   }
 
   feelGroup(item, i) {
     return [
-      h('p', { class: 'feel-q', id: `feel-${i}` }, '¿Cómo estuvo este ejercicio?'),
+      h('p', { class: 'feel-q', id: `feel-${i}` }, t('nueva.feelQuestion')),
       h('div', { class: 'seg', role: 'group', aria: { labelledby: `feel-${i}` } },
-        FEELS.map(([key, word]) => h('button', { type: 'button', aria: { pressed: item.feel === key }, data: { act: 'feel', i, feel: key } }, word))),
+        FEELS.map((key) => h('button', { type: 'button', aria: { pressed: item.feel === key }, data: { act: 'feel', i, feel: key } }, feelName(key)))),
     ];
   }
 
@@ -284,9 +286,7 @@ class NuevaView {
     const item = this.draft.items[+i];
     const kind = this.kind(item);
     const value = item.cardio ? cardioParts(item.cardio).find((p) => p.key === key).value : item.sets[+key];
-    const title = item.cardio
-      ? `${key === 'w' ? 'Calentamiento' : key === 'c' ? 'Enfriamiento' : `Serie ${+key.slice(1) + 1}`}: lo que hiciste`
-      : `Serie ${+key + 1}: lo que hiciste`;
+    const title = t('nueva.whatYouDid', item.cardio ? partLabel(key) : t('setN', +key + 1));
     const result = await askNumbers(title, this.name(item.exercise), fieldsFor(kind, value, this.exercise(item.exercise)?.step));
     if (!result) return;
     Object.assign(value, result);
@@ -296,7 +296,7 @@ class NuevaView {
   }
 
   async editRest(item) {
-    const result = await askNumbers('Descanso entre series', this.name(item.exercise), fieldsFor('cardio', item.cardio.rest));
+    const result = await askNumbers(t('restBetween'), this.name(item.exercise), fieldsFor('cardio', item.cardio.rest));
     if (!result) return;
     Object.assign(item.cardio.rest, result);
     this.commit();
@@ -306,8 +306,8 @@ class NuevaView {
     const [removed] = this.draft.items.splice(i, 1);
     this.draft.open = -1;
     this.commit();
-    toast(`${this.name(removed.exercise)}: quitado de esta sesión.`, {
-      label: 'Deshacer',
+    toast(t('nueva.removed', this.name(removed.exercise)), {
+      label: t('undo'),
       run: () => { this.draft.items.splice(i, 0, removed); this.draft.open = i; this.commit(); },
     });
   }
@@ -319,24 +319,24 @@ class NuevaView {
     this.draft.items.push(draftItem(defaultItem(exercise, this.app.liveSessions())));
     this.draft.open = this.draft.items.length - 1;
     this.commit();
-    announce(`${exercise.name}: agregado a esta sesión.`);
+    announce(t('nueva.added', exercise.name));
   }
 
   async changeRoutine() {
     const next = this.app.nextRoutineId();
-    const id = await openDialog('Elegir rutina', [
+    const id = await openDialog(t('nueva.chooseRoutine'), [
       h('ul', { class: 'day-list' }, this.app.liveRoutines().map((r) =>
         h('li', {}, h('button', { class: 'item', type: 'submit', value: r.id },
-          h('span', { class: 'grow' }, h('span', { class: 't' }, r.name), h('span', { class: 's' }, plural(r.items.length, 'ejercicio', 'ejercicios'))),
-          r.id === next && h('span', { class: 'tag' }, 'Siguiente'))))),
-      submitButton('cancel', 'Cancelar', 'btn wide'),
+          h('span', { class: 'grow' }, h('span', { class: 't' }, r.name), h('span', { class: 's' }, t('exercises', r.items.length))),
+          r.id === next && h('span', { class: 'tag' }, t('next')))))),
+      submitButton('cancel', t('cancel'), 'btn wide'),
     ]);
     const routine = this.app.routineById(id);
     if (!routine || routine.id === this.draft.routineId) return;
     if (anyMarked(this.draft)) {
-      const sure = await openDialog('¿Cambiar de rutina?', [
-        h('p', { class: 'muted' }, 'Se pierde lo que marcaste en esta sesión.'),
-        h('div', { class: 'row-actions' }, submitButton('yes', 'Cambiar de rutina', 'btn danger'), submitButton('no', 'Cancelar')),
+      const sure = await openDialog(t('nueva.changeRoutineQ'), [
+        h('p', { class: 'muted' }, t('nueva.changeRoutineLoses')),
+        h('div', { class: 'row-actions' }, submitButton('yes', t('nueva.changeRoutineYes'), 'btn danger'), submitButton('no', t('cancel'))),
       ]);
       if (sure !== 'yes') return;
     }
@@ -345,21 +345,21 @@ class NuevaView {
   }
 
   async finish() {
-    if (!this.draft.items.some((it) => progress(it).done > 0)) return toast('Marcá al menos una serie antes de terminar.');
+    if (!this.draft.items.some((it) => progress(it).done > 0)) return toast(t('nueva.markOne'));
     const changes = this.app.shapeChangesOfDraft();
     let chosen = [];
     if (changes.length) {
       const routine = this.app.routineById(this.draft.routineId);
       const boxes = changes.map((c, k) => h('input', { type: 'checkbox', checked: true, value: String(k) }));
-      const answer = await openDialog(`¿Actualizar la rutina ${routine.name}?`, [
-        h('p', { class: 'muted' }, 'Hoy cambiaste la forma de la rutina. Marcá los cambios que querés guardar para las próximas veces. Los pesos y las velocidades siguen la regla de siempre.'),
+      const answer = await openDialog(t('nueva.updateRoutineQ', routine.name), [
+        h('p', { class: 'muted' }, t('nueva.updateRoutineText')),
         h('ul', { class: 'plain checks-list' }, changes.map((c, k) => h('li', {}, h('label', { class: 'check' }, boxes[k], ` ${changeText(c, (id) => this.name(id))}`)))),
-        h('div', { class: 'row-actions' }, submitButton('update', 'Actualizar rutina', 'btn primary'), submitButton('keep', 'Dejar la rutina como está')),
+        h('div', { class: 'row-actions' }, submitButton('update', t('nueva.updateRoutine'), 'btn primary'), submitButton('keep', t('nueva.keepRoutine'))),
       ]);
       if (answer !== 'update' && answer !== 'keep') return;
       if (answer === 'update') chosen = changes.filter((_, k) => boxes[k].checked);
     }
     const { routineName } = await this.app.finishSession(chosen);
-    toast(chosen.length ? `Sesión guardada y rutina ${routineName} actualizada.` : 'Sesión guardada.');
+    toast(chosen.length ? t('nueva.savedUpdated', routineName) : t('nueva.saved'));
   }
 }

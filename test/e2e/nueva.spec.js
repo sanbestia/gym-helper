@@ -9,8 +9,8 @@ const plate = (page, label) => page.getByRole('button', { name: new RegExp(`^${l
 test('with no routines it says where they come from', async ({ page }) => {
   const response = await page.goto('/');
   expect(response.headers()['content-security-policy']).toContain("require-trusted-types-for 'script'");
-  await expect(page.getByText('Todavía no tenés rutinas')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ir a Rutinas' })).toBeVisible();
+  await expect(page.getByText('You have no routines yet')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Go to Routines' })).toBeVisible();
 });
 
 test('starts the next routine in the rotation, with the first exercise open', async ({ page }) => {

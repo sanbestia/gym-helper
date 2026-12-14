@@ -4,7 +4,7 @@
 export const BODY_VIEWBOX = '0 0 260 520';
 
 export const BODY_VIEWS = [
-  { key: 'front', label: 'Frente',
+  { key: 'front',
     outline: [
       ["ellipse", {"cx": 130, "cy": 34, "rx": 18, "ry": 23}],
       ["path", {"d": "M120 55 L120 74 L140 74 L140 55 Z"}],
@@ -74,7 +74,7 @@ export const BODY_VIEWS = [
         ["path", {"d": "M172 386 L152 386 L155 446 L164 474 L172 472 L175 432 Z"}],
       ]],
     ] },
-  { key: 'back', label: 'Espalda',
+  { key: 'back',
     outline: [
       ["ellipse", {"cx": 130, "cy": 34, "rx": 18, "ry": 23}],
       ["path", {"d": "M119 54 L119 74 L141 74 L141 54 Z"}],
