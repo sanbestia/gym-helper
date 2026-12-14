@@ -5,15 +5,19 @@ import { AUDIENCE, TEAM } from './test/e2e/access-team.js';
 // _headers) that production serves, with a local stand-in for the Access team.
 // Phone and computer sizes are the two in DESIGN.md.
 const PORT = 8799;
+const PHONE = { ...devices['Pixel 7'], viewport: { width: 360, height: 800 } };
 
 export default defineConfig({
   testDir: 'test/e2e',
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: `http://localhost:${PORT}`, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' },
+  // new-version.spec.js writes public/sw.js to play a deploy; the dev server picks that up, so
+  // it runs alone, after the other projects end.
   projects: [
-    { name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 360, height: 800 } } },
-    { name: 'computer', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
+    { name: 'phone', testIgnore: /new-version/, use: PHONE },
+    { name: 'computer', testIgnore: /new-version/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
+    { name: 'deploy', testMatch: /new-version/, dependencies: ['phone', 'computer'], use: PHONE },
   ],
   webServer: [
     { command: 'node test/e2e/access-server.js', url: `${TEAM}/cdn-cgi/access/certs`, reuseExistingServer: !process.env.CI },
