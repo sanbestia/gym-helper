@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { expect, openWith, readTable, test } from './helpers.js';
+import { expect, finishEarly, openWith, readTable, test } from './helpers.js';
 import { plan } from './plan.js';
 
 // A restore, played on the database of `wrangler dev`. A new epoch is seen by every user, so
@@ -29,7 +29,7 @@ for (const [restore, change] of restores) {
     const before = new Set((await readTable(page, 'sessions')).map((s) => s.id));
     await page.getByRole('link', { name: 'Nueva sesión' }).click();
     await page.getByRole('button', { name: /^Serie 1:/ }).click();
-    await page.getByRole('button', { name: 'Terminar sesión' }).click();
+    await finishEarly(page);
     await expect(page.getByText('Sesión guardada.')).toBeVisible();
     await syncNow(page);
     const [logged] = (await readTable(page, 'sessions')).map((s) => s.id).filter((id) => !before.has(id));

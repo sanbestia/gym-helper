@@ -71,6 +71,12 @@ export async function readTable(page, table) {
   }, table);
 }
 
+// Finish a session that still has sets left: Terminar sesión, then confirm in the early finish dialog.
+export async function finishEarly(page) {
+  await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  await page.getByRole('dialog', { name: '¿Terminar la sesión antes?' }).getByRole('button', { name: 'Terminar igual' }).click();
+}
+
 // Hold a plate for longer than the 1 second hold.
 export async function hold(page, locator) {
   const box = await locator.boundingBox();

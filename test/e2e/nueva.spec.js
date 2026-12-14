@@ -1,4 +1,4 @@
-import { expect, hold, openWith, readTable, test } from './helpers.js';
+import { expect, finishEarly, hold, openWith, readTable, test } from './helpers.js';
 import { plan } from './plan.js';
 import { session } from '../logic/sample-plan.js';
 
@@ -42,16 +42,55 @@ test('a tap marks a set and a second tap unmarks it, and the marks survive a rel
 // A short window, so that the page always scrolls past the top of the session.
 const scrollToBottom = (page) => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 
-test('the progress bar counts the sets of the session and stays in view while you scroll', async ({ page }) => {
+test('the progress bar counts the sets of the session and stays in view at the bottom while you scroll', async ({ page }) => {
   await page.setViewportSize({ width: page.viewportSize().width, height: 500 });
   await openWith(page, plan);
-  await expect(page.getByRole('progressbar', { name: '0 de 8 series' })).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: '0 de 8 series' })).toBeInViewport();
+  await expect(page.getByText('0 de 3 ejercicios')).toBeVisible();
   await plate(page, 'Serie 1').click();
   const bar = page.getByRole('progressbar', { name: '1 de 8 series' });
-  await expect(bar).toHaveAttribute('value', '1');
+  await expect(bar).toHaveAttribute('aria-valuenow', '1');
+  const box = await bar.boundingBox();
+  expect(box.y).toBeGreaterThan(250);
   await scrollToBottom(page);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
   await expect(bar).toBeInViewport();
+});
+
+test('a session with sets left asks before it finishes, and lists what goes to the log', async ({ page }) => {
+  await openWith(page, plan);
+  await plate(page, 'Serie 1').click();
+  await exercise(page, 'Remo con mancuernas').getByRole('button', { name: 'Remo con mancuernas' }).click();
+  for (const k of [1, 2]) await plate(page, `Serie ${k}`).click();
+  await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  const dialog = page.getByRole('dialog', { name: '¿Terminar la sesión antes?' });
+  const group = (title) => dialog.getByRole('heading', { name: title }).locator('+ ul').getByRole('listitem');
+  await expect(group('Hechos')).toHaveText(['Remo con mancuernas✓ 2/2']);
+  await expect(group('En curso')).toHaveText(['Press de banca1/3 hechas']);
+  await expect(group('Sin empezar: no se guardan')).toHaveText(['Intervalos3 series']);
+
+  await dialog.getByRole('button', { name: 'Seguir entrenando' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('.day-name')).toHaveText('Rutina A');
+  await finishEarly(page);
+  await expect(page.getByText('Sesión guardada.')).toBeVisible();
+  const saved = (await readTable(page, 'sessions')).filter((s) => s.routineId === 'rutina-a' && s.date !== '2026-12-08');
+  expect(saved[0].items.map((it) => [it.exercise, it.sets.length])).toEqual([['press-banca', 1], ['remo-mancuernas', 2]]);
+});
+
+test('with every set done the bar says the session is complete, and finishing asks nothing more', async ({ page }) => {
+  await openWith(page, plan);
+  const marks = { 'Press de banca': ['Serie 1', 'Serie 2', 'Serie 3'], 'Remo con mancuernas': ['Serie 1', 'Serie 2'], Intervalos: ['Calentamiento', 'Serie 1', 'Serie 2'] };
+  for (const [name, plates] of Object.entries(marks)) {
+    const head = exercise(page, name).getByRole('button', { name });
+    if (await head.getAttribute('aria-expanded') !== 'true') await head.click();
+    for (const label of plates) await plate(page, label).click();
+    await expect(exercise(page, name)).toHaveClass(/\bdone\b/);
+  }
+  await expect(page.getByRole('progressbar', { name: '8 de 8 series' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Nueva sesión' }).getByText('Sesión completa', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  await expect(page.getByText('Sesión guardada.')).toBeVisible();
 });
 
 test('a new screen opens at its top, not at the place where the last one was scrolled', async ({ page }) => {
@@ -146,7 +185,7 @@ test('finishing saves the session, offers the shape change, and moves the routin
   await page.getByRole('button', { name: 'Agregar una serie' }).click();
   for (const k of [1, 2, 3, 4]) await plate(page, `Serie ${k}`).click();
   await page.getByRole('button', { name: 'Fácil' }).click();
-  await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  await finishEarly(page);
   const dialog = page.getByRole('dialog', { name: '¿Actualizar la rutina Rutina A?' });
   await expect(dialog.getByLabel('Press de banca: de 3 a 4 series')).toBeChecked();
   await dialog.getByRole('button', { name: 'Actualizar rutina' }).click();
@@ -272,12 +311,13 @@ test('on a phone, the rotation count stays on the line of the word before it', a
   expect(lines.count).toBe(lines.word);
 });
 
-test('on a short screen the progress bar scrolls away with the page', async ({ page }) => {
+test('on a short screen the progress bar does not stick: it stays at the end of the list', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 360 });
   await openWith(page, plan);
   const bar = page.getByRole('progressbar', { name: '0 de 8 series' });
-  await expect(bar).toBeInViewport();
+  await expect(page.locator('.day-name')).toBeInViewport();
+  await expect(bar).not.toBeInViewport();
   await scrollToBottom(page);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
-  await expect(bar).not.toBeInViewport();
+  await expect(bar).toBeInViewport();
 });
