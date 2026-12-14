@@ -30,6 +30,11 @@ export function progress(item) {
   return { done: item.done.filter(Boolean).length, total: item.sets.length };
 }
 
+// Sets marked done in the whole session, out of all its sets (cardio parts count as sets).
+export function sessionProgress(draft) {
+  return draft.items.map(progress).reduce((sum, p) => ({ done: sum.done + p.done, total: sum.total + p.total }), { done: 0, total: 0 });
+}
+
 export const isFinished = (item) => { const p = progress(item); return p.done === p.total && item.feel != null; };
 export const anyMarked = (draft) => draft.items.some((it) => progress(it).done > 0 || it.feel);
 

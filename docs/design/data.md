@@ -65,6 +65,14 @@ Every record has `id`, `updatedAt` (ISO time) and `deleted` (true or false).
 - **Sets.** An item has any number of sets (1 or more), each with its own target. The user changes the number in Rutinas, or for one session in Nueva sesión.
 - **Cardio** has optional warm-up and cool-down (each with speed and time), 1 or more work sets (each with speed and time), and a rest between work sets (speed and time) that the app shows only when there are 2 or more work sets. Warm-up and cool-down look quieter than the work sets.
 
+### Settings
+One record for each group of Ajustes values, synced like the other records:
+```
+{"id":"muscles","updatedAt":"…","deleted":false,"lowSets":6}
+{"id":"progress-bar","updatedAt":"…","deleted":false,"mode":"fixed"}
+```
+`mode` is `fixed` (the bar sticks under the top bar), `top` (it scrolls away with the page) or `off`. A missing record means the default: 6 and `fixed`.
+
 ## Rotation ("Nueva sesión")
 - The next routine is the routine after the routine of the newest session (by date), in `order`. After the last routine, it starts again. The user changes the order in Rutinas by dragging.
 - The user can choose another routine on the Nueva sesión tab (for example after a break).

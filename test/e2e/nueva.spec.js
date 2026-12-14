@@ -42,6 +42,18 @@ test('a tap marks a set and a second tap unmarks it, and the marks survive a rel
 // A short window, so that the page always scrolls past the top of the session.
 const scrollToBottom = (page) => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 
+test('the progress bar counts the sets of the session and stays in view while you scroll', async ({ page }) => {
+  await page.setViewportSize({ width: page.viewportSize().width, height: 500 });
+  await openWith(page, plan);
+  await expect(page.getByRole('progressbar', { name: '0 de 8 series' })).toBeVisible();
+  await plate(page, 'Serie 1').click();
+  const bar = page.getByRole('progressbar', { name: '1 de 8 series' });
+  await expect(bar).toHaveAttribute('value', '1');
+  await scrollToBottom(page);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+  await expect(bar).toBeInViewport();
+});
+
 test('a new screen opens at its top, not at the place where the last one was scrolled', async ({ page }) => {
   await page.setViewportSize({ width: page.viewportSize().width, height: 500 });
   // Enough past sessions for a long Registro, older than the two of the plan.
@@ -60,6 +72,28 @@ test('a new screen opens at its top, not at the place where the last one was scr
     await expect(page.locator('#title')).toHaveText(to);
     expect(await scrollY()).toBe(0);
   }
+});
+
+test('Ajustes lets the progress bar scroll away, or hides it', async ({ page }) => {
+  await page.setViewportSize({ width: page.viewportSize().width, height: 500 });
+  await openWith(page, plan);
+  await page.goto('/#ajustes');
+  await page.getByRole('radio', { name: 'Solo al principio de la sesión' }).check();
+  await page.goto('/#nueva');
+  const bar = page.getByRole('progressbar', { name: '0 de 8 series' });
+  await expect(bar).toBeInViewport();
+  await scrollToBottom(page);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+  await expect(bar).not.toBeInViewport();
+
+  await page.goto('/#ajustes');
+  await page.getByRole('radio', { name: 'No mostrar' }).check();
+  await expect.poll(async () => (await readTable(page, 'settings')).find((s) => s.id === 'progress-bar')?.mode).toBe('off');
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'No mostrar' })).toBeChecked();
+  await page.goto('/#nueva');
+  await expect(page.locator('.day-name')).toHaveText('Rutina A');
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
 });
 
 test('holding a plate 1 second edits what you did, and a bad number keeps the dialog open', async ({ page }) => {
