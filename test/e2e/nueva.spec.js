@@ -66,8 +66,8 @@ test('a new screen opens at its top, not at the place where the last one was scr
   const scrollY = () => page.evaluate(() => window.scrollY);
   for (const [from, to] of [['Nueva sesión', 'Registro'], ['Registro', 'Nueva sesión']]) {
     await expect(page.locator('#title')).toHaveText(from);
-    await scrollToBottom(page);
-    await expect.poll(scrollY).toBeGreaterThan(300);
+    // Registro loads the first time it opens, so the page grows after its title shows.
+    await expect.poll(async () => { await scrollToBottom(page); return scrollY(); }).toBeGreaterThan(300);
     await page.getByRole('link', { name: to }).click();
     await expect(page.locator('#title')).toHaveText(to);
     expect(await scrollY()).toBe(0);

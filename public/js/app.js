@@ -9,14 +9,18 @@ import { applyChanges, shapeChanges } from './shared/routine-changes.js';
 import { routineShape, sessionRecord } from './session.js';
 import { Syncer } from './sync.js';
 import { DEFAULT_LOW_SETS, DEFAULT_PROGRESS_BAR, renderAjustes, showSyncInAjustes } from './views/ajustes.js';
-import { renderEvolucion } from './views/evolucion.js';
-import { renderMusculos } from './views/musculos.js';
-import { renderRutinas } from './views/rutinas.js';
-import { renderRegistro } from './views/registro.js';
 import { renderNueva } from './views/nueva.js';
 
 const VIEWS = { nueva: 'Nueva sesión', registro: 'Registro', evolucion: 'Evolución', rutinas: 'Rutinas', musculos: 'Músculos', ajustes: 'Ajustes' };
-const SCREENS = { nueva: renderNueva, registro: renderRegistro, evolucion: renderEvolucion, rutinas: renderRutinas, musculos: renderMusculos, ajustes: renderAjustes };
+// The first screen needs only Nueva sesión (and Ajustes, whose sync part the app updates).
+// The other screens load the first time they open, to keep the first screen small (AGENTS.md).
+const screens = { nueva: renderNueva, ajustes: renderAjustes };
+const LATER_SCREENS = {
+  registro: () => import('./views/registro.js').then((m) => m.renderRegistro),
+  evolucion: () => import('./views/evolucion.js').then((m) => m.renderEvolucion),
+  rutinas: () => import('./views/rutinas.js').then((m) => m.renderRutinas),
+  musculos: () => import('./views/musculos.js').then((m) => m.renderMusculos),
+};
 const live = (records) => records.filter((r) => !r.deleted);
 
 class App {
@@ -119,10 +123,16 @@ function show(view) {
     if (a.dataset.view === view) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  const root = $(`#v-${view}`);
-  if (!app) return;
-  if (SCREENS[view]) SCREENS[view](root, app, view === route().view ? route().param : null);
-  else fill(root, h('div', { class: 'empty' }, h('p', {}, 'Esta pantalla todavía no está lista. Llega en un próximo cambio de la app.')));
+  if (app) drawScreen(view, $(`#v-${view}`), view === route().view ? route().param : null);
+}
+
+// A screen that failed to load is not remembered, so the retry button loads it again.
+function drawScreen(view, root, param) {
+  if (screens[view]) return screens[view](root, app, param);
+  LATER_SCREENS[view]().then(
+    (render) => { screens[view] = render; if (currentView() === view) drawScreen(view, root, param); },
+    () => fill(root, h('div', { class: 'empty', role: 'alert' }, h('p', {}, 'Esta pantalla no se pudo cargar. Revisá la conexión y probá de nuevo.'),
+      h('button', { class: 'btn', type: 'button', onclick: () => show(view) }, 'Probar de nuevo'))));
 }
 
 function storageFailed() {

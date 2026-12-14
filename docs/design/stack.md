@@ -14,7 +14,7 @@ Goal: light on a mid-range Android phone. Small download, little JavaScript, no 
 | Database | Cloudflare D1 (SQLite) | not sent to the phone | Free plan; `user_id` in every table, so more users are possible |
 | Login | Cloudflare Access in front of the Worker | none | No login code; free for up to 50 users |
 
-**Budget:** the first screen (Nueva sesión) loads at most ~60 KB gzip in total. Rules: no animation loops, no polling except the 5-minute sync while the app is on the screen, no web fonts (system font).
+**Budget:** the first screen (Nueva sesión) loads at most ~60 KB gzip in total. Registro, Evolución, Rutinas and Músculos load the first time they open. Rules: no animation loops, no polling except the 5-minute sync while the app is on the screen, no web fonts (system font).
 
 ## Repo
 
