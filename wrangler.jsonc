@@ -14,8 +14,8 @@
     {
       "binding": "DB",
       "database_name": "gym-helper",
-      // The real id comes in step 3 of docs/design/build-order.md, when the database is created.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // The live database (docs/design/deploy.md, step 2). An id, not a secret.
+      "database_id": "a8f3609a-575a-4d13-a452-76e4d763f73c",
       "migrations_dir": "migrations"
     }
   ],
