@@ -1,6 +1,6 @@
 # gym-helper
 
-A small offline web app to plan and log gym sessions, on an Android phone and on a computer, with the same data on both. It replaces a personal training spreadsheet. The app is in Rioplatense Spanish; the code and docs are in English.
+A small offline web app to plan and log gym sessions, on an Android phone and on a computer, with the same data on both. It replaces a personal training spreadsheet. The app is in English or in Rioplatense Spanish (a choice in Settings; English is the default); the code and docs are in English.
 
 **Status:** the screens and the sync are built; the first deploy waits for the Cloudflare setup in [`docs/design/deploy.md`](docs/design/deploy.md). Only invited people can use it (Cloudflare Access).
 

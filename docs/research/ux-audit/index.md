@@ -38,6 +38,8 @@ Speed itself is not a problem (`performance.md`). The one budget to watch: the f
 
 Suggested order: N1 and S1 first (small, and they protect the data), then U1 with U2 and U3 as one change to the update flow, then the low ones when their screens change.
 
+Status: N1 and S1 are fixed by the branch `first-pull-and-draft-date`, U1, U2 and U3 by the branch `update-flow`, and S2, S3 and U4 by the branch `small-fixes` (2026-12-14). N2, N3, S4 and N4 need no change for now.
+
 ## About skills and research
 
 No new skill was needed. The run used `cloudflare:web-perf` (metric thresholds), the antislop UI, accessibility and mobile checklists (already applied to each screen when it was built), and Playwright with Chrome DevTools throttling. A deeper comparison with other workout loggers would use the `design-review` skill; `docs/research/ui-patterns/` already holds some of that prior art.

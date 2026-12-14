@@ -9,11 +9,13 @@ exercises (user_id, id, updated_at, deleted, rev, data)   the catalog
 routines  (user_id, id, updated_at, deleted, rev, data)   the routines and their order
 sessions  (user_id, id, updated_at, deleted, rev, data)   the logged sessions
 settings  (user_id, id, updated_at, deleted, rev, data)   Ajustes values, for example the "Poco" limit
+server_meta (key, value)                                  the database's epoch, not user data
 ```
 
 - The primary key of each table is `(user_id, id)`. Each table has an index on `(user_id, rev)` for the pull.
 - `user_id` is the Access user id (`sub`). It is in every table from the first day, so more users need no data change.
 - `rev` is a number per user that the server raises on each write. The pull asks for the rows above the device's last `rev`.
+- `server_meta` holds one row, `epoch`: a random value made when the table is created, and made again by each restore. A device that sees a new epoch sends all of its records again (`sync.md`, "A restored server").
 - `data` is the record below as JSON text. The app reads and writes whole records, so the columns stay few.
 - The tables change only through numbered migrations in `migrations/`. Each migration must work with the code that is live before it, because CI applies it before the new code goes live.
 
@@ -70,15 +72,18 @@ One record for each group of Ajustes values, synced like the other records:
 ```
 {"id":"muscles","updatedAt":"…","deleted":false,"lowSets":6}
 {"id":"progress-bar","updatedAt":"…","deleted":false,"mode":"fixed"}
+{"id":"language","updatedAt":"…","deleted":false,"lang":"es-AR"}
 ```
-`mode` is `fixed` (the bar sticks under the top bar), `top` (it scrolls away with the page) or `off`. A missing record means the default: 6 and `fixed`.
+`mode` is `fixed` (the bar sticks under the top bar), `top` (it scrolls away with the page) or `off`. `lang` is `en` or `es-AR`. A missing record means the default: 6, `fixed` and `en`.
+
+`exercises.means` stores the Spanish text of the list in `format.js` (`MEANS`), as the sheet import writes it; the screens show it in the current language.
 
 ## Rotation ("Nueva sesión")
 - The next routine is the routine after the routine of the newest session (by date), in `order`. After the last routine, it starts again. The user changes the order in Rutinas by dragging.
 - The user can choose another routine on the Nueva sesión tab (for example after a break).
 
 ## A session is a copy of its routine
-- Nueva sesión starts from a copy of the routine. Until the first set is marked (or a survey answered), the copy follows the routine: when the routine changes (an edit in Rutinas, or new targets from another device), the copy starts again. Changes in the session (one set more or less, an exercise added or removed, warm-up on or off, a number changed with a long press) change only that session.
+- Nueva sesión starts from a copy of the routine, and stores the day it started (`day` in the draft, which stays on the device). The saved session gets that day as its `date`. Until the first set is marked (or a survey answered), the copy follows the routine and the day: when the routine changes (an edit in Rutinas, or new targets from another device) or the day changes, the copy starts again. Changes in the session (one set more or less, an exercise added or removed, warm-up on or off, a number changed with a long press) change only that session.
 - **At the end of the session**, if the shape of the session is different from the routine, a dialog lists each difference with a checkbox: an exercise added, an exercise removed, a different number of sets, warm-up or cool-down on or off, a different number of cardio sets. **Actualizar rutina** saves the checked changes in the routine; **Dejar la rutina como está** saves none. Numbers (kg, reps, km/h, minutes) are not in the list: the progression rule handles them (pattern from Hevy, see `docs/research/ui-patterns/`).
 - Then the progression rule sets the next targets of each exercise that is still in the routine.
 

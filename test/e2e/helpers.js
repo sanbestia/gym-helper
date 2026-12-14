@@ -33,11 +33,17 @@ export const test = base.extend({
   }, { auto: true }],
 });
 
+// The screen tests read the Spanish texts, so `openWith` chooses Spanish unless `data` has a
+// language setting. language.spec.js tests the default (English) and the choice.
+export const SPANISH = { id: 'language', deleted: false, lang: 'es-AR', updatedAt: '2026-01-01T00:00:00.000Z' };
+
 // Open the app, let it make its empty device store, then put `data` in it and reload.
 // With `outbox`, the records also wait for the next sync, as if this device had made them.
 export async function openWith(page, data, { outbox = false } = {}) {
   await page.goto('/');
-  await expect(page.getByText('Todavía no tenés rutinas')).toBeVisible();
+  await expect(page.locator('#v-nueva .empty a[href="#rutinas"]')).toBeVisible();
+  const settings = data.settings ?? [];
+  if (!settings.some((s) => s.id === 'language')) data = { ...data, settings: [...settings, SPANISH] };
   await page.evaluate(async ([records, withOutbox]) => {
     const db = await new Promise((resolve, reject) => {
       const req = indexedDB.open('gym-helper');

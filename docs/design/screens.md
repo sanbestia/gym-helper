@@ -9,7 +9,7 @@ Visual rules: `/DESIGN.md`. Mockup: `docs/design/mockup/index.html`.
 ## Nueva sesión
 Job: do today's workout and log each set with as few taps as possible.
 - **Header block:** the routine name in large type ("Rutina A"), "Siguiente en la rotación · 1 de 5", and when this routine was done last. **Cambiar rutina** opens the list of routines (a confirmation first if sets are already marked).
-- **Progress bar:** under the header, "9 de 24 series" and a thin gray bar: the sets marked done in the whole session, out of all its sets (cardio parts count as sets). By default it sticks under the top bar, so it stays in view while the page scrolls. Gray, not yellow: the accent marks only the current set. Ajustes can let it scroll away with the page or hide it.
+- **Progress bar:** under the header, "9 de 24 series" and a thin gray bar: the sets marked done in the whole session, out of all its sets (cardio parts count as sets). By default it sticks under the top bar, so it stays in view while the page scrolls; on a short screen (450 px or less, a phone held sideways) it scrolls away. Gray, not yellow: the accent marks only the current set. Ajustes can let it scroll away with the page or hide it.
 - **One exercise open at a time.** Closed exercises show one line: name, target ("3 series · 40 kg × 10") and progress ("2/3 hechas"). Tap a closed exercise to open it.
 - **Open exercise:**
   - what the weight means, and the reason for the target ("Sube la serie 1 (+2,5 kg): la última vez fue fácil");
@@ -22,8 +22,9 @@ Job: do today's workout and log each set with as few taps as possible.
   - when all sets are done and the survey has an answer, the next exercise opens.
 - **Cardio** is an exercise like the others. Its plates: warm-up (dashed, gray, label "Calentar"), the work sets, cool-down ("Enfriar"). Under them, one line "Descanso entre series: 1,5 min a 5 km/h" (only with 2 or more work sets; tap to change it), and two checkboxes: Calentamiento, Enfriamiento.
 - **Agregar ejercicio a esta sesión**: the exercise search (see Rutinas).
-- **Terminar sesión**: saves the session. If its shape changed, the update dialog opens first (`data.md`, A session is a copy of its routine). Then the message "Sesión guardada" or "Sesión guardada y rutina Rutina A actualizada".
-- States: no routines → a message and a link to Rutinas; loading → "Cargando tu rutina…".
+- **Terminar sesión**: saves the session with the day it started, also when it ends after midnight. If its shape changed, the update dialog opens first (`data.md`, A session is a copy of its routine). Then the message "Sesión guardada" or "Sesión guardada y rutina Rutina A actualizada".
+- **A session left open on an earlier day** (with marks): a note at the top, "Tenés una sesión sin terminar del lun 14 dic.", with **Guardarla con esa fecha** (the Terminar sesión flow) and **Descartarla** (with **Deshacer** in the message). A session with no marks just starts again on the new day.
+- States: loading → "Cargando tu rutina…"; a device that never pulled → "Bajando tus datos…", or, when that download fails, the reason and **Probar de nuevo** (**Volver a entrar** when the login expired); no routines after a pull → a message and a link to Rutinas.
 
 ## Registro
 Job: see and fix past sessions, like the "Registro" sheet.
@@ -64,9 +65,14 @@ Job: see which muscles the training works, and which ones it misses.
 - Sync status: last sync, changes waiting, or the last error in words. **Sincronizar ahora**. When the login expired: "Tu sesión venció" and **Volver a entrar**.
 - **Cuenta:** "Entraste como <email>" and **Cerrar sesión**, which deletes the data on this device first (it stays on the server). There is no token and no device setup: Cloudflare Access handles the login (see `sync.md`).
 - **Avisos en Músculos:** the "Poco" limit (sets per rotation).
+- **Idioma:** English (default) / Español (Argentina). Each name is in its own language. The choice syncs to the other devices.
 - **Barra de progreso:** Fija arriba: siempre visible (default) / Solo al principio de la sesión / No mostrar.
 - **Exportar JSON** (exercises, routines and sessions, as one file).
 
 ## Language
 
-The UI text is Rioplatense Spanish with vos (Tocá, Elegí, Pegá), as in the owner's own map page. Use "celular" and "computadora". "PC" means peso corporal, as in the sheet. Muscle and exercise names use sentence case. Series are named by number ("serie 1"), never with ordinal marks ("1.ª").
+The app comes in two languages, chosen in Ajustes: English (US), the default, and Spanish (Argentina). The screen names in this file are the Spanish ones. The texts of both are in `public/js/lang/`; the user's own names (routines, exercises) are not translated.
+
+- **Spanish:** Rioplatense with vos (Tocá, Elegí, Pegá), as in the owner's own map page. Use "celular" and "computadora". "PC" means peso corporal, as in the sheet. Decimal comma.
+- **English:** US spelling, plain words ("Log", "Progress"). "BW" means body weight. Decimal point.
+- Both: muscle and exercise names use sentence case. Series are named by number ("serie 1", "set 1"), never with ordinal marks ("1.ª").

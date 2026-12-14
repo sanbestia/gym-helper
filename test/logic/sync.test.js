@@ -1,6 +1,10 @@
-import { expect, test } from 'vitest';
+import { beforeAll, expect, test } from 'vitest';
 import { callApi, pushBodies } from '../../public/js/sync.js';
 import { syncText } from '../../public/js/format.js';
+import { setLanguage } from '../../public/js/i18n.js';
+
+// The texts below are the Spanish ones.
+beforeAll(() => setLanguage('es-AR'));
 
 const entry = (table, id, noteBytes) => ({ table, record: { id, updatedAt: '2026-12-12T18:00:00.000Z', deleted: false, note: 'x'.repeat(noteBytes) } });
 
