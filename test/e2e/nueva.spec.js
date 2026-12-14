@@ -1,5 +1,6 @@
 import { expect, hold, openWith, readTable, test } from './helpers.js';
 import { plan } from './plan.js';
+import { session } from '../logic/sample-plan.js';
 
 
 const exercise = (page, name) => page.locator('.ex').filter({ has: page.getByRole('button', { name, exact: false }) });
@@ -36,6 +37,29 @@ test('a tap marks a set and a second tap unmarks it, and the marks survive a rel
   await page.reload();
   await expect(plate(page, 'Serie 1')).toHaveAttribute('aria-pressed', 'true');
   await expect(exercise(page, 'Press de banca').locator('.ex-sum')).toHaveText('1/3 hechas');
+});
+
+// A short window, so that the page always scrolls past the top of the session.
+const scrollToBottom = (page) => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+
+test('a new screen opens at its top, not at the place where the last one was scrolled', async ({ page }) => {
+  await page.setViewportSize({ width: page.viewportSize().width, height: 500 });
+  // Enough past sessions for a long Registro, older than the two of the plan.
+  const older = Array.from({ length: 20 }, (_, k) => {
+    const date = `2026-11-${String(k + 1).padStart(2, '0')}`;
+    return session('rutina-b', date, undefined, { routineName: 'Rutina B', items: [{ exercise: 'sentadilla', name: 'Sentadilla', feel: 'facil', sets: [{ kg: 60, reps: 8 }] }] });
+  });
+  await openWith(page, { ...plan, sessions: [...older, ...plan.sessions] });
+  await expect(page.locator('#title')).toHaveText('Nueva sesión');
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  for (const [from, to] of [['Nueva sesión', 'Registro'], ['Registro', 'Nueva sesión']]) {
+    await expect(page.locator('#title')).toHaveText(from);
+    await scrollToBottom(page);
+    await expect.poll(scrollY).toBeGreaterThan(300);
+    await page.getByRole('link', { name: to }).click();
+    await expect(page.locator('#title')).toHaveText(to);
+    expect(await scrollY()).toBe(0);
+  }
 });
 
 test('holding a plate 1 second edits what you did, and a bad number keeps the dialog open', async ({ page }) => {

@@ -106,7 +106,12 @@ const route = () => {
 };
 const currentView = () => route().view;
 
+let shownView = null;
+
 function show(view) {
+  // A new screen starts at its top. The same screen drawn again (after a sync) keeps its place.
+  if (view !== shownView) window.scrollTo(0, 0);
+  shownView = view;
   $('#title').textContent = VIEWS[view];
   for (const name of Object.keys(VIEWS)) $(`#v-${name}`).hidden = name !== view;
   document.querySelectorAll('.tabs a, .top a').forEach((a) => {
