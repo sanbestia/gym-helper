@@ -116,7 +116,7 @@ export default {
   'nueva.cardioSummary': (n, min, kmh) => `${n} × ${min} min at ${kmh} km/h`,
   'nueva.weightMeans': (means) => `Weight: ${means}`,
   'nueva.trial': 'Trial weight: first time with this exercise',
-  'nueva.hint': 'Tap a set to mark or unmark it. To change the numbers, hold it for 1 second (on a computer, right-click).',
+  'nueva.hint': 'Tap a set to mark or unmark it. To change the numbers, hold it for a moment (on a computer, right-click).',
   'nueva.remove': 'Remove from this session',
   'nueva.done': '✓ Done',
   'nueva.tapWhenDone': 'Tap when done',

@@ -135,7 +135,7 @@ test('Ajustes lets the progress bar scroll away, or hides it', async ({ page }) 
   await expect(page.getByRole('progressbar')).toHaveCount(0);
 });
 
-test('holding a plate 1 second edits what you did, and a bad number keeps the dialog open', async ({ page }) => {
+test('holding a plate edits its numbers without marking it, and a bad number keeps the dialog open', async ({ page }) => {
   await openWith(page, plan);
   await hold(page, plate(page, 'Serie 1'));
   const dialog = page.getByRole('dialog', { name: 'Serie 1: lo que hiciste' });
@@ -147,7 +147,25 @@ test('holding a plate 1 second edits what you did, and a bad number keeps the di
   await dialog.getByRole('button', { name: 'Guardar' }).click();
   await expect(dialog).toBeHidden();
   await expect(plate(page, 'Serie 1')).toHaveAccessibleName('Serie 1: 42,5 kg × 10');
-  await expect(plate(page, 'Serie 1')).toHaveAttribute('aria-pressed', 'true');
+  await expect(plate(page, 'Serie 1')).toHaveAttribute('aria-pressed', 'false');
+  await expect(plate(page, 'Serie 1')).toContainText('Tocá al terminar');
+});
+
+test('an edited set keeps its numbers after a reload and after an edit of the routine', async ({ page }) => {
+  await openWith(page, plan);
+  await plate(page, 'Serie 2').click({ button: 'right' });
+  const dialog = page.getByRole('dialog', { name: 'Serie 2: lo que hiciste' });
+  await dialog.getByLabel(/Peso/).fill('42,5');
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect.poll(async () => (await readTable(page, 'meta')).find((value) => value?.routineId)?.items[0].sets[1].kg).toBe(42.5);
+  await page.reload();
+  await expect(plate(page, 'Serie 2')).toHaveAccessibleName('Serie 2: 42,5 kg × 10');
+  await page.getByRole('link', { name: 'Rutinas' }).click();
+  await page.getByRole('link', { name: /Rutina A/ }).click();
+  await page.locator('.sort-row').filter({ hasText: 'Press de banca' }).getByRole('button', { name: 'Agregar una serie' }).click();
+  await page.getByRole('link', { name: 'Nueva sesión' }).click();
+  await expect(plate(page, 'Serie 2')).toHaveAccessibleName('Serie 2: 42,5 kg × 10');
+  await expect(plate(page, 'Serie 2')).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('a right click on the computer opens the editor at once, and Escape closes it', async ({ page, isMobile }) => {

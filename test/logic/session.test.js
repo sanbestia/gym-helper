@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { applyChanges, shapeChanges } from '../../public/js/shared/routine-changes.js';
-import { allSetsDone, changeSetCount, defaultItem, earlyFinishGroups, isFinished, lastTimeOf, progress, routineShape, sessionDone, sessionProgress, sessionRecord, startDraft, unfinishedDay } from '../../public/js/session.js';
+import { allSetsDone, changeSetCount, defaultItem, earlyFinishGroups, isFinished, lastTimeOf, progress, routineShape, sessionDone, sessionProgress, sessionRecord, startDraft, startsAgain, unfinishedDay } from '../../public/js/session.js';
 import { exercises, routineA, session } from './sample-plan.js';
 
 const names = { 'press-banca': 'Press de banca', 'remo-mancuernas': 'Remo con mancuernas', intervalos: 'Intervalos' };
@@ -48,6 +48,20 @@ describe('the draft of a session', () => {
     const types = shapeChanges(routineA(), routineShape(draft)).map((c) => `${c.type}:${c.exercise}`);
     expect(types).toEqual(['sets:press-banca', 'sets:remo-mancuernas', 'cardioSets:intervalos']);
     expect(shapeChanges(applyChanges(routineA(), shapeChanges(routineA(), routineShape(draft))), routineShape(draft))).toEqual([]);
+  });
+
+  test('starts again on a routine change or a new day, until a mark; edited numbers survive a routine change only', () => {
+    const routine = routineA();
+    const changed = { ...routine, updatedAt: '2026-11-20T10:00:00.000Z' };
+    const draft = startDraft(routine, '2026-12-14');
+    expect(startsAgain(draft, routine, '2026-12-14')).toBe(false);
+    expect(startsAgain(draft, changed, '2026-12-14')).toBe(true);
+    expect(startsAgain(draft, routine, '2026-12-15')).toBe(true);
+    draft.edited = true;
+    expect(startsAgain(draft, changed, '2026-12-14')).toBe(false);
+    expect(startsAgain(draft, routine, '2026-12-15')).toBe(true);
+    draft.items[0].done[1] = true;
+    expect(startsAgain(draft, changed, '2026-12-15')).toBe(false);
   });
 
   test('an exercise is finished when every set is done and it has an answer', () => {

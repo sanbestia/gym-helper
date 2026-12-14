@@ -5,10 +5,10 @@ import { t } from '../i18n.js';
 import { pickExercise } from '../exercise-picker.js';
 import { askNumbers, fieldsFor } from '../numbers-dialog.js';
 import { LOGIN_URL } from './ajustes.js';
-import { allSetsDone, anyMarked, cardioParts, changeSetCount, defaultItem, draftItem, earlyFinishGroups, isFinished, lastTimeOf, progress, sessionDone, sessionProgress, startDraft, unfinishedDay } from '../session.js';
+import { allSetsDone, anyMarked, cardioParts, changeSetCount, defaultItem, draftItem, earlyFinishGroups, isFinished, lastTimeOf, progress, sessionDone, sessionProgress, startDraft, startsAgain, unfinishedDay } from '../session.js';
 
 const partLabel = (key) => (key === 'w' ? t('warmup') : key === 'c' ? t('cooldown') : t('setN', +key.slice(1) + 1));
-const HOLD_MS = 1000;
+const HOLD_MS = 700;
 const HOLD_MOVE_PX = 10;
 const NO_FLASH = { item: -1, session: false };
 const SPARKS = 8;
@@ -16,12 +16,10 @@ const SPARKS = 8;
 export function renderNueva(root, app) {
   const routines = app.liveRoutines();
   if (!routines.length) return fill(root, noRoutines(app));
-  // Until a set is marked, the session follows its routine and the day: an edit in Rutinas,
-  // new targets from another device, or a new day start it again.
   const today = app.today();
   const routine = app.draft && app.routineById(app.draft.routineId);
   if (!routine) app.saveDraft(startDraft(app.routineById(app.nextRoutineId()), today));
-  else if ((routine.updatedAt !== app.draft.routineUpdatedAt || app.draft.day !== today) && !anyMarked(app.draft)) app.saveDraft(startDraft(routine, today));
+  else if (startsAgain(app.draft, routine, today)) app.saveDraft(startDraft(routine, today));
   const view = new NuevaView(root, app);
   view.render();
 }
@@ -314,7 +312,7 @@ class NuevaView {
     this.commit();
   }
 
-  // ---------- hold a plate 1 second to edit it; right click or the menu key on a computer ----------
+  // ---------- hold a plate 0.7 seconds to edit it; right click or the menu key on a computer ----------
   onPointerDown(e) {
     const plate = e.target.closest('[data-plate]');
     this.skipClick = false;
@@ -362,17 +360,17 @@ class NuevaView {
     const title = t('nueva.whatYouDid', item.cardio ? partLabel(key) : t('setN', +key + 1));
     const result = await askNumbers(title, this.name(item.exercise), fieldsFor(kind, value, this.exercise(item.exercise)?.step));
     if (!result) return;
-    const before = this.doneNow(+i);
+    // New numbers only: marking the set done stays its own tap.
     Object.assign(value, result);
-    if (item.cardio) item.done[key] = true;
-    else item.done[+key] = true;
-    this.afterMark(+i, before);
+    this.draft.edited = true;
+    this.commit();
   }
 
   async editRest(item) {
     const result = await askNumbers(t('restBetween'), this.name(item.exercise), fieldsFor('cardio', item.cardio.rest));
     if (!result) return;
     Object.assign(item.cardio.rest, result);
+    this.draft.edited = true;
     this.commit();
   }
 

@@ -7,7 +7,7 @@ Design Read: a personal workout log for one person, used between sets on a mid-r
 - ENERGY 2: the numbers are big and confident, but nothing competes with the current set.
 - RHYTHM 1: every screen uses the same row structure on purpose, so the user always knows where to look.
 - MOTION 1: press and focus states only. No animations: they cost battery and add nothing between sets. Two exceptions with a job:
-  - While a plate is held, a 4 px bar fills its bottom edge in 1 second, so the user sees how long to hold. It runs only during a hold, and under reduced motion the bar shows full at once.
+  - While a plate is held, a 4 px bar fills its bottom edge in 0.7 seconds, so the user sees how long to hold. It runs only during a hold, and under reduced motion the bar shows full at once.
   - The two moments of completion, asked for by the owner (2026-12-14) as a reward: an exercise with its last set done (a green ring grows out of the block and fades, the check pops; its bar segment flashes white, grows tall for a moment, and 8 small green and white dots fly out of it and fade) and a session with its last set done (the check of the green block pops in and the tick draws itself). Each plays once, under 1 second, on the draw after the mark; under reduced motion none plays.
 
 ## Palette (2 core colors + 1 accent)
