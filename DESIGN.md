@@ -6,7 +6,9 @@ Design Read: a personal workout log for one person, used between sets on a mid-r
 
 - ENERGY 2: the numbers are big and confident, but nothing competes with the current set.
 - RHYTHM 1: every screen uses the same row structure on purpose, so the user always knows where to look.
-- MOTION 1: press and focus states only. No animations: they cost battery and add nothing between sets. One exception with a job: while a plate is held, a 4 px bar fills its bottom edge in 1 second, so the user sees how long to hold. It runs only during a hold, and under reduced motion the bar shows full at once.
+- MOTION 1: press and focus states only. No animations: they cost battery and add nothing between sets. Two exceptions with a job:
+  - While a plate is held, a 4 px bar fills its bottom edge in 1 second, so the user sees how long to hold. It runs only during a hold, and under reduced motion the bar shows full at once.
+  - The two moments of completion, asked for by the owner (2026-12-14) as a reward: an exercise with its last set done (a green ring grows out of the block and fades, the check pops; its bar segment flashes white, grows tall for a moment, and 8 small green and white dots fly out of it and fade) and a session with its last set done (the check of the green block pops in and the tick draws itself). Each plays once, under 1 second, on the draw after the mark; under reduced motion none plays.
 
 ## Palette (2 core colors + 1 accent)
 
@@ -19,7 +21,8 @@ Design Read: a personal workout log for one person, used between sets on a mid-r
 | `--line` | `#7A7A7A` | outlines of inputs and plates | 3.88:1 on `--surface`, above the 3:1 minimum for control edges |
 | `--accent` | `#F5C518` | **the current set only**, and the primary button | The yellow of a 15 kg bumper plate: a gym color, readable on dark, and it marks "do this now" |
 | `--on-accent` | `#121212` | text on the accent | Dark text on yellow |
-| `--ok` | `#7FD18B` with a check mark | a finished set | Never color alone: the check mark carries the meaning |
+| `--ok` | `#7FD18B` with a check mark | a finished set, the outline of an exercise with all its sets done, the fill of the session progress bar, and the done session block | Never color alone: the check mark or the count carries the meaning. Done is green: the owner rejected yellow for "in progress" (2026-12-14) |
+| `--track` | `#474747` | the empty part of a progress bar segment | The green fill stands out on it (5.04:1). It is only 1.79:1 on `--surface`, so it carries no meaning alone: the count above the bar and the fill do |
 | `--danger` | `#FF8A80` with text | sync errors, delete | Never color alone: an error always has words |
 
 Only one theme: dark, by the owner's choice.

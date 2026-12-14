@@ -1,15 +1,17 @@
 // Nueva sesión (docs/design/screens.md): do today's workout and log each set with few taps.
-import { announce, fill, h, openDialog, submitButton, toast } from '../dom.js';
+import { announce, fill, h, openDialog, submitButton, svg, toast } from '../dom.js';
 import { FEELS, changeText, daysBetween, feelName, meansText, num, plateLabel, previewText, reasonText, shortDate, shortValue, syncDetail } from '../format.js';
 import { t } from '../i18n.js';
 import { pickExercise } from '../exercise-picker.js';
 import { askNumbers, fieldsFor } from '../numbers-dialog.js';
 import { LOGIN_URL } from './ajustes.js';
-import { anyMarked, cardioParts, changeSetCount, defaultItem, draftItem, isFinished, lastTimeOf, progress, sessionProgress, startDraft, unfinishedDay } from '../session.js';
+import { allSetsDone, anyMarked, cardioParts, changeSetCount, defaultItem, draftItem, isFinished, lastTimeOf, progress, sessionDone, sessionProgress, startDraft, unfinishedDay } from '../session.js';
 
 const partLabel = (key) => (key === 'w' ? t('warmup') : key === 'c' ? t('cooldown') : t('setN', +key.slice(1) + 1));
 const HOLD_MS = 1000;
 const HOLD_MOVE_PX = 10;
+const NO_FLASH = { item: -1, session: false };
+const SPARKS = 8;
 
 export function renderNueva(root, app) {
   const routines = app.liveRoutines();
@@ -46,6 +48,7 @@ class NuevaView {
     this.app = app;
     this.hold = null;
     this.skipClick = false;
+    this.flash = null;
     root.onclick = (e) => this.onClick(e);
     root.onchange = (e) => this.onChange(e);
     root.onpointerdown = (e) => this.onPointerDown(e);
@@ -61,12 +64,17 @@ class NuevaView {
 
   render() {
     const routine = this.app.routineById(this.draft.routineId);
+    // A "just done" animation plays on the next draw only.
+    const flash = this.flash ?? NO_FLASH;
+    this.flash = null;
+    const atTop = this.app.progressBarMode() === 'top';
     fill(this.root,
       this.unfinishedNote(),
       this.header(routine),
-      this.progressBar(),
-      ...this.draft.items.map((item, i) => this.itemBlock(item, i)),
+      atTop && this.progressBar(flash),
+      ...this.draft.items.map((item, i) => this.itemBlock(item, i, flash)),
       h('button', { class: 'btn wide gap-top', type: 'button', data: { act: 'add' } }, t('nueva.addExercise')),
+      !atTop && this.progressBar(flash),
       h('button', { class: 'btn primary wide gap-top-lg', type: 'button', data: { act: 'finish' } }, t('nueva.finish')),
     );
   }
@@ -93,14 +101,43 @@ class NuevaView {
       h('button', { class: 'btn', type: 'button', data: { act: 'change-routine' } }, t('nueva.changeRoutine')));
   }
 
-  // How much of the session is done. Gray, not the accent: yellow marks only the current set.
-  progressBar() {
+  // How much of the session is done: one segment for each exercise, all of the same width, that
+  // fills green as its sets are marked. "fixed" sticks above the tab bar. A done session turns
+  // the block green, with a check. Green, not the accent: yellow marks only the current set.
+  progressBar(flash) {
     const mode = this.app.progressBarMode();
     const { done, total } = sessionProgress(this.draft);
     if (mode === 'off' || total === 0) return null;
-    return h('div', { class: mode === 'fixed' ? 'session-progress fixed' : 'session-progress' },
-      h('label', { for: 'session-progress' }, h('b', {}, String(done)), t('nueva.progress', total)),
-      h('progress', { id: 'session-progress', max: total, value: done }));
+    const items = this.draft.items;
+    const complete = done === total;
+    const cls = ['session-progress', complete && 'complete', flash.session && 'celebrate'].filter(Boolean).join(' ');
+    return h('div', { class: mode === 'fixed' ? 'progress-dock fixed' : 'progress-dock' },
+      h('div', { class: cls },
+        complete
+          ? this.doneRow(total, items.length)
+          : h('p', { class: 'progress-count' },
+            h('span', {}, h('b', {}, String(done)), t('nueva.progress', total)),
+            h('span', {}, t('nueva.exercisesDone', items.filter(allSetsDone).length, items.length))),
+        h('div', { class: 'bar-segs', role: 'progressbar', aria: { label: `${done}${t('nueva.progress', total)}`, valuemin: 0, valuemax: total, valuenow: done } },
+          items.map((item, i) => this.segment(item, i === flash.item)))));
+  }
+
+  // A segment whose exercise just got its last set flashes, and sparks fly out of it.
+  segment(item, justDone) {
+    const { done, total } = progress(item);
+    return h('span', { class: justDone ? 'bar-seg just-done' : 'bar-seg' },
+      h('span', { class: 'bar-trk' }, h('i', { style: { width: `${(100 * done) / total}%` } })),
+      justDone && Array.from({ length: SPARKS }, () => h('span', { class: 'spark', aria: { hidden: true } })));
+  }
+
+  doneRow(total, exercises) {
+    return h('div', { class: 'done-row' },
+      svg('svg', { class: 'badge', viewBox: '0 0 64 64', aria: { hidden: true } },
+        svg('circle', { class: 'disc', cx: 32, cy: 32, r: 29 }),
+        svg('path', { class: 'tick', d: 'M18 33l9 9l19-19' })),
+      h('div', { class: 'done-text' },
+        h('p', { class: 'done-title' }, t('nueva.sessionDone')),
+        h('p', {}, `${t('sets', total)} · ${t('exercises', exercises)}`)));
   }
 
   lastText(routine) {
@@ -112,13 +149,14 @@ class NuevaView {
     return any ? t('nueva.firstWithRoutine', shortDate(any.date), any.routineName) : t('nueva.firstSession');
   }
 
-  itemBlock(item, i) {
+  itemBlock(item, i, flash) {
     const open = this.draft.open === i;
     const { done, total } = progress(item);
     const finished = done === total;
     const feel = feelName(item.feel);
     const summary = finished ? `✓ ${total}/${total}${feel ? ` · ${feel}` : ''}` : done ? t('nueva.doneOf', done, total) : this.summaryOf(item);
-    return h('div', { class: 'ex' },
+    const cls = ['ex', finished && 'done', i === flash.item && 'just-done'].filter(Boolean).join(' ');
+    return h('div', { class: cls },
       h('button', { class: 'ex-head', type: 'button', aria: { expanded: open }, data: { act: 'toggle', i } },
         h('span', { class: 'ex-title' }, this.name(item.exercise)),
         h('span', { class: finished ? 'ex-sum done' : 'ex-sum' }, summary)),
@@ -256,13 +294,20 @@ class NuevaView {
   togglePlate(ref) {
     const [i, key] = ref.split(':');
     const item = this.draft.items[+i];
+    const before = this.doneNow(+i);
     if (item.cardio) item.done[key] = !item.done[key];
     else item.done[+key] = !item.done[+key];
-    this.afterMark(+i);
+    this.afterMark(+i, before);
   }
 
+  // What is done now, to compare after a mark: the animations play only when it changes.
+  doneNow(i) { return { item: allSetsDone(this.draft.items[i]), session: sessionDone(this.draft) }; }
+
   // When an exercise has every set done and an answer, open the next one that is not finished.
-  afterMark(i) {
+  afterMark(i, before = this.doneNow(i)) {
+    const after = this.doneNow(i);
+    this.flash = { item: !before.item && after.item ? i : -1, session: !before.session && after.session };
+    if (this.flash.session) announce(t('nueva.sessionDone'));
     if (isFinished(this.draft.items[i])) this.draft.open = this.draft.items.findIndex((it) => !isFinished(it));
     this.commit();
   }
@@ -315,10 +360,11 @@ class NuevaView {
     const title = t('nueva.whatYouDid', item.cardio ? partLabel(key) : t('setN', +key + 1));
     const result = await askNumbers(title, this.name(item.exercise), fieldsFor(kind, value, this.exercise(item.exercise)?.step));
     if (!result) return;
+    const before = this.doneNow(+i);
     Object.assign(value, result);
     if (item.cardio) item.done[key] = true;
     else item.done[+key] = true;
-    this.afterMark(+i);
+    this.afterMark(+i, before);
   }
 
   async editRest(item) {

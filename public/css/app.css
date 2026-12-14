@@ -10,6 +10,7 @@
   --on-accent: #121212;
   --ok: #7fd18b;
   --danger: #ff8a80;
+  --track: #474747;
   --r-input: 8px;
   --r-plate: 12px;
   --r-block: 16px;
@@ -96,33 +97,73 @@ a.item { color: var(--text); text-decoration: none; }
 
 /* Nueva sesión: day header */
 .day-head .btn { white-space: nowrap; }
-/* Session progress. "fixed" sticks under the top bar; the page background hides what scrolls under it. */
-.session-progress { padding: 0 0 16px; background: var(--bg); }
-.session-progress.fixed { position: sticky; top: var(--top-h); z-index: 1; margin: -8px -16px 0; padding: 8px 16px 16px; }
+/* Session progress: one segment for each exercise, all of the same width. "fixed" sticks above the
+   tab bar; the page background of the dock hides what scrolls under it. */
+.progress-dock { padding: 8px 0; background: var(--bg); }
+.progress-dock.fixed { position: sticky; bottom: calc(var(--bar-h) + env(safe-area-inset-bottom)); z-index: 1; margin: 8px -16px 0; padding: 8px 16px; }
 /* On a short screen (a phone held sideways) the fixed bars would leave too little room: the bar scrolls away. */
-@media (max-height: 450px) { .session-progress.fixed { position: static; } }
-.session-progress label { display: block; margin-bottom: 6px; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.session-progress label b { color: var(--text); }
-.session-progress progress { display: block; width: 100%; height: 6px; border: 0; border-radius: 3px; background: var(--surface-2); appearance: none; }
-.session-progress progress::-webkit-progress-bar { background: var(--surface-2); border-radius: 3px; }
-.session-progress progress::-webkit-progress-value { background: var(--muted); border-radius: 3px; }
-.session-progress progress::-moz-progress-bar { background: var(--muted); border-radius: 3px; }
+@media (max-height: 450px) { .progress-dock.fixed { position: static; } }
+@media (min-width: 1000px) { .progress-dock.fixed { bottom: 0; padding-bottom: 16px; } }
+.session-progress { padding: 12px 16px 14px; border: 2px solid transparent; border-radius: var(--r-block); background: var(--surface); }
+.session-progress.complete { background: var(--ok); border-color: var(--ok); color: var(--on-accent); }
+.progress-count { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 10px; color: var(--muted); }
+.progress-count b { font-size: 28px; color: var(--text); }
+.bar-segs { display: flex; gap: 4px; height: 14px; }
+.bar-seg { position: relative; flex: 1 1 0; }
+.bar-trk { position: absolute; inset: 0; overflow: hidden; border-radius: 4px; background: var(--track); }
+.bar-trk i { position: absolute; inset: 0 auto 0 0; background: var(--ok); }
+.complete .bar-segs { gap: 0; border-radius: 4px; background: var(--bg); }
+.complete .bar-trk { border-radius: 0; background: var(--bg); }
+.complete .bar-seg:first-child .bar-trk { border-radius: 4px 0 0 4px; }
+.complete .bar-seg:last-child .bar-trk { border-radius: 0 4px 4px 0; }
+.complete .bar-trk i { background: var(--bg); }
+.spark { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--ok); opacity: 0; pointer-events: none; }
+.spark:nth-child(odd) { background: var(--text); }
+.spark:nth-child(2) { --dx: -46px; --dy: -30px; } .spark:nth-child(3) { --dx: -12px; --dy: -44px; }
+.spark:nth-child(4) { --dx: 18px; --dy: -40px; } .spark:nth-child(5) { --dx: 48px; --dy: -26px; }
+.spark:nth-child(6) { --dx: -54px; --dy: 10px; } .spark:nth-child(7) { --dx: 56px; --dy: 12px; }
+.spark:nth-child(8) { --dx: -22px; --dy: 34px; } .spark:nth-child(9) { --dx: 24px; --dy: 32px; }
+.done-row { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.done-row p { margin: 0; }
+.done-title { font-size: 24px; font-weight: 700; }
+.badge { width: 60px; height: 60px; flex: none; }
+.badge .disc { fill: var(--bg); }
+.badge .tick { fill: none; stroke: var(--ok); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; }
+/* The two moments with motion (DESIGN.md): an exercise with all its sets done, and the whole
+   session done. Each plays once, on the draw after the mark. */
+.ex.just-done { animation: ring .7s ease-out; }
+.ex.just-done .ex-sum { display: inline-block; animation: pop .4s cubic-bezier(.3, 1.5, .5, 1); }
+.bar-seg.just-done .bar-trk { animation: bump .45s ease-out; }
+.bar-seg.just-done .bar-trk i { animation: whiten .5s ease-out; }
+.bar-seg.just-done .spark { animation: fly .8s .05s cubic-bezier(.2, .8, .4, 1); }
+.celebrate .badge { animation: pop .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+.celebrate .tick { animation: draw .35s .3s ease-out both; }
+.celebrate .done-text { animation: rise .3s .15s ease-out both; }
+@keyframes ring { from { outline: 2px solid rgb(127 209 139 / .9); outline-offset: 0; } to { outline: 2px solid rgb(127 209 139 / 0); outline-offset: 12px; } }
+@keyframes bump { 40% { transform: scaleY(1.8); } }
+@keyframes whiten { 20% { background: var(--text); } }
+@keyframes fly { 0% { opacity: 1; transform: translate(0, 0) scale(.6); } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+@keyframes pop { from { transform: scale(0); } }
+@keyframes draw { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 .choices { border: 0; margin: 0; padding: 0; display: grid; }
 .choices legend { padding: 0; margin-bottom: 4px; }
 .day-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .day-name { font-size: 32px; font-weight: 700; line-height: 1.1; margin: 0; }
 
 /* Exercise blocks */
-.ex { background: var(--surface); border-radius: var(--r-block); margin-bottom: 8px; }
+/* Only a block with all its sets done has an outline: green. */
+.ex { background: var(--surface); border: 2px solid transparent; border-radius: var(--r-block); margin-bottom: 8px; }
+.ex.done { border-color: var(--ok); }
 .ex-head {
   width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; text-align: left;
-  padding: 12px 16px; background: none; border: 0; border-radius: var(--r-block);
+  padding: 10px 14px; background: none; border: 0; border-radius: calc(var(--r-block) - 2px);
 }
 .ex-head:hover { background: var(--surface-2); }
 .ex-title { flex: 1; min-width: 0; font-weight: 600; }
 .ex-sum { color: var(--muted); font-size: 14px; white-space: nowrap; }
 .ex-sum.done { color: var(--ok); }
-.ex-body { padding: 0 16px 16px; }
+.ex-body { padding: 0 14px 14px; }
 .note { font-size: 14px; color: var(--muted); margin: 0 0 4px; }
 .why { font-size: 14px; margin: 0 0 12px; }
 
@@ -326,6 +367,7 @@ dialog.tall { max-height: 90dvh; }
 @media (prefers-reduced-motion: reduce) {
   .btn:active { transform: none; }
   .plate.holding::after { animation: none; width: 100%; }
+  .just-done, .just-done .ex-sum, .just-done .bar-trk, .just-done .bar-trk i, .just-done .spark, .celebrate .badge, .celebrate .tick, .celebrate .done-text { animation: none; }
   .sorting > .sort-row:not(.dragging) { transition: none; }
 }
 

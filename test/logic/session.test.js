@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { applyChanges, shapeChanges } from '../../public/js/shared/routine-changes.js';
-import { changeSetCount, defaultItem, isFinished, lastTimeOf, progress, routineShape, sessionProgress, sessionRecord, startDraft, unfinishedDay } from '../../public/js/session.js';
+import { allSetsDone, changeSetCount, defaultItem, isFinished, lastTimeOf, progress, routineShape, sessionDone, sessionProgress, sessionRecord, startDraft, unfinishedDay } from '../../public/js/session.js';
 import { exercises, routineA, session } from './sample-plan.js';
 
 const names = { 'press-banca': 'Press de banca', 'remo-mancuernas': 'Remo con mancuernas', intervalos: 'Intervalos' };
@@ -56,6 +56,17 @@ describe('the draft of a session', () => {
     expect(isFinished(item)).toBe(false);
     item.feel = 'facil';
     expect(isFinished(item)).toBe(true);
+  });
+
+  test('the session is done when every set is marked, also with no answers', () => {
+    const draft = startDraft(routineA());
+    draft.items[0].done = [true, true, true];
+    draft.items[1].done = [true, true];
+    expect(allSetsDone(draft.items[0])).toBe(true);
+    expect(sessionDone(draft)).toBe(false);
+    draft.items[2].done = { w: true, s0: true, s1: true };
+    expect(sessionDone(draft)).toBe(true);
+    expect(sessionDone({ items: [] })).toBe(false);
   });
 });
 

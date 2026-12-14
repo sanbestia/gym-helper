@@ -9,7 +9,9 @@ Visual rules: `/DESIGN.md`. Mockup: `docs/design/mockup/index.html`.
 ## Nueva sesión
 Job: do today's workout and log each set with as few taps as possible.
 - **Header block:** the routine name in large type ("Rutina A"), "Siguiente en la rotación · 1 de 5", and when this routine was done last. **Cambiar rutina** opens the list of routines (a confirmation first if sets are already marked).
-- **Progress bar:** under the header, "9 de 24 series" and a thin gray bar: the sets marked done in the whole session, out of all its sets (cardio parts count as sets). By default it sticks under the top bar, so it stays in view while the page scrolls; on a short screen (450 px or less, a phone held sideways) it scrolls away. Gray, not yellow: the accent marks only the current set. Ajustes can let it scroll away with the page or hide it.
+- **Progress bar:** a block at the bottom, after the list and before **Terminar sesión**: "9 de 24 series" in large type, "2 de 5 ejercicios", and a 14 px bar with one segment for each exercise. All segments have the same width, whatever the number of sets; each fills green as its sets are marked (cardio parts count as sets). By default it sticks above the tab bar, so it stays in view while the page scrolls; on a short screen (450 px or less, a phone held sideways) it stays at the end of the list. Green, not yellow: the accent marks only the current set. When every set is done, the block turns green, with a check and "Sesión completa · 24 series · 5 ejercicios". Ajustes can put it under the header, where it scrolls away with the page, or hide it.
+- **Done outlines:** an exercise block with all its sets done gets a green outline. A block that is not done has no outline.
+- **Two short animations** (the only ones besides the plate hold, see `DESIGN.md`): when an exercise gets its last set, a green ring grows out of its block and fades, its check pops, and its bar segment flashes white, grows tall for a moment and sends 8 small dots flying out. When the session gets its last set, the check of the green block pops in and its tick draws itself. Each plays once, and not at all under reduced motion.
 - **One exercise open at a time.** Closed exercises show one line: name, target ("3 series · 40 kg × 10") and progress ("2/3 hechas"). Tap a closed exercise to open it.
 - **Open exercise:**
   - what the weight means, and the reason for the target ("Sube la serie 1 (+2,5 kg): la última vez fue fácil");
@@ -66,7 +68,7 @@ Job: see which muscles the training works, and which ones it misses.
 - **Cuenta:** "Entraste como <email>" and **Cerrar sesión**, which deletes the data on this device first (it stays on the server). There is no token and no device setup: Cloudflare Access handles the login (see `sync.md`).
 - **Avisos en Músculos:** the "Poco" limit (sets per rotation).
 - **Idioma:** English (default) / Español (Argentina). Each name is in its own language. The choice syncs to the other devices.
-- **Barra de progreso:** Fija arriba: siempre visible (default) / Solo al principio de la sesión / No mostrar.
+- **Barra de progreso:** Fija abajo: siempre visible (default) / Solo al principio de la sesión / No mostrar.
 - **Exportar JSON** (exercises, routines and sessions, as one file).
 
 ## Language
