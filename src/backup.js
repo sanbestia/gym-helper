@@ -6,6 +6,11 @@
 // CPU (2026-12-14), so past half of that the run logs a warning (docs/design/backup.md).
 export const LARGE_BACKUP_BYTES = 1_500_000;
 
+// The epoch names one copy of the database (docs/design/sync.md, "A restored server"). The file
+// never carries it: loading the file makes a new one, so each device sees the restore and sends
+// its records again.
+const NEW_EPOCH = "INSERT INTO server_meta (key, value) VALUES ('epoch', lower(hex(randomblob(8))));";
+
 // One SQL file that `wrangler d1 execute --file` loads into an empty database: the tables, their
 // rows, then the indexes. D1's own tables (_cf_*) and SQLite's (sqlite_*) are left out.
 export async function dumpDatabase(db) {
@@ -20,6 +25,10 @@ export async function dumpDatabase(db) {
   const lines = tables.map((table) => `${oneLine(table.sql)};`);
   const rowCounts = {};
   for (const { name } of tables) {
+    if (name === 'server_meta') {
+      lines.push(NEW_EPOCH);
+      continue;
+    }
     const { results: rows } = await db.prepare(`SELECT * FROM ${quoteName(name)} ORDER BY rowid`).all();
     rowCounts[name] = rows.length;
     if (rows.length === 0) continue;

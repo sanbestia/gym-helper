@@ -20,6 +20,11 @@ test('the daily copy loads into an empty database and gives back the same databa
   expect((await dumpDatabase(env.RESTORE)).sql).toBe(sql);
   const restored = await env.RESTORE.prepare('SELECT data FROM routines WHERE user_id = ?').bind('backup-a').first();
   expect(JSON.parse(restored.data).name).toBe("Rutina d'Ana\nde 2 líneas");
+
+  // The restored database is another copy, so it has its own epoch (docs/design/sync.md).
+  const epochOf = async (db) => (await db.prepare("SELECT value FROM server_meta WHERE key = 'epoch'").first()).value;
+  expect(await epochOf(env.RESTORE)).toMatch(/^[0-9a-f]{16}$/);
+  expect(await epochOf(env.RESTORE)).not.toBe(await epochOf(env.DB));
 });
 
 test('the copy carries its row counts, and a second run on the same day replaces it', async () => {

@@ -4,9 +4,9 @@ Once a day the Worker copies the whole database into a private R2 bucket, as one
 
 ## What runs
 - **When:** every day at 06:00 UTC (03:00 in Buenos Aires), by the Worker's cron trigger. Cron times are UTC.
-- **What:** every table with all its rows, for all users: the tables of `migrations/` and `d1_migrations`, which records the migrations that have run. D1's own tables (`_cf_*`) and SQLite's (`sqlite_*`) are left out. The file has the `CREATE TABLE` statements, then one `INSERT` for each row, then the indexes.
+- **What:** every table with all its rows, for all users: the tables of `migrations/` and `d1_migrations`, which records the migrations that have run. D1's own tables (`_cf_*`) and SQLite's (`sqlite_*`) are left out. The file has the `CREATE TABLE` statements, then one `INSERT` for each row, then the indexes. The one row it does not copy is the database's `epoch` (`server_meta`): the file makes a new random one when it is loaded, so every device sees that the server is a restored copy (`sync.md`, "A restored server").
 - **Where:** the bucket `gym-helper-backups`, as `backups/YYYY-MM-DD.sql` (the UTC day of the run). A second run on the same day replaces that day's file. Each file carries its row counts in its custom metadata (`rows`).
-- **How long:** 90 days, by an R2 lifecycle rule (setup, step 3). Without the rule, files stay until someone deletes them. A deleted account stays in the copies for as long as the copies are kept.
+- **How long:** 90 days, by an R2 lifecycle rule (setup, step 3; owner's decision, 2026-12-14). Without the rule, files stay until someone deletes them. A deleted account stays in the copies for as long as the copies are kept.
 - **Who can read it:** only the owner's Cloudflare account. The bucket has no public access and no custom domain, and the app has no route to it.
 
 This is the one code besides `src/store.js` that reads the database, and the only code that reads the rows of every user. It runs only from the cron trigger, never from a request, and writes only to the bucket.
@@ -34,13 +34,14 @@ The deploy fails while the bucket does not exist.
 - Workers & Pages, gym-helper, Settings, Trigger Events, View events: the last 100 cron runs. A failed copy throws, so its run shows as failed there, and its error is in Workers Logs. A good run logs one line: `{"backup":{"key":...,"bytes":...,"rowCounts":{...}}}`.
 
 ## Restore
-For a mistake of the last 7 days, D1 Time Travel is quicker: `npx wrangler d1 time-travel restore gym-helper --timestamp=<time>` puts the live database back as it was then.
+For a mistake of the last 7 days, D1 Time Travel is quicker: `npx wrangler d1 time-travel restore gym-helper --timestamp=<time>` puts the live database back as it was then. Time Travel also puts back the old epoch, so give the database a new one at once: `npx wrangler d1 execute gym-helper --remote --command "UPDATE server_meta SET value = lower(hex(randomblob(8))) WHERE key = 'epoch'"`. Then each device sends back what it has.
 
 From a copy:
 1. Download the file: R2, `gym-helper-backups`, the object, Download. Or `npx wrangler r2 object get gym-helper-backups/backups/<date>.sql --remote --file copy.sql`.
 2. Load it into a new, empty database: `npx wrangler d1 create gym-helper-restore`, then `npx wrangler d1 execute gym-helper-restore --remote --file copy.sql`. The file holds the migrations table, so `npx wrangler d1 migrations apply` on it runs only the migrations that are newer than the copy.
 3. Check it: `npx wrangler d1 execute gym-helper-restore --remote --command "SELECT COUNT(*) FROM sessions"`.
 4. Put the new database's id in `wrangler.jsonc` (`database_id`), merge and deploy.
-5. **On each device, log out (Settings) and log in again.** A device asks only for records above its last `rev`, and the restored server's `rev` is lower, so without this step a device would get nothing new and would not send again what it had already sent. Logging out deletes the device copy; the next login downloads the restored data. Changes made after the copy are lost: at most one day.
+
+At its next sync, each device sees the new epoch. It sends all of its records again, and the server keeps the newer copy of each, so records that were made after the copy come back from the devices. Then the device downloads everything from the restored server. Nobody needs to log out. A record that was on no device (for example, made on a phone that was then lost) stays lost.
 
 These steps were run on local copies (`--local`) on 2026-12-14: the restored database had the same rows, and `migrations apply` found nothing to run.
