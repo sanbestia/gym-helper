@@ -1,10 +1,11 @@
 // Nueva sesión (docs/design/screens.md): do today's workout and log each set with few taps.
 import { announce, fill, h, openDialog, submitButton, toast } from '../dom.js';
-import { FEELS, changeText, daysBetween, feelName, meansText, num, plateLabel, previewText, reasonText, shortDate, shortValue } from '../format.js';
+import { FEELS, changeText, daysBetween, feelName, meansText, num, plateLabel, previewText, reasonText, shortDate, shortValue, syncDetail } from '../format.js';
 import { t } from '../i18n.js';
 import { pickExercise } from '../exercise-picker.js';
 import { askNumbers, fieldsFor } from '../numbers-dialog.js';
-import { anyMarked, cardioParts, changeSetCount, defaultItem, draftItem, isFinished, lastTimeOf, progress, sessionProgress, startDraft } from '../session.js';
+import { LOGIN_URL } from './ajustes.js';
+import { anyMarked, cardioParts, changeSetCount, defaultItem, draftItem, isFinished, lastTimeOf, progress, sessionProgress, startDraft, unfinishedDay } from '../session.js';
 
 const partLabel = (key) => (key === 'w' ? t('warmup') : key === 'c' ? t('cooldown') : t('setN', +key.slice(1) + 1));
 const HOLD_MS = 1000;
@@ -12,19 +13,31 @@ const HOLD_MOVE_PX = 10;
 
 export function renderNueva(root, app) {
   const routines = app.liveRoutines();
-  if (!routines.length) {
-    fill(root, h('div', { class: 'empty' },
-      h('p', {}, t('noRoutines')),
-      h('a', { class: 'btn', href: '#rutinas' }, t('goRoutines'))));
-    return;
-  }
-  // Until a set is marked, the session follows its routine: an edit in Rutinas or new targets
-  // from another device start it again.
+  if (!routines.length) return fill(root, noRoutines(app));
+  // Until a set is marked, the session follows its routine and the day: an edit in Rutinas,
+  // new targets from another device, or a new day start it again.
+  const today = app.today();
   const routine = app.draft && app.routineById(app.draft.routineId);
-  if (!routine) app.saveDraft(startDraft(app.routineById(app.nextRoutineId())));
-  else if (routine.updatedAt !== app.draft.routineUpdatedAt && !anyMarked(app.draft)) app.saveDraft(startDraft(routine));
+  if (!routine) app.saveDraft(startDraft(app.routineById(app.nextRoutineId()), today));
+  else if ((routine.updatedAt !== app.draft.routineUpdatedAt || app.draft.day !== today) && !anyMarked(app.draft)) app.saveDraft(startDraft(routine, today));
   const view = new NuevaView(root, app);
   view.render();
+}
+
+// A device that never pulled does not know yet if the account has routines: it says that it
+// downloads them, or that the download failed, and shows the empty state only after a pull.
+function noRoutines(app) {
+  const status = app.syncer.status;
+  if (app.pulledOnce || status.state === 'not-configured') {
+    return h('div', { class: 'empty' }, h('p', {}, t('noRoutines')), h('a', { class: 'btn', href: '#rutinas' }, t('goRoutines')));
+  }
+  if (status.state === 'idle' || status.state === 'syncing') return h('div', { class: 'empty', role: 'status' }, h('p', {}, t('nueva.downloading')));
+  return h('div', { class: 'empty', role: 'alert' },
+    h('p', {}, t('nueva.downloadFailed')),
+    h('p', { class: 'muted' }, syncDetail(status)),
+    status.state === 'expired'
+      ? h('a', { class: 'btn primary', href: LOGIN_URL }, t('aj.loginAgain'))
+      : h('button', { class: 'btn primary', type: 'button', onclick: () => app.syncer.now() }, t('shell.retry')));
 }
 
 class NuevaView {
@@ -48,13 +61,25 @@ class NuevaView {
 
   render() {
     const routine = this.app.routineById(this.draft.routineId);
-    fill(this.root, 
+    fill(this.root,
+      this.unfinishedNote(),
       this.header(routine),
       this.progressBar(),
       ...this.draft.items.map((item, i) => this.itemBlock(item, i)),
       h('button', { class: 'btn wide gap-top', type: 'button', data: { act: 'add' } }, t('nueva.addExercise')),
       h('button', { class: 'btn primary wide gap-top-lg', type: 'button', data: { act: 'finish' } }, t('nueva.finish')),
     );
+  }
+
+  // A session left open on an earlier day: it ends only when the user says how.
+  unfinishedNote() {
+    const day = unfinishedDay(this.draft, this.app.today());
+    if (!day) return null;
+    return h('div', { class: 'status', role: 'status' },
+      h('p', {}, t('nueva.unfinished', shortDate(day))),
+      h('div', { class: 'row-actions' },
+        h('button', { class: 'btn primary', type: 'button', data: { act: 'finish' } }, t('nueva.saveWithDate')),
+        h('button', { class: 'btn', type: 'button', data: { act: 'discard' } }, t('nueva.discard'))));
   }
 
   header(routine) {
@@ -212,6 +237,7 @@ class NuevaView {
       case 'add': return this.addExercise();
       case 'change-routine': return this.changeRoutine();
       case 'finish': return this.finish();
+      case 'discard': return this.discard();
     }
   }
 
@@ -302,6 +328,13 @@ class NuevaView {
     this.commit();
   }
 
+  discard() {
+    const old = this.draft;
+    this.app.saveDraft(startDraft(this.app.routineById(this.app.nextRoutineId()), this.app.today()));
+    this.render();
+    toast(t('nueva.discarded'), { label: t('undo'), run: () => { this.app.saveDraft(old); this.render(); } });
+  }
+
   removeItem(i) {
     const [removed] = this.draft.items.splice(i, 1);
     this.draft.open = -1;
@@ -340,7 +373,7 @@ class NuevaView {
       ]);
       if (sure !== 'yes') return;
     }
-    this.app.saveDraft(startDraft(routine));
+    this.app.saveDraft(startDraft(routine, this.app.today()));
     this.render();
   }
 

@@ -22,8 +22,9 @@ Job: do today's workout and log each set with as few taps as possible.
   - when all sets are done and the survey has an answer, the next exercise opens.
 - **Cardio** is an exercise like the others. Its plates: warm-up (dashed, gray, label "Calentar"), the work sets, cool-down ("Enfriar"). Under them, one line "Descanso entre series: 1,5 min a 5 km/h" (only with 2 or more work sets; tap to change it), and two checkboxes: Calentamiento, Enfriamiento.
 - **Agregar ejercicio a esta sesión**: the exercise search (see Rutinas).
-- **Terminar sesión**: saves the session. If its shape changed, the update dialog opens first (`data.md`, A session is a copy of its routine). Then the message "Sesión guardada" or "Sesión guardada y rutina Rutina A actualizada".
-- States: no routines → a message and a link to Rutinas; loading → "Cargando tu rutina…".
+- **Terminar sesión**: saves the session with the day it started, also when it ends after midnight. If its shape changed, the update dialog opens first (`data.md`, A session is a copy of its routine). Then the message "Sesión guardada" or "Sesión guardada y rutina Rutina A actualizada".
+- **A session left open on an earlier day** (with marks): a note at the top, "Tenés una sesión sin terminar del lun 14 dic.", with **Guardarla con esa fecha** (the Terminar sesión flow) and **Descartarla** (with **Deshacer** in the message). A session with no marks just starts again on the new day.
+- States: loading → "Cargando tu rutina…"; a device that never pulled → "Bajando tus datos…", or, when that download fails, the reason and **Probar de nuevo** (**Volver a entrar** when the login expired); no routines after a pull → a message and a link to Rutinas.
 
 ## Registro
 Job: see and fix past sessions, like the "Registro" sheet.

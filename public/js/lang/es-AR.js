@@ -132,6 +132,12 @@ export default {
   'nueva.keepRoutine': 'Dejar la rutina como está',
   'nueva.savedUpdated': (name) => `Sesión guardada y rutina ${name} actualizada.`,
   'nueva.saved': 'Sesión guardada.',
+  'nueva.downloading': 'Bajando tus datos…',
+  'nueva.downloadFailed': 'No se pudieron bajar tus datos.',
+  'nueva.unfinished': (date) => `Tenés una sesión sin terminar del ${date}.`,
+  'nueva.saveWithDate': 'Guardarla con esa fecha',
+  'nueva.discard': 'Descartarla',
+  'nueva.discarded': 'Sesión sin terminar descartada.',
 
   // the numbers dialog
   'numbers.extra': 'Peso extra (kg, 0 si no usás)',
