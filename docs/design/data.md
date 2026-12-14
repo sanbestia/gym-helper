@@ -70,8 +70,11 @@ One record for each group of Ajustes values, synced like the other records:
 ```
 {"id":"muscles","updatedAt":"…","deleted":false,"lowSets":6}
 {"id":"progress-bar","updatedAt":"…","deleted":false,"mode":"fixed"}
+{"id":"language","updatedAt":"…","deleted":false,"lang":"es-AR"}
 ```
-`mode` is `fixed` (the bar sticks under the top bar), `top` (it scrolls away with the page) or `off`. A missing record means the default: 6 and `fixed`.
+`mode` is `fixed` (the bar sticks under the top bar), `top` (it scrolls away with the page) or `off`. `lang` is `en` or `es-AR`. A missing record means the default: 6, `fixed` and `en`.
+
+`exercises.means` stores the Spanish text of the list in `format.js` (`MEANS`), as the sheet import writes it; the screens show it in the current language.
 
 ## Rotation ("Nueva sesión")
 - The next routine is the routine after the routine of the newest session (by date), in `order`. After the last routine, it starts again. The user changes the order in Rutinas by dragging.

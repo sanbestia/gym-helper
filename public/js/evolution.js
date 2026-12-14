@@ -1,11 +1,13 @@
 // The numbers of Evolución (docs/design/screens.md): one point per session of an exercise,
-// the measures of each kind, the period, and the axis steps. No screen code here.
+// the measures of each kind, the period, and the axis steps. No screen code here; the names of
+// the periods and measures come from the language tables (`period.<key>`, `measure.<key>`).
+import { t } from './i18n.js';
 
 export const BREAK_DAYS = 21;   // a longer gap between sessions is drawn dashed
 export const PERIODS = [
-  { key: '3m', label: '3 meses', days: 92, words: 'en 3 meses' },
-  { key: '1a', label: '1 año', days: 366, words: 'en 1 año' },
-  { key: 'todo', label: 'Todo', days: Infinity, words: 'desde el inicio' },
+  { key: '3m', days: 92 },
+  { key: '1a', days: 366 },
+  { key: 'todo', days: Infinity },
 ];
 const DAY_MS = 86_400_000;
 
@@ -15,15 +17,15 @@ const max = (values) => Math.max(...values);
 // The measures of each kind; the first one is the default.
 export function measuresFor(kind) {
   if (kind === 'cardio') return [
-    { name: 'Velocidad máxima', unit: 'km/h', of: (sets) => max(sets.map((s) => s.kmh)) },
-    { name: 'Minutos de trabajo', unit: 'min', of: (sets) => sum(sets.map((s) => s.min)) }];
-  if (kind === 'time') return [{ name: 'Mejor serie', unit: 's', of: (sets) => max(sets.map((s) => s.seconds)) }];
+    { key: 'maxSpeed', unit: 'km/h', of: (sets) => max(sets.map((s) => s.kmh)) },
+    { key: 'workMinutes', unit: 'min', of: (sets) => sum(sets.map((s) => s.min)) }];
+  if (kind === 'time') return [{ key: 'bestSet', unit: 's', of: (sets) => max(sets.map((s) => s.seconds)) }];
   if (kind === 'bw') return [
-    { name: 'Repeticiones en total', unit: 'reps', of: (sets) => sum(sets.map((s) => s.reps)) },
-    { name: 'Mejor serie', unit: 'reps', of: (sets) => max(sets.map((s) => s.reps)) }];
+    { key: 'totalReps', unit: 'reps', of: (sets) => sum(sets.map((s) => s.reps)) },
+    { key: 'bestSet', unit: 'reps', of: (sets) => max(sets.map((s) => s.reps)) }];
   return [
-    { name: 'Peso máximo', unit: 'kg', of: (sets) => max(sets.map((s) => s.kg)) },
-    { name: 'Volumen (kg × reps)', unit: 'kg', of: (sets) => sum(sets.map((s) => s.kg * s.reps)) }];
+    { key: 'maxWeight', unit: 'kg', of: (sets) => max(sets.map((s) => s.kg)) },
+    { key: 'volume', unit: 'kg', of: (sets) => sum(sets.map((s) => s.kg * s.reps)) }];
 }
 
 // One point per live session that has a work set of the exercise, oldest first (two on one day: by save time).
@@ -42,10 +44,10 @@ export const daysBetween = (from, to) => Math.round((dayMs(to) - dayMs(from)) / 
 
 export const inPeriod = (points, period, today) => points.filter((p) => daysBetween(p.date, today) <= period.days);
 
-// "▲ +10 kg en 3 meses", "▼ −2,5 kg", "igual en 1 año". `format` writes a number.
+// "▲ +10 kg in 3 months", "▼ −2.5 kg", "same in 1 year". `format` writes a number.
 export function changeWords(first, last, unit, words, format) {
   const diff = Math.round((last - first) * 100) / 100;
-  if (!diff) return `igual${words ? ` ${words}` : ''}`;
+  if (!diff) return t('change.same', words);
   return `${diff > 0 ? '▲ +' : '▼ −'}${format(Math.abs(diff))} ${unit}${words ? ` ${words}` : ''}`;
 }
 

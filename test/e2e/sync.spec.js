@@ -5,9 +5,10 @@ import { plan } from './plan.js';
 const syncBar = (page) => page.locator('#sync');
 const plate = (page, label) => page.getByRole('button', { name: new RegExp(`^${label}:`) });
 
+// A new device shows English until its first pull brings the Spanish choice.
 async function syncNow(page) {
-  await page.getByRole('link', { name: 'Ajustes' }).click();
-  await page.getByRole('button', { name: 'Sincronizar ahora' }).click();
+  await page.getByRole('link', { name: /^(Ajustes|Settings)$/ }).click();
+  await page.getByRole('button', { name: /^(Sincronizar ahora|Sync now)$/ }).click();
   await expect(syncBar(page)).toHaveText(/^Sincronizado \d\d:\d\d$/);
 }
 
@@ -31,7 +32,9 @@ test('a phone and a computer of one user both log offline, then each sees both s
   await openWith(phone, plan, { outbox: true });
   await syncNow(phone);
   await pc.goto('/');
+  await expect(pc.locator('html')).toHaveAttribute('lang', 'en');
   await syncNow(pc);
+  await expect(pc.locator('html')).toHaveAttribute('lang', 'es-AR');
   await pc.getByRole('link', { name: 'Nueva sesión' }).click();
   await expect(pc.locator('.day-name')).toHaveText('Rutina A');
 
@@ -70,11 +73,12 @@ test('a sync that ends while you type in Ajustes leaves the field alone', async 
   await expect(syncBar(page)).toHaveText(/^Sincronizado/);
   await expect(page.getByText(/^Entraste como /)).toBeVisible();
   await expect(limit).toBeFocused();
-  expect((await readTable(page, 'settings')).length).toBe(0);
+  const muscles = async () => (await readTable(page, 'settings')).find((s) => s.id === 'muscles');
+  expect(await muscles()).toBeUndefined();
   await limit.press('End');
   await limit.press('2');
   await limit.press('Tab');
-  await expect.poll(async () => (await readTable(page, 'settings'))[0]?.lowSets).toBe(12);
+  await expect.poll(async () => (await muscles())?.lowSets).toBe(12);
 });
 
 test('Ajustes shows who is logged in, and the export has the data', async ({ page, user }) => {
@@ -92,8 +96,8 @@ test('an expired login says so, and offers to log in again', async ({ page, cont
   pageErrors.allow(/status of 401/);
   await context.setExtraHTTPHeaders({});
   await page.goto('/#ajustes');
-  await expect(syncBar(page)).toHaveText('Tu sesión venció');
-  await expect(page.getByRole('link', { name: 'Volver a entrar' })).toHaveAttribute('href', '/?entrar');
+  await expect(syncBar(page)).toHaveText('Your login expired');
+  await expect(page.getByRole('link', { name: 'Log in again' })).toHaveAttribute('href', '/?entrar');
 });
 
 test('another account on this device does not upload the data of the first one', async ({ page, context, request }) => {

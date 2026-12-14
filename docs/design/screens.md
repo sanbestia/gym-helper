@@ -64,9 +64,14 @@ Job: see which muscles the training works, and which ones it misses.
 - Sync status: last sync, changes waiting, or the last error in words. **Sincronizar ahora**. When the login expired: "Tu sesión venció" and **Volver a entrar**.
 - **Cuenta:** "Entraste como <email>" and **Cerrar sesión**, which deletes the data on this device first (it stays on the server). There is no token and no device setup: Cloudflare Access handles the login (see `sync.md`).
 - **Avisos en Músculos:** the "Poco" limit (sets per rotation).
+- **Idioma:** English (default) / Español (Argentina). Each name is in its own language. The choice syncs to the other devices.
 - **Barra de progreso:** Fija arriba: siempre visible (default) / Solo al principio de la sesión / No mostrar.
 - **Exportar JSON** (exercises, routines and sessions, as one file).
 
 ## Language
 
-The UI text is Rioplatense Spanish with vos (Tocá, Elegí, Pegá), as in the owner's own map page. Use "celular" and "computadora". "PC" means peso corporal, as in the sheet. Muscle and exercise names use sentence case. Series are named by number ("serie 1"), never with ordinal marks ("1.ª").
+The app comes in two languages, chosen in Ajustes: English (US), the default, and Spanish (Argentina). The screen names in this file are the Spanish ones. The texts of both are in `public/js/lang/`; the user's own names (routines, exercises) are not translated.
+
+- **Spanish:** Rioplatense with vos (Tocá, Elegí, Pegá), as in the owner's own map page. Use "celular" and "computadora". "PC" means peso corporal, as in the sheet. Decimal comma.
+- **English:** US spelling, plain words ("Log", "Progress"). "BW" means body weight. Decimal point.
+- Both: muscle and exercise names use sentence case. Series are named by number ("serie 1", "set 1"), never with ordinal marks ("1.ª").

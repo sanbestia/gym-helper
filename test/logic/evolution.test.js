@@ -1,5 +1,9 @@
-import { expect, test } from 'vitest';
+import { beforeAll, expect, test } from 'vitest';
 import { breaks, changeWords, exercisePoints, inPeriod, measuresFor, PERIODS, yAxis } from '../../public/js/evolution.js';
+import { setLanguage } from '../../public/js/i18n.js';
+
+// The texts below are the Spanish ones.
+beforeAll(() => setLanguage('es-AR'));
 import { session } from './sample-plan.js';
 
 const bench = (date, sets, extra = {}) => session('rutina-a', date, undefined, { routineName: 'Rutina A', ...extra, items: [{ exercise: 'press-banca', sets }] });

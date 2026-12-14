@@ -9,8 +9,8 @@ const plate = (page, label) => page.getByRole('button', { name: new RegExp(`^${l
 test('with no routines it says where they come from', async ({ page }) => {
   const response = await page.goto('/');
   expect(response.headers()['content-security-policy']).toContain("require-trusted-types-for 'script'");
-  await expect(page.getByText('Todavía no tenés rutinas')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ir a Rutinas' })).toBeVisible();
+  await expect(page.getByText('You have no routines yet')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Go to Routines' })).toBeVisible();
 });
 
 test('starts the next routine in the rotation, with the first exercise open', async ({ page }) => {
@@ -66,8 +66,8 @@ test('a new screen opens at its top, not at the place where the last one was scr
   const scrollY = () => page.evaluate(() => window.scrollY);
   for (const [from, to] of [['Nueva sesión', 'Registro'], ['Registro', 'Nueva sesión']]) {
     await expect(page.locator('#title')).toHaveText(from);
-    await scrollToBottom(page);
-    await expect.poll(scrollY).toBeGreaterThan(300);
+    // Registro loads the first time it opens, so the page grows after its title shows.
+    await expect.poll(async () => { await scrollToBottom(page); return scrollY(); }).toBeGreaterThan(300);
     await page.getByRole('link', { name: to }).click();
     await expect(page.locator('#title')).toHaveText(to);
     expect(await scrollY()).toBe(0);
