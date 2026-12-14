@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { applyChanges, shapeChanges } from '../../public/js/shared/routine-changes.js';
-import { allSetsDone, changeSetCount, defaultItem, isFinished, lastTimeOf, progress, routineShape, sessionDone, sessionProgress, sessionRecord, startDraft, unfinishedDay } from '../../public/js/session.js';
+import { allSetsDone, changeSetCount, defaultItem, earlyFinishGroups, isFinished, lastTimeOf, progress, routineShape, sessionDone, sessionProgress, sessionRecord, startDraft, unfinishedDay } from '../../public/js/session.js';
 import { exercises, routineA, session } from './sample-plan.js';
 
 const names = { 'press-banca': 'Press de banca', 'remo-mancuernas': 'Remo con mancuernas', intervalos: 'Intervalos' };
@@ -67,6 +67,16 @@ describe('the draft of a session', () => {
     draft.items[2].done = { w: true, s0: true, s1: true };
     expect(sessionDone(draft)).toBe(true);
     expect(sessionDone({ items: [] })).toBe(false);
+  });
+
+  test('an early finish lists the exercises as done, in progress and not started', () => {
+    const draft = startDraft(routineA());
+    draft.items[1].done = [true, true];
+    draft.items[2].done = { w: true };
+    const groups = earlyFinishGroups(draft);
+    const ids = (items) => items.map((it) => it.exercise);
+    expect({ done: ids(groups.done), inProgress: ids(groups.inProgress), notStarted: ids(groups.notStarted) })
+      .toEqual({ done: ['remo-mancuernas'], inProgress: ['intervalos'], notStarted: ['press-banca'] });
   });
 });
 

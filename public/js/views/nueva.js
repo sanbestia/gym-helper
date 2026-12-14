@@ -5,7 +5,7 @@ import { t } from '../i18n.js';
 import { pickExercise } from '../exercise-picker.js';
 import { askNumbers, fieldsFor } from '../numbers-dialog.js';
 import { LOGIN_URL } from './ajustes.js';
-import { allSetsDone, anyMarked, cardioParts, changeSetCount, defaultItem, draftItem, isFinished, lastTimeOf, progress, sessionDone, sessionProgress, startDraft, unfinishedDay } from '../session.js';
+import { allSetsDone, anyMarked, cardioParts, changeSetCount, defaultItem, draftItem, earlyFinishGroups, isFinished, lastTimeOf, progress, sessionDone, sessionProgress, startDraft, unfinishedDay } from '../session.js';
 
 const partLabel = (key) => (key === 'w' ? t('warmup') : key === 'c' ? t('cooldown') : t('setN', +key.slice(1) + 1));
 const HOLD_MS = 1000;
@@ -86,7 +86,7 @@ class NuevaView {
     return h('div', { class: 'status', role: 'status' },
       h('p', {}, t('nueva.unfinished', shortDate(day))),
       h('div', { class: 'row-actions' },
-        h('button', { class: 'btn primary', type: 'button', data: { act: 'finish' } }, t('nueva.saveWithDate')),
+        h('button', { class: 'btn primary', type: 'button', data: { act: 'save-old' } }, t('nueva.saveWithDate')),
         h('button', { class: 'btn', type: 'button', data: { act: 'discard' } }, t('nueva.discard'))));
   }
 
@@ -275,6 +275,8 @@ class NuevaView {
       case 'add': return this.addExercise();
       case 'change-routine': return this.changeRoutine();
       case 'finish': return this.finish();
+      // The user already chose to save the old session as it is: no early finish question.
+      case 'save-old': return this.finish({ askIfIncomplete: false });
       case 'discard': return this.discard();
     }
   }
@@ -423,8 +425,9 @@ class NuevaView {
     this.render();
   }
 
-  async finish() {
+  async finish({ askIfIncomplete = true } = {}) {
     if (!this.draft.items.some((it) => progress(it).done > 0)) return toast(t('nueva.markOne'));
+    if (askIfIncomplete && !sessionDone(this.draft) && !(await this.confirmEarlyFinish())) return;
     const changes = this.app.shapeChangesOfDraft();
     let chosen = [];
     if (changes.length) {
@@ -440,5 +443,23 @@ class NuevaView {
     }
     const { routineName } = await this.app.finishSession(chosen);
     toast(chosen.length ? t('nueva.savedUpdated', routineName) : t('nueva.saved'));
+  }
+
+  // A session with sets left asks first, and lists what goes to the log and what does not.
+  async confirmEarlyFinish() {
+    const { done, inProgress, notStarted } = earlyFinishGroups(this.draft);
+    const group = (title, items, value, cls = 'early-list') => items.length > 0 && [
+      h('h3', { class: 'early-t' }, title),
+      h('ul', { class: cls }, items.map((item) =>
+        h('li', {}, h('span', {}, this.name(item.exercise)), h('span', { class: 'v' }, value(progress(item)))))),
+    ];
+    const answer = await openDialog(t('nueva.earlyQ'), [
+      h('p', { class: 'muted' }, t('nueva.earlyText')),
+      group(t('nueva.earlyDone'), done, (p) => `✓ ${p.total}/${p.total}`, 'early-list ok'),
+      group(t('nueva.earlyInProgress'), inProgress, (p) => t('nueva.doneOf', p.done, p.total)),
+      group(t('nueva.earlyNotStarted'), notStarted, (p) => t('sets', p.total)),
+      h('div', { class: 'row-actions' }, submitButton('finish', t('nueva.finishAnyway'), 'btn primary'), submitButton('keep', t('nueva.keepTraining'))),
+    ]);
+    return answer === 'finish';
   }
 }

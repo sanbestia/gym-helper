@@ -1,4 +1,4 @@
-import { expect, hold, openWith, readTable, test } from './helpers.js';
+import { expect, finishEarly, hold, openWith, readTable, test } from './helpers.js';
 import { plan } from './plan.js';
 import { session } from '../logic/sample-plan.js';
 
@@ -57,7 +57,28 @@ test('the progress bar counts the sets of the session and stays in view at the b
   await expect(bar).toBeInViewport();
 });
 
-test('with every set done the bar says the session is complete', async ({ page }) => {
+test('a session with sets left asks before it finishes, and lists what goes to the log', async ({ page }) => {
+  await openWith(page, plan);
+  await plate(page, 'Serie 1').click();
+  await exercise(page, 'Remo con mancuernas').getByRole('button', { name: 'Remo con mancuernas' }).click();
+  for (const k of [1, 2]) await plate(page, `Serie ${k}`).click();
+  await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  const dialog = page.getByRole('dialog', { name: '¿Terminar la sesión antes?' });
+  const group = (title) => dialog.getByRole('heading', { name: title }).locator('+ ul').getByRole('listitem');
+  await expect(group('Hechos')).toHaveText(['Remo con mancuernas✓ 2/2']);
+  await expect(group('En curso')).toHaveText(['Press de banca1/3 hechas']);
+  await expect(group('Sin empezar: no se guardan')).toHaveText(['Intervalos3 series']);
+
+  await dialog.getByRole('button', { name: 'Seguir entrenando' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('.day-name')).toHaveText('Rutina A');
+  await finishEarly(page);
+  await expect(page.getByText('Sesión guardada.')).toBeVisible();
+  const saved = (await readTable(page, 'sessions')).filter((s) => s.routineId === 'rutina-a' && s.date !== '2026-12-08');
+  expect(saved[0].items.map((it) => [it.exercise, it.sets.length])).toEqual([['press-banca', 1], ['remo-mancuernas', 2]]);
+});
+
+test('with every set done the bar says the session is complete, and finishing asks nothing more', async ({ page }) => {
   await openWith(page, plan);
   const marks = { 'Press de banca': ['Serie 1', 'Serie 2', 'Serie 3'], 'Remo con mancuernas': ['Serie 1', 'Serie 2'], Intervalos: ['Calentamiento', 'Serie 1', 'Serie 2'] };
   for (const [name, plates] of Object.entries(marks)) {
@@ -164,7 +185,7 @@ test('finishing saves the session, offers the shape change, and moves the routin
   await page.getByRole('button', { name: 'Agregar una serie' }).click();
   for (const k of [1, 2, 3, 4]) await plate(page, `Serie ${k}`).click();
   await page.getByRole('button', { name: 'Fácil' }).click();
-  await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  await finishEarly(page);
   const dialog = page.getByRole('dialog', { name: '¿Actualizar la rutina Rutina A?' });
   await expect(dialog.getByLabel('Press de banca: de 3 a 4 series')).toBeChecked();
   await dialog.getByRole('button', { name: 'Actualizar rutina' }).click();

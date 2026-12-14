@@ -1,5 +1,5 @@
 import { devices } from '@playwright/test';
-import { expect, failOnPageErrors, logIn, openWith, readTable, test, tokenFor, TOKEN_HEADER } from './helpers.js';
+import { expect, failOnPageErrors, finishEarly, logIn, openWith, readTable, test, tokenFor, TOKEN_HEADER } from './helpers.js';
 import { plan } from './plan.js';
 
 const syncBar = (page) => page.locator('#sync');
@@ -15,7 +15,7 @@ async function syncNow(page) {
 async function finishFirstSet(page) {
   await page.getByRole('link', { name: 'Nueva sesión' }).click();
   await plate(page, 'Serie 1').click();
-  await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  await finishEarly(page);
   await expect(page.getByText('Sesión guardada.')).toBeVisible();
 }
 
@@ -109,7 +109,7 @@ test('another account on this device does not upload the data of the first one',
   await logIn(context, stranger);
   await page.getByRole('link', { name: 'Nueva sesión' }).click();
   await plate(page, 'Serie 1').click();
-  await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  await finishEarly(page);
   await page.getByRole('link', { name: 'Ajustes' }).click();
   await page.getByRole('button', { name: 'Sincronizar ahora' }).click();
   await expect(syncBar(page)).toHaveText('Otra cuenta: no se sincroniza');

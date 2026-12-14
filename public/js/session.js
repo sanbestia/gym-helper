@@ -39,6 +39,18 @@ export function sessionProgress(draft) {
 export const allSetsDone = (item) => { const p = progress(item); return p.done === p.total; };
 export const isFinished = (item) => allSetsDone(item) && item.feel != null;
 export const sessionDone = (draft) => { const p = sessionProgress(draft); return p.total > 0 && p.done === p.total; };
+
+// The exercises of a session that ends before all its sets are done, as the finish dialog lists
+// them. Done and in progress ones go to the log with their marked sets; not started ones do not.
+export function earlyFinishGroups(draft) {
+  const groups = { done: [], inProgress: [], notStarted: [] };
+  for (const item of draft.items) {
+    const { done } = progress(item);
+    const group = allSetsDone(item) ? 'done' : done > 0 ? 'inProgress' : 'notStarted';
+    groups[group].push(item);
+  }
+  return groups;
+}
 export const anyMarked = (draft) => draft.items.some((it) => progress(it).done > 0 || it.feel);
 
 // The start day of a session with marks that was left open on an earlier day, else null.
