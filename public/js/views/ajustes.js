@@ -1,17 +1,14 @@
 // Ajustes (docs/design/screens.md): sync, account, the Músculos limit and the export.
 import { $, fill, h, openDialog, submitButton } from '../dom.js';
-import { localDay, parseNum, plural, syncDetail, syncText } from '../format.js';
+import { localDay, parseNum, syncDetail, syncText } from '../format.js';
+import { LANGUAGES, t } from '../i18n.js';
 
 export const DEFAULT_LOW_SETS = 6;   // Schoenfeld 2017, see docs/design/screens.md
 // Where Nueva sesión shows its progress bar (owner's idea of 2026-12-12, docs/design/screens.md).
-export const PROGRESS_BAR_MODES = [
-  ['fixed', 'Fija arriba: siempre visible'],
-  ['top', 'Solo al principio de la sesión'],
-  ['off', 'No mostrar'],
-];
+export const PROGRESS_BAR_MODES = ['fixed', 'top', 'off'];
 export const DEFAULT_PROGRESS_BAR = 'fixed';
 const LOGOUT_URL = '/cdn-cgi/access/logout';
-const LOGIN_URL = '/?entrar';        // the service worker sends this one to the network, so Access can ask
+export const LOGIN_URL = '/?entrar';        // the service worker sends this one to the network, so Access can ask
 
 export function renderAjustes(root, app) {
   const limitInput = h('input', { id: 'low-sets', inputmode: 'numeric', value: String(app.lowSets()), autocomplete: 'off' });
@@ -20,7 +17,7 @@ export function renderAjustes(root, app) {
   const saveLimit = async () => {
     const value = parseNum(limitInput.value);
     if (!Number.isInteger(value) || value < 1 || value > 50) {
-      limitError.textContent = 'Poné un número entero entre 1 y 50.';
+      limitError.textContent = t('aj.badLimit');
       return;
     }
     limitError.textContent = '';
@@ -31,30 +28,42 @@ export function renderAjustes(root, app) {
 
   fill(root,
     h('div', { id: 'ajustes-sync' }, syncPart(app)),
-    h('h2', {}, 'Avisos en Músculos'),
+    h('h2', {}, t('aj.language')),
+    languageChoices(app),
+    h('h2', {}, t('aj.musclesWarnings')),
     h('div', { class: 'field' },
-      h('label', { for: 'low-sets' }, 'Marcar «Poco» con menos de estas series por rotación'),
+      h('label', { for: 'low-sets' }, t('aj.limitLabel')),
       limitInput, limitError),
-    h('p', { class: 'muted' }, 'Un músculo con 0 series siempre se marca «Sin trabajo».'),
-    h('h2', {}, 'Barra de progreso'),
+    h('p', { class: 'muted' }, t('aj.zeroIsNone')),
+    h('h2', {}, t('aj.progressBar')),
     progressBarChoices(app),
-    h('h2', {}, 'Cuenta'),
+    h('h2', {}, t('aj.account')),
     h('p', { id: 'ajustes-account' }, accountText(app)),
-    h('p', { class: 'muted' }, 'Tus datos se guardan en tu cuenta y se sincronizan entre el celular y la computadora.'),
-    h('button', { class: 'btn wide', type: 'button', onclick: () => logOut(app) }, 'Cerrar sesión'),
-    h('h2', {}, 'Datos'),
-    h('button', { class: 'btn wide', type: 'button', onclick: () => exportJson(app) }, 'Exportar todo (JSON)'),
+    h('p', { class: 'muted' }, t('aj.dataSynced')),
+    h('button', { class: 'btn wide', type: 'button', onclick: () => logOut(app) }, t('aj.logOut')),
+    h('h2', {}, t('aj.data')),
+    h('button', { class: 'btn wide', type: 'button', onclick: () => exportJson(app) }, t('aj.export')),
   );
+}
+
+// Each language name is in its own language, so a person who does not read the current one finds theirs.
+function languageChoices(app) {
+  const current = app.languageChoice();
+  return h('fieldset', { class: 'choices' },
+    h('legend', {}, t('aj.languageLegend')),
+    LANGUAGES.map(([lang, name]) => h('label', { class: 'check', lang },
+      h('input', { type: 'radio', name: 'language', value: lang, checked: lang === current, onchange: () => app.chooseLanguage(lang) }),
+      ` ${name}`)));
 }
 
 function progressBarChoices(app) {
   const current = app.progressBarMode();
   const save = (mode) => app.saveRecords('settings', [{ id: 'progress-bar', deleted: false, mode }]);
   return h('fieldset', { class: 'choices' },
-    h('legend', {}, 'En Nueva sesión, la barra que cuenta las series hechas'),
-    PROGRESS_BAR_MODES.map(([mode, text]) => h('label', { class: 'check' },
+    h('legend', {}, t('aj.progressLegend')),
+    PROGRESS_BAR_MODES.map((mode) => h('label', { class: 'check' },
       h('input', { type: 'radio', name: 'progress-bar', value: mode, checked: mode === current, onchange: () => save(mode) }),
-      ` ${text}`)));
+      ` ${t(`aj.progress.${mode}`)}`)));
 }
 
 // A sync status changes only these parts. Ajustes is not drawn again, so a field being typed in
@@ -76,12 +85,12 @@ function syncPart(app) {
       detail && h('p', { class: 'muted' }, detail)),
     h('div', { class: 'row-actions' },
       status.state === 'expired'
-        ? h('a', { class: 'btn primary', href: LOGIN_URL }, 'Volver a entrar')
-        : h('button', { class: 'btn primary', type: 'button', disabled: status.state === 'syncing', onclick: () => app.syncer.now() }, 'Sincronizar ahora')),
+        ? h('a', { class: 'btn primary', href: LOGIN_URL }, t('aj.loginAgain'))
+        : h('button', { class: 'btn primary', type: 'button', disabled: status.state === 'syncing', onclick: () => app.syncer.now() }, t('aj.syncNow'))),
   ];
 }
 
-const accountText = (app) => (app.owner?.email ? `Entraste como ${app.owner.email}.` : 'Todavía no te conectaste con el servidor.');
+const accountText = (app) => (app.owner?.email ? t('aj.loggedInAs', app.owner.email) : t('aj.notConnected'));
 
 function exportJson(app) {
   const { exercises, routines, sessions, settings } = app.data;
@@ -94,12 +103,10 @@ function exportJson(app) {
 // Logging out deletes the device copy, so the next person on this device starts empty.
 async function logOut(app) {
   const pending = app.syncer.status.pending;
-  const warning = pending
-    ? `Hay ${plural(pending, 'cambio', 'cambios')} sin subir, y se pierden. Si podés, sincronizá antes.`
-    : 'Se borran los datos de este dispositivo. Tus datos siguen en el servidor y vuelven cuando entres.';
-  const answer = await openDialog('¿Cerrar sesión?', [
+  const warning = pending ? t('aj.logOutPending', pending) : t('aj.logOutText');
+  const answer = await openDialog(t('aj.logOutQ'), [
     h('p', { class: 'muted' }, warning),
-    h('div', { class: 'row-actions' }, submitButton('yes', 'Cerrar sesión', 'btn danger'), submitButton('no', 'Cancelar')),
+    h('div', { class: 'row-actions' }, submitButton('yes', t('aj.logOut'), 'btn danger'), submitButton('no', t('cancel'))),
   ]);
   if (answer !== 'yes') return;
   await app.forgetDevice();

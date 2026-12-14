@@ -3,28 +3,34 @@ import { $, fill, h } from './dom.js';
 import { DB_NAME, deleteMeta, getMeta, loadAll, openStore, saveLocal, setMeta, stamp } from './db.js';
 import { deleteDB } from './vendor/idb.js';
 import { localDay, syncText } from './format.js';
+import { DEFAULT_LANGUAGE, language, setLanguage, t } from './i18n.js';
 import { progressRoutine } from './shared/progression.js';
 import { nextRoutineId } from './shared/rotation.js';
 import { applyChanges, shapeChanges } from './shared/routine-changes.js';
 import { routineShape, sessionRecord } from './session.js';
 import { Syncer } from './sync.js';
 import { DEFAULT_LOW_SETS, DEFAULT_PROGRESS_BAR, renderAjustes, showSyncInAjustes } from './views/ajustes.js';
-import { renderEvolucion } from './views/evolucion.js';
-import { renderMusculos } from './views/musculos.js';
-import { renderRutinas } from './views/rutinas.js';
-import { renderRegistro } from './views/registro.js';
 import { renderNueva } from './views/nueva.js';
 
-const VIEWS = { nueva: 'Nueva sesión', registro: 'Registro', evolucion: 'Evolución', rutinas: 'Rutinas', musculos: 'Músculos', ajustes: 'Ajustes' };
-const SCREENS = { nueva: renderNueva, registro: renderRegistro, evolucion: renderEvolucion, rutinas: renderRutinas, musculos: renderMusculos, ajustes: renderAjustes };
+const VIEWS = ['nueva', 'registro', 'evolucion', 'rutinas', 'musculos', 'ajustes'];
+// The first screen needs only Nueva sesión (and Ajustes, whose sync part the app updates).
+// The other screens load the first time they open, to keep the first screen small (AGENTS.md).
+const screens = { nueva: renderNueva, ajustes: renderAjustes };
+const LATER_SCREENS = {
+  registro: () => import('./views/registro.js').then((m) => m.renderRegistro),
+  evolucion: () => import('./views/evolucion.js').then((m) => m.renderEvolucion),
+  rutinas: () => import('./views/rutinas.js').then((m) => m.renderRutinas),
+  musculos: () => import('./views/musculos.js').then((m) => m.renderMusculos),
+};
 const live = (records) => records.filter((r) => !r.deleted);
 
 class App {
-  constructor(db, data, { draft, owner }) {
+  constructor(db, data, { draft, owner, pulledOnce }) {
     this.db = db;
     this.data = data;
     this.draft = draft ?? null;
     this.owner = owner ?? null;
+    this.pulledOnce = pulledOnce;   // false on a new device until its first pull ends
     this.syncer = new Syncer(db, { onStatus: (status) => this.onSyncStatus(status), onPulled: () => this.reload() });
   }
 
@@ -39,6 +45,7 @@ class App {
   nextRoutineId() { return nextRoutineId(this.data.routines, this.data.sessions); }
   lowSets() { return this.data.settings.find((s) => s.id === 'muscles' && !s.deleted)?.lowSets ?? DEFAULT_LOW_SETS; }
   progressBarMode() { return this.data.settings.find((s) => s.id === 'progress-bar' && !s.deleted)?.mode ?? DEFAULT_PROGRESS_BAR; }
+  languageChoice() { return this.data.settings.find((s) => s.id === 'language' && !s.deleted)?.lang ?? DEFAULT_LANGUAGE; }
   today() { return localDay(); }
 
   saveDraft(draft) {
@@ -50,11 +57,11 @@ class App {
     return shapeChanges(this.routineById(this.draft.routineId), routineShape(this.draft));
   }
 
-  // Save today's session, apply the chosen shape changes and the progression to the routine.
+  // Save the session with its start day, apply the chosen shape changes and the progression to the routine.
   async finishSession(chosenChanges) {
     const routine = this.routineById(this.draft.routineId);
     const session = sessionRecord(this.draft, {
-      id: `s-${crypto.randomUUID()}`, date: this.today(), routineName: routine.name,
+      id: `s-${crypto.randomUUID()}`, date: this.draft.day ?? this.today(), routineName: routine.name,
       nameOf: (id) => this.exerciseById(id)?.name ?? id,
     });
     const next = progressRoutine(applyChanges(routine, chosenChanges), session, this.exercisesById());
@@ -80,15 +87,33 @@ class App {
   // (its screen redraws when it closes).
   async reload() {
     this.data = await loadAll(this.db);
+    await this.applyLanguage();
     if (!$('#dlg').open) show(currentView());
+  }
+
+  // The choice is a setting, so it syncs: the other devices switch at their next pull.
+  async chooseLanguage(lang) {
+    await this.saveRecords('settings', [{ id: 'language', deleted: false, lang }]);
+    await this.applyLanguage();
+    show(currentView());
+  }
+
+  async applyLanguage() {
+    if (this.languageChoice() === language()) return;
+    await setLanguage(this.languageChoice());
+    translateShell();
+    this.onSyncStatus(this.syncer.status);
   }
 
   async onSyncStatus(status) {
     const bar = $('#sync');
     bar.textContent = syncText(status);
     bar.classList.toggle('warn', ['expired', 'other-account', 'error'].includes(status.state));
+    if (status.state === 'ok') this.pulledOnce = true;
     if (status.state === 'ok' || status.state === 'other-account') this.owner = await getMeta(this.db, 'owner');
     if (currentView() === 'ajustes') showSyncInAjustes(this);
+    // With no routines, Nueva sesión shows the state of the first download.
+    if (currentView() === 'nueva' && this.liveRoutines().length === 0 && !$('#dlg').open) show('nueva');
   }
 
   // Logging out: the next person on this device must not see or upload this data.
@@ -103,7 +128,7 @@ let app = null;
 // The hash is the route: #view or #view/param (for example #registro/s-1234).
 const route = () => {
   const [view, ...rest] = location.hash.slice(1).split('/');
-  return view in VIEWS ? { view, param: decodeURIComponent(rest.join('/')) || null } : { view: 'nueva', param: null };
+  return VIEWS.includes(view) ? { view, param: decodeURIComponent(rest.join('/')) || null } : { view: 'nueva', param: null };
 };
 const currentView = () => route().view;
 
@@ -113,34 +138,55 @@ function show(view) {
   // A new screen starts at its top. The same screen drawn again (after a sync) keeps its place.
   if (view !== shownView) window.scrollTo(0, 0);
   shownView = view;
-  $('#title').textContent = VIEWS[view];
-  for (const name of Object.keys(VIEWS)) $(`#v-${name}`).hidden = name !== view;
+  $('#title').textContent = t(`view.${view}`);
+  for (const name of VIEWS) $(`#v-${name}`).hidden = name !== view;
   document.querySelectorAll('.tabs a, .top a').forEach((a) => {
     if (a.dataset.view === view) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  const root = $(`#v-${view}`);
-  if (!app) return;
-  if (SCREENS[view]) SCREENS[view](root, app, view === route().view ? route().param : null);
-  else fill(root, h('div', { class: 'empty' }, h('p', {}, 'Esta pantalla todavía no está lista. Llega en un próximo cambio de la app.')));
+  if (app) drawScreen(view, $(`#v-${view}`), view === route().view ? route().param : null);
+}
+
+// A screen that failed to load is not remembered, so the retry button loads it again.
+function drawScreen(view, root, param) {
+  if (screens[view]) return screens[view](root, app, param);
+  LATER_SCREENS[view]().then(
+    (render) => { screens[view] = render; if (currentView() === view) drawScreen(view, root, param); },
+    () => fill(root, h('div', { class: 'empty', role: 'alert' }, h('p', {}, t('shell.loadFailed')),
+      h('button', { class: 'btn', type: 'button', onclick: () => show(view) }, t('shell.retry')))));
+}
+
+// index.html has the texts of the default language. `data-t` names the text of an element,
+// `data-t-label` the text of its aria-label.
+function translateShell() {
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('[data-t-label]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.tLabel)));
 }
 
 function storageFailed() {
   fill($('#v-nueva'), h('div', { class: 'empty', role: 'alert' },
-    h('p', {}, 'No se pudo guardar en este navegador. Revisá que no esté en modo incógnito y que tenga espacio libre.')));
+    h('p', {}, t('shell.storageFailed'))));
 }
+
+// start-check.js looks for this mark: without it, the app did not start.
+const markStarted = () => { document.documentElement.dataset.started = ''; };
 
 async function boot() {
   window.addEventListener('hashchange', () => show(currentView()));
   show(currentView());
   try {
     const db = await openStore();
-    app = new App(db, await loadAll(db), { draft: await getMeta(db, 'draft'), owner: await getMeta(db, 'owner') });
+    app = new App(db, await loadAll(db), {
+      draft: await getMeta(db, 'draft'), owner: await getMeta(db, 'owner'), pulledOnce: (await getMeta(db, 'rev')) !== undefined,
+    });
   } catch {
     $('#v-nueva').hidden = false;
+    markStarted();
     return storageFailed();
   }
+  await app.applyLanguage();
   show(currentView());
+  markStarted();
   if (new URLSearchParams(location.search).has('entrar')) history.replaceState(null, '', '/');
   registerServiceWorker();
   app.syncer.start();
@@ -153,7 +199,26 @@ function registerServiceWorker() {
   const policy = window.trustedTypes?.createPolicy('sw', {
     createScriptURL: (url) => { if (url !== '/sw.js') throw new TypeError(url); return url; },
   });
-  navigator.serviceWorker.register(policy ? policy.createScriptURL('/sw.js') : '/sw.js').catch(() => {});
+  navigator.serviceWorker.register(policy ? policy.createScriptURL('/sw.js') : '/sw.js').then(offerUpdates, () => {});
+}
+
+// A new version waits in the service worker until the user taps Update (docs/design/sync.md,
+// "New versions"): a reload by itself could come in the middle of a set. The browser looks
+// for a new sw.js at each page load; the app also asks when it comes back on screen.
+function offerUpdates(registration) {
+  if (!registration) return;   // a test browser that blocks service workers gives none
+  let updating = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) location.reload(); });
+  const offer = () => {
+    const waiting = registration.waiting;
+    if (!waiting || !navigator.serviceWorker.controller || $('#update-bar')) return;
+    $('#main').prepend(h('div', { id: 'update-bar', class: 'update-bar', role: 'status' },
+      h('span', { data: { t: 'shell.newVersion' } }, t('shell.newVersion')),
+      h('button', { class: 'btn', type: 'button', data: { t: 'shell.update' }, onclick: () => { updating = true; waiting.postMessage('skip-waiting'); } }, t('shell.update'))));
+  };
+  offer();
+  registration.addEventListener('updatefound', () => registration.installing?.addEventListener('statechange', offer));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') registration.update().catch(() => {}); });
 }
 
 boot();

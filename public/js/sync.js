@@ -68,7 +68,29 @@ export function pushBodies(entries, maxBytes = MAX_PUSH_BYTES) {
 export async function syncOnce(db, api = callApi) {
   await checkAccount(db, api);
   await pushOutbox(db, api);
-  return { pulled: await pull(db, api) };
+  let pulled = await pull(db, api);
+  if (pulled === SERVER_WENT_BACK) {
+    // The server is an older copy, restored from a backup (docs/design/sync.md). It may lack
+    // records that this device sent before, so send them all again: the server keeps the newer
+    // copy of each. Then take every record of the server.
+    await queueEverything(db);
+    await pushOutbox(db, api);
+    pulled = await pull(db, api);
+  }
+  return { pulled };
+}
+
+const SERVER_WENT_BACK = Symbol('server went back');
+
+// Put every record of this device in the outbox, and forget the server's rev and epoch.
+async function queueEverything(db) {
+  const keys = [];
+  for (const table of TABLES) for (const id of await db.getAllKeys(table)) keys.push(`${table}:${id}`);
+  const tx = db.transaction('meta', 'readwrite');
+  tx.store.put(keys, 'outbox');
+  tx.store.put(0, 'rev');
+  tx.store.delete('epoch');
+  await tx.done;
 }
 
 // The device data belongs to one account. If another person logs in on this device, stop:
@@ -119,9 +141,13 @@ async function removeMissing(db, keys, entries) {
   await setMeta(db, 'outbox', [...outbox]);
 }
 
+// A new epoch means another copy of the database; a lower rev, the same copy put back in time
+// (D1 Time Travel). Either way the server went back, and this pull writes nothing.
 async function pull(db, api) {
   const since = (await getMeta(db, 'rev')) ?? 0;
-  const { rev, changes } = await api(`/api/changes?since=${since}`);
+  const { rev, epoch, changes } = await api(`/api/changes?since=${since}`);
+  const knownEpoch = await getMeta(db, 'epoch');
+  if ((knownEpoch !== undefined && knownEpoch !== epoch) || rev < since) return SERVER_WENT_BACK;
   const tx = db.transaction([...TABLES, 'meta'], 'readwrite');
   let written = 0;
   for (const table of TABLES) {
@@ -134,6 +160,7 @@ async function pull(db, api) {
     }
   }
   tx.objectStore('meta').put(rev, 'rev');
+  tx.objectStore('meta').put(epoch, 'epoch');
   await tx.done;
   return written;
 }

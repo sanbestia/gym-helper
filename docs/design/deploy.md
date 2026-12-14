@@ -28,6 +28,8 @@ These steps need the owner's Cloudflare and GitHub accounts. Do them in this ord
 
 The page asks for the manifest with the login cookie (`crossorigin="use-credentials"` in `public/index.html`). Without it, Access answers the manifest request with its login page, and the phone cannot install the app.
 
+Before the merge that adds the backup, set up its R2 bucket: `backup.md`, Setup.
+
 ## Check that it works
 - The deploy job's log shows "Migrations applied" (or "No migrations to apply") and the deployed URL.
 - In a private browser window, the Worker URL opens the Access login. After the login, `/api/me` shows your email.

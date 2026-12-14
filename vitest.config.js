@@ -14,7 +14,8 @@ export default defineConfig(async () => {
             cloudflareTest({
               wrangler: { configPath: './wrangler.jsonc' },
               // The tests never use the live Access settings: each test that needs Access gives its own.
-              miniflare: { bindings: { TEST_MIGRATIONS: migrations, ACCESS_TEAM_DOMAIN: '', ACCESS_AUD: '' } },
+              // RESTORE is an empty second database, for the restore of a backup.
+              miniflare: { bindings: { TEST_MIGRATIONS: migrations, ACCESS_TEAM_DOMAIN: '', ACCESS_AUD: '' }, d1Databases: { RESTORE: 'restore-test' } },
             }),
           ],
           test: { name: 'worker', include: ['test/worker/**/*.test.js'], setupFiles: ['./test/worker/apply-migrations.js'] },

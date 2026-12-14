@@ -3,9 +3,10 @@
 // and a dashed line over a gap of more than 3 weeks. Grays and white only (DESIGN.md).
 import { breaks, dayMs, yAxis } from './evolution.js';
 import { num } from './format.js';
+import { t } from './i18n.js';
 
 const HEIGHT_PX = 220;
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const month = (m) => t('chartMonth', m);
 const DAY_MS = 86_400_000;
 
 const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -20,7 +21,7 @@ function monthTicks(x0, x1, spanDays) {
   for (; d.getTime() <= x1; d.setUTCMonth(d.getUTCMonth() + 1)) {
     if (d.getUTCMonth() % every) continue;
     const label = every === 12 ? String(d.getUTCFullYear())
-      : d.getUTCMonth() === 0 || every === 3 ? `${MONTHS[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}` : MONTHS[d.getUTCMonth()];
+      : d.getUTCMonth() === 0 || every === 3 ? `${month(d.getUTCMonth())} ${String(d.getUTCFullYear()).slice(2)}` : month(d.getUTCMonth());
     ticks.push({ at: d.getTime(), label });
   }
   return ticks;

@@ -10,7 +10,7 @@ The data on each device is the main copy (IndexedDB). The server copy in Cloudfl
 ## Login and the user id
 - Access adds a signed token to each request (`Cf-Access-Jwt-Assertion`). The Worker checks its signature and audience on every API call, and takes the user id from it (`sub`). A request with no valid token gets 401 and touches no data.
 - Only invited people can log in: the Access policy is an allow-list of emails.
-- One data-access module builds every query and always adds `WHERE user_id = ?` with that id; no other code sends SQL. A user can never read or write the rows of another user, and a CI test checks it.
+- One data-access module builds every query and always adds `WHERE user_id = ?` with that id; no other request code sends SQL. (The daily backup reads every table, from the cron trigger only: `backup.md`.) A user can never read or write the rows of another user, and a CI test checks it.
 - `GET /api/me` returns the user id and email. Ajustes shows the email.
 - There is no token for the user to paste, and no device setup.
 
@@ -23,7 +23,7 @@ The data on each device is the main copy (IndexedDB). The server copy in Cloudfl
 ## The sync loop
 1. **Lock.** Only one tab syncs at a time (`navigator.locks`).
 2. **Push.** `POST /api/changes` with every record changed on this device since the last sync. For each record, the server keeps the incoming copy only if its `updatedAt` is newer than the stored one, and then gives it the next `rev` of that user.
-3. **Pull.** `GET /api/changes?since=<rev>` returns every record of the user with a `rev` above the device's last `rev`, and the new last `rev`. The device keeps each record whose `updatedAt` is newer than its own copy.
+3. **Pull.** `GET /api/changes?since=<rev>` returns every record of the user with a `rev` above the device's last `rev`, the new last `rev`, and the database's `epoch`. The device keeps each record whose `updatedAt` is newer than its own copy.
 4. **Status.** "Sincronizado 19:42", "Cambios sin subir", or the error.
 
 Each API call has a time limit of 30 s (`CALL_TIMEOUT_MS`). A call with no answer by then counts as offline, so a stalled gym network cannot keep "Sincronizando…" and a disabled **Sincronizar ahora** for minutes, nor hold the lock.
@@ -32,11 +32,20 @@ Each API call has a time limit of 30 s (`CALL_TIMEOUT_MS`). A call with no answe
 - Push and pull use one function to compare records, so a second sync with no new changes changes nothing (round-trip test).
 - A delete is a record with `deleted: true`. It stays, so the other devices learn about it.
 
+## A restored server
+After a restore from a backup, the server is older than the devices: it lacks the records that were sent after the copy was made, and its `rev` is lower. A device that asks for the records above its own `rev` would get nothing, and it would not send again what it had already sent. So the device checks each pull:
+- **A new `epoch`**: the server is another copy of the database. Every restore from a backup file makes a new epoch, because the file does not carry it.
+- **A `rev` below the device's own**: the same database was put back in time (D1 Time Travel keeps the epoch).
+
+Either way, the pull writes nothing. The device puts all of its records in the outbox, forgets the server's `rev` and `epoch`, pushes, and pulls from 0. The server keeps the newer copy of each record, so the records it lost come back, and the device gets every record of the server. A device with no stored epoch (the first sync, or the first one after this check was added) only stores it.
+
+The rev check alone is not enough: if another device sends records first, the server's `rev` can climb back to this device's value, and the restore goes unseen.
+
 ## The API (`src/api.js`)
 | Call | Answer |
 |---|---|
 | `GET /api/me` | `{ userId, email }` from the token |
-| `GET /api/changes?since=<rev>` | `{ rev, changes: { exercises, routines, sessions, settings } }`: every record of the user above `since` |
+| `GET /api/changes?since=<rev>` | `{ rev, epoch, changes: { exercises, routines, sessions, settings } }`: every record of the user above `since` |
 | `POST /api/changes` with `{ exercises?, routines?, sessions?, settings? }` | `{ written, rev }`: how many records won, and the user's rev after the push |
 
 - Errors are `{ error: <code> }`: 401 `not-logged-in`, 503 `not-configured` (no Access settings), 400 for a bad body, id, date or `since`, 403 `bad-origin`, 415 `not-json`, 413 for a body over 1 MB or a record over 100 KB.
@@ -48,6 +57,7 @@ Each API call has a time limit of 30 s (`CALL_TIMEOUT_MS`). A call with no answe
 - **Another account on one device.** The device keeps the account of its data (`owner`, from `GET /api/me`). Each sync checks it first: if another person logged in, the sync stops ("Otra cuenta: no se sincroniza"), so it never uploads the first person's data to the second account.
 - **Cerrar sesión** deletes the device copy, then opens the Access logout (`/cdn-cgi/access/logout`). With changes not yet uploaded, the dialog says that they are lost.
 - **Offline start.** The service worker serves the cached app files, so the app opens with no signal. It never caches a login page or an `/api` answer as an app file.
+- **New versions.** One cache holds one version: all app files, downloaded together when the worker installs, and served cache first. `VERSION` in `sw.js` is a hash of the app files (`npm run stamp-sw`; a repo test checks it), so each change of an app file makes a new worker. The browser looks for a new `sw.js` at each page load, and the app also asks when it comes back on screen. The new worker installs beside the old one and waits; the app shows "A new version of the app is ready" with **Update**, and the page reloads only after that tap, never in the middle of a set. If the app has not drawn its first screen after 8 s (a file failed to load), `start-check.js` says so and offers a reload.
 - **Device clocks.** `updatedAt` comes from the device clock. A phone clock that is very wrong can make an old edit win. The server rejects an `updatedAt` more than 1 day in the future.
 - **Free limits.** D1 free: 5 million rows read and 100,000 rows written per day, 500 MB per database. Since 2026-09-01, queries fail after the daily limit. A sync with no changes reads only the index on `(user_id, rev)`, so one user stays far below the limits.
 

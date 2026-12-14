@@ -1,12 +1,12 @@
 # gym-helper
 
-A small offline web app to plan and log gym sessions, on an Android phone and on a computer, with the same data on both. It replaces a personal training spreadsheet. The app is in Rioplatense Spanish; the code and docs are in English.
+A small offline web app to plan and log gym sessions, on an Android phone and on a computer, with the same data on both. It replaces a personal training spreadsheet. The app is in English or in Rioplatense Spanish (a choice in Settings; English is the default); the code and docs are in English.
 
 **Status:** the screens and the sync are built; the first deploy waits for the Cloudflare setup in [`docs/design/deploy.md`](docs/design/deploy.md). Only invited people can use it (Cloudflare Access).
 
 ## How it works
 - The app is plain HTML, CSS and JavaScript, with no build step. It works offline and saves each change on the device first.
-- One Cloudflare Worker serves the app and a small sync API. The data is in Cloudflare D1. Cloudflare Access handles the login.
+- One Cloudflare Worker serves the app and a small sync API. The data is in Cloudflare D1, with a daily copy in a private R2 bucket ([`docs/design/backup.md`](docs/design/backup.md)). Cloudflare Access handles the login.
 - Details: [`docs/design/`](docs/design/index.md). The order of the work: [`docs/design/build-order.md`](docs/design/build-order.md).
 
 ## Develop

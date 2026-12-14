@@ -14,19 +14,20 @@ An offline web app (PWA) to plan and log gym sessions, for a small group of invi
 
 ## Commands
 - `npm ci`, then `npm test` (vitest).
+- After a change to a file in `public/`, run `npm run stamp-sw`: it writes the hash of the app files into `public/sw.js`. Phones install a new version only when `sw.js` changes, and `npm test` fails while the hash is out of date.
 - `npm run test:screens`: Playwright on `wrangler dev`, at 360×800 and 1280×800. Once: `npx playwright install chromium`. Wrangler needs Node 22.19 or newer.
 - `python3 -I -m unittest discover -s tools/import -t tools/import`: the tests of the sheet import (standard library only).
 - Run the app: `npx wrangler dev`. Without the Access settings the API answers 503, and the screens still work on the device data.
 - Mockup: serve `docs/design/mockup/` with any static server, for example `python3 -m http.server`. It needs the owner's `*.local.js` files; without them it shows a note.
 
 ## Rules for the code
-- The user id comes only from the verified Cloudflare Access token, never from the URL or the body. Every query goes through the one data-access module, which adds `user_id`. Details: `docs/design/sync.md`.
+- The user id comes only from the verified Cloudflare Access token, never from the URL or the body. Every query goes through the one data-access module, which adds `user_id`. Details: `docs/design/sync.md`. The one exception is the daily backup, `src/backup.js`: it runs only from the cron trigger and writes only to the private bucket (`docs/design/backup.md`). R2 bills above its free tier and has no spending cap: the backup must never use 10% of the free tier, and `BACKUP_LIMITS` and its tests enforce that. Any new use of the bucket must fit the same budget.
 - Put user text on screen with `textContent` or DOM nodes, never with `innerHTML`.
 - The phone gets no framework and no npm package at run time: only our code and the copied `idb` and `uPlot`. The first screen stays under 60 KB gzip.
 - Data rules (dumbbell weight is the total of both, moving pulley is the stack / 2, fixed reps): `docs/design/index.md`.
 
 ## UI and docs
-- UI text is Rioplatense Spanish with vos ("Tocá", "Elegí"); "celular", "computadora". Visual rules: `DESIGN.md`. Screens: `docs/design/screens.md`.
+- The UI comes in English (the default) and in Rioplatense Spanish with vos ("Tocá", "Elegí"; "celular", "computadora"). Every UI text goes in both tables, `public/js/lang/en.js` and `public/js/lang/es-AR.js`, and code shows it with `t(key)` from `public/js/i18n.js`. `test/logic/i18n.test.js` fails when a key is missing in one table. The one exception is `public/js/start-check.js`, which must run when the app modules fail, so it carries its own two texts. Visual rules: `DESIGN.md`. Screens: `docs/design/screens.md`.
 - Docs are in English. No em dash in docs or UI text.
 
 ## CI and deploy

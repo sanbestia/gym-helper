@@ -9,8 +9,8 @@ const plate = (page, label) => page.getByRole('button', { name: new RegExp(`^${l
 test('with no routines it says where they come from', async ({ page }) => {
   const response = await page.goto('/');
   expect(response.headers()['content-security-policy']).toContain("require-trusted-types-for 'script'");
-  await expect(page.getByText('Todavía no tenés rutinas')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ir a Rutinas' })).toBeVisible();
+  await expect(page.getByText('You have no routines yet')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Go to Routines' })).toBeVisible();
 });
 
 test('starts the next routine in the rotation, with the first exercise open', async ({ page }) => {
@@ -66,8 +66,8 @@ test('a new screen opens at its top, not at the place where the last one was scr
   const scrollY = () => page.evaluate(() => window.scrollY);
   for (const [from, to] of [['Nueva sesión', 'Registro'], ['Registro', 'Nueva sesión']]) {
     await expect(page.locator('#title')).toHaveText(from);
-    await scrollToBottom(page);
-    await expect.poll(scrollY).toBeGreaterThan(300);
+    // Registro loads the first time it opens, so the page grows after its title shows.
+    await expect.poll(async () => { await scrollToBottom(page); return scrollY(); }).toBeGreaterThan(300);
     await page.getByRole('link', { name: to }).click();
     await expect(page.locator('#title')).toHaveText(to);
     expect(await scrollY()).toBe(0);
@@ -221,4 +221,63 @@ test('after one visit the app starts with no network', async ({ page, context, p
   await page.reload();
   await expect(page.locator('.day-name')).toHaveText('Rutina A');
   await context.setOffline(false);
+});
+
+// Mark the first set, then move the start day of the open session to yesterday.
+async function leaveOpenSinceYesterday(page) {
+  await openWith(page, plan);
+  await plate(page, 'Serie 1').click();
+  const yesterday = await page.evaluate(async () => {
+    const day = new Date(Date.now() - 86_400_000).toLocaleDateString('sv');
+    const db = await new Promise((resolve) => { const req = indexedDB.open('gym-helper'); req.onsuccess = () => resolve(req.result); });
+    const store = db.transaction('meta', 'readwrite').objectStore('meta');
+    await new Promise((resolve) => { store.get('draft').onsuccess = (e) => { store.put({ ...e.target.result, day }, 'draft').onsuccess = resolve; }; });
+    db.close();
+    return day;
+  });
+  await page.reload();
+  return yesterday;
+}
+
+test('a session left open since yesterday is saved with its own day', async ({ page }) => {
+  const yesterday = await leaveOpenSinceYesterday(page);
+  await expect(page.getByText(/^Tenés una sesión sin terminar del /)).toBeVisible();
+  await page.getByRole('button', { name: 'Guardarla con esa fecha' }).click();
+  await expect(page.getByText('Sesión guardada.')).toBeVisible();
+  await expect.poll(async () => (await readTable(page, 'sessions')).some((s) => s.date === yesterday)).toBe(true);
+  await expect(page.getByText(/sesión sin terminar/)).toHaveCount(0);
+});
+
+test('a session left open since yesterday can be discarded, and the discard undone', async ({ page }) => {
+  await leaveOpenSinceYesterday(page);
+  await page.getByRole('button', { name: 'Descartarla' }).click();
+  await expect(page.getByText(/^Tenés una sesión sin terminar/)).toHaveCount(0);
+  await expect(plate(page, 'Serie 1')).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(page.getByText(/^Tenés una sesión sin terminar/)).toBeVisible();
+  await expect(plate(page, 'Serie 1')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('on a phone, the rotation count stays on the line of the word before it', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'the line breaks only on a narrow screen');
+  await openWith(page, plan);
+  const lines = await page.locator('.day-head .muted').evaluate((p) => {
+    const text = p.firstChild;
+    const at = text.data.indexOf('·');
+    const range = document.createRange();
+    const lineOf = (from, to) => { range.setStart(text, from); range.setEnd(text, to); return Math.round(range.getClientRects()[0].top); };
+    const wordBefore = text.data.lastIndexOf(' ', at - 2) + 1;
+    return { word: lineOf(wordBefore, at - 1), count: lineOf(at, text.data.length) };
+  });
+  expect(lines.count).toBe(lines.word);
+});
+
+test('on a short screen the progress bar scrolls away with the page', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 360 });
+  await openWith(page, plan);
+  const bar = page.getByRole('progressbar', { name: '0 de 8 series' });
+  await expect(bar).toBeInViewport();
+  await scrollToBottom(page);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+  await expect(bar).not.toBeInViewport();
 });

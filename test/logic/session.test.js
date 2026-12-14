@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { applyChanges, shapeChanges } from '../../public/js/shared/routine-changes.js';
-import { changeSetCount, defaultItem, isFinished, lastTimeOf, progress, routineShape, sessionProgress, sessionRecord, startDraft } from '../../public/js/session.js';
+import { changeSetCount, defaultItem, isFinished, lastTimeOf, progress, routineShape, sessionProgress, sessionRecord, startDraft, unfinishedDay } from '../../public/js/session.js';
 import { exercises, routineA, session } from './sample-plan.js';
 
 const names = { 'press-banca': 'Press de banca', 'remo-mancuernas': 'Remo con mancuernas', intervalos: 'Intervalos' };
@@ -76,4 +76,16 @@ describe('last time and new exercises', () => {
     expect(defaultItem(exercises.dominadas, history)).toMatchObject({ trial: true, sets: [{ kg: null, reps: 10 }, { kg: null, reps: 10 }, { kg: null, reps: 10 }] });
     expect(defaultItem(exercises.intervalos, []).cardio.sets).toEqual([{ kmh: 8, min: 10 }]);
   });
+});
+
+test('a session left open on an earlier day keeps its start day, and only a marked one waits for the user', () => {
+  const draft = startDraft(routineA(), '2026-12-13');
+  expect(draft.day).toBe('2026-12-13');
+  expect(unfinishedDay(draft, '2026-12-14')).toBeNull();
+  draft.items[0].done[0] = true;
+  expect(unfinishedDay(draft, '2026-12-13')).toBeNull();
+  expect(unfinishedDay(draft, '2026-12-14')).toBe('2026-12-13');
+  // A draft from before the start day was stored has no day, and never waits.
+  delete draft.day;
+  expect(unfinishedDay(draft, '2026-12-14')).toBeNull();
 });
