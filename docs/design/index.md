@@ -22,7 +22,7 @@ A small offline web app (PWA) that replaces the owner's routine sheet (an xlsx f
 - Login: **Sign in with Google**, with an emailed code as the backup, for an allow-list of exact emails; the session lasts 1 month. No login code in the app. Opening the app to any Google account is a one-rule change in Access, but it needs the larger version's changes first: the user limit, abuse limits, the law and public pages (2026-12-14; setup in `deploy.md`, step 8).
 - Backup: **once a day, the whole database** is copied into a private Cloudflare R2 bucket by the Worker's cron trigger, and each copy is kept **90 days**. The backup never uses **10% of the R2 free tier**, by limits in the code and tests. After a restore, the devices send back what the copy lacks (2026-12-14; `backup.md`).
 - Simple app with tabs, close to the sheet. openGym was rejected as "too crowded".
-- Tabs: **Nueva sesión · Registro · Evolución · Rutinas · Músculos**, and Ajustes as a gear icon at the top right.
+- Tabs: **Nueva sesión · Registro · Evolución · Rutinas · Volumen**, and Ajustes as a gear icon at the top right. The fifth tab was called Músculos until 2026-12-15; the owner renamed it Volumen (English: Volume), the training term for the sets each muscle gets. "Carga" was rejected because in Spanish training texts it means the weight lifted. The route and the code keep the name `musculos`.
 - Phone: **Android, mid-range** ("not high end"): the app must not use many resources.
 - No rest timer for now.
 - Rules from the sheet that the app keeps: dumbbell weight is the total of both dumbbells; with a moving pulley, the logged weight is the stack weight / 2; fixed reps per set; no supersets.
@@ -34,7 +34,7 @@ A small offline web app (PWA) that replaces the owner's routine sheet (an xlsx f
 - The body map of Músculos uses the drawing of the owner's own muscle map page. Its origin is unknown, and the owner chose to use it freely (2026-12-12).
 - Coverage rule: every muscle is in 1 focused exercise or in 3 related exercises over the rotation. The app logic gets a function for it, tested with sample plans; the owner's own plan is checked in a private note (2026-12-12).
 - The owner's training plan is **private**: it is never in git. The exercise list is not private, but it goes into the repo only after it is expanded (2026-12-12).
-- Músculos flags muscles with 0 sets ("Sin trabajo") and fewer than 6 sets per rotation ("Poco"); the limit is editable (2026-12-11).
+- Volumen flags muscles with 0 sets ("Sin trabajo") and fewer than 6 sets per rotation ("Poco"); the limit is editable (2026-12-11).
 - Body-weight and timed exercises are done with body weight plus an optional extra weight, so their sets can carry extra kg (2026-12-12).
 - Nueva sesión has a progress bar for the whole session, always in view by default; Ajustes can let it scroll away or hide it (owner's idea of 2026-12-12, built 2026-12-14).
 - The app has a language choice in Ajustes: English (US), the default, and Spanish (Argentina, vos). The choice is a synced setting (2026-12-14).

@@ -43,7 +43,7 @@ export default {
   'view.registro': 'Log',
   'view.evolucion': 'Progress',
   'view.rutinas': 'Routines',
-  'view.musculos': 'Muscles',
+  'view.musculos': 'Volume',
   'view.ajustes': 'Settings',
   'shell.loading': 'Loading your routine…',
   'shell.sections': 'Sections',
@@ -288,7 +288,7 @@ export default {
   'evo.range': (from, fromDate, to, toDate) => `from ${from} (${fromDate}) to ${to} (${toDate})`,
   'evo.chartLabel': (measure, name, range, n) => `${measure} of ${name}: ${range}, ${plural(n, 'session', 'sessions')}.`,
 
-  // Muscles
+  // Volume
   'mus.all': 'All routines',
   'mus.routine': 'By routine',
   'mus.week': 'Last 7 days',
@@ -347,7 +347,7 @@ export default {
 
   // Settings
   'aj.badLimit': 'Enter a whole number from 1 to 50.',
-  'aj.musclesWarnings': 'Warnings in Muscles',
+  'aj.musclesWarnings': 'Warnings in Volume',
   'aj.limitLabel': 'Mark "Low" with fewer than this many sets per rotation',
   'aj.zeroIsNone': 'A muscle with 0 sets is always marked "No work".',
   'aj.progressBar': 'Progress bar',

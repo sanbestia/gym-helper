@@ -1,4 +1,4 @@
-// Músculos (docs/design/screens.md): which muscles the training works, and which ones it misses.
+// Volumen, route #musculos (docs/design/screens.md): which muscles the training works, and which ones it misses.
 // The body map and the list under it show the same numbers.
 import { fill, h, svg } from '../dom.js';
 import { localDay, longDate, muscleName, num, setsText } from '../format.js';

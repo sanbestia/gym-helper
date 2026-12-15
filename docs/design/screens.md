@@ -4,7 +4,7 @@ Visual rules: `/DESIGN.md`. Mockup: `docs/design/mockup/index.html`.
 
 ## Frame
 - **Top bar** (56 px): the screen title on the left. On the right: the sync status in a few words ("Sincronizado 19:42", "3 cambios sin subir", "Sin conexión") and the gear button for **Ajustes**.
-- **Bottom tab bar** (64 px + safe area): **Nueva sesión · Registro · Evolución · Rutinas · Músculos**. Each tab has an icon and a label. The current tab has a bar above its icon and bold text, so it is not shown by color alone.
+- **Bottom tab bar** (64 px + safe area): **Nueva sesión · Registro · Evolución · Rutinas · Volumen**. Each tab has an icon and a label. The current tab has a bar above its icon and bold text, so it is not shown by color alone.
 
 ## Nueva sesión
 Job: do today's workout and log each set with as few taps as possible.
@@ -54,7 +54,7 @@ Job: change the plan. This is the editing tab.
 - **Agregar ejercicio** dialog: a search field over the catalog, in two groups (En tus rutinas / Otros ejercicios), and **Crear «…»**. The create and **Editar ejercicio** form: name, kind (fixed after creation), what the weight means, the step, and the main and secondary muscles as checkboxes.
 - Changes apply from the next session. Past sessions do not change.
 
-## Músculos
+## Volumen (route `#musculos`)
 Job: see which muscles the training works, and which ones it misses.
 - Three views:
   - **Todas las rutinas** (first): the sets of each muscle in one full rotation (every routine once). A summary box: "1 músculo sin trabajo · 5 músculos con poco (menos de 6 series)", with the names. The list goes from fewest to most sets; each low muscle has a text badge "! Sin trabajo" (0 sets) or "! Poco" (below the limit), not only a color. The limit is in Ajustes (default 6, from Schoenfeld 2017).
@@ -66,7 +66,7 @@ Job: see which muscles the training works, and which ones it misses.
 ## Ajustes (gear button)
 - Sync status: last sync, changes waiting, or the last error in words. **Sincronizar ahora**. When the login expired: "Tu sesión venció" and **Volver a entrar**.
 - **Cuenta:** "Entraste como <email>" and **Cerrar sesión**, which deletes the data on this device first (it stays on the server). There is no token and no device setup: Cloudflare Access handles the login (see `sync.md`).
-- **Avisos en Músculos:** the "Poco" limit (sets per rotation).
+- **Avisos en Volumen:** the "Poco" limit (sets per rotation).
 - **Idioma:** English (default) / Español (Argentina). Each name is in its own language. The choice syncs to the other devices.
 - **Barra de progreso:** Fija abajo: siempre visible (default) / Solo al principio de la sesión / No mostrar.
 - **Exportar JSON** (exercises, routines and sessions, as one file).
