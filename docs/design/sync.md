@@ -29,6 +29,7 @@ The data on each device is the main copy (IndexedDB). The server copy in Cloudfl
 Each API call has a time limit of 30 s (`CALL_TIMEOUT_MS`). A call with no answer by then counts as offline, so a stalled gym network cannot keep "Sincronizando…" and a disabled **Sincronizar ahora** for minutes, nor hold the lock.
 
 - The unit of merge is one record (a session, a routine, an exercise). For the same record, the newest `updatedAt` wins. If the phone and the PC edit **the same routine** while both are offline, the older edit is lost. For one person this is rare, and the session records never conflict, because each session is written by one device.
+- A save that leaves a record as it was is not stored or pushed, and the record keeps its old `updatedAt`. A new time would let a stale copy win over a newer edit from another device: on 2026-12-15 a phone undid a routine edit this way, with a save that changed nothing.
 - Push and pull use one function to compare records, so a second sync with no new changes changes nothing (round-trip test).
 - A delete is a record with `deleted: true`. It stays, so the other devices learn about it.
 
