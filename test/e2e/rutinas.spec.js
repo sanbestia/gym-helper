@@ -79,11 +79,16 @@ test('Quitar has Deshacer, and Agregar ejercicio can create an exercise', async 
   await dialog.getByRole('button', { name: 'Crear «Vuelos laterales»' }).click();
   await expect(dialog.getByRole('heading')).toHaveText('Crear ejercicio');
   await expect(dialog.getByLabel('Nombre')).toHaveValue('Vuelos laterales');
-  await dialog.getByLabel('Qué significa el peso').selectOption('total de ambas mancuernas');
+  await expect(dialog.getByLabel('Salto de peso (kg)')).toHaveValue('2,5');
+  await dialog.getByLabel('Tipo').selectOption('time');
+  await expect(dialog.getByLabel('Salto de tiempo (s)')).toHaveValue('5');
+  await dialog.getByLabel('Tipo').selectOption('kg');
+  await expect(dialog.getByLabel('Cómo anotás el peso')).toContainText('Las dos mancuernas sumadas');
+  await dialog.getByLabel('Cómo anotás el peso').selectOption('total de ambas mancuernas');
   await dialog.getByRole('group', { name: 'Músculos principales' }).getByLabel('Deltoides lateral').check();
   await dialog.getByRole('button', { name: 'Guardar ejercicio' }).click();
   await expect(page.locator('.sort-row .t')).toHaveText(['Sentadilla', 'Dominadas', 'Plancha', 'Vuelos laterales']);
-  await expect(page.locator('.sort-row').last()).toContainText('total de ambas mancuernas');
+  await expect(page.locator('.sort-row').last()).toContainText('las dos mancuernas sumadas');
 
   await page.goto('/#musculos');
   await expect(page.locator('#v-musculos')).not.toContainText('Sin trabajo: Deltoides lateral');
@@ -94,7 +99,9 @@ test('Editar ejercicio renames it everywhere and keeps its kind', async ({ page 
   await page.goto('/#rutinas/rutina-b');
   await page.locator('.sort-row').filter({ hasText: 'Dominadas' }).getByRole('button', { name: 'Editar ejercicio' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('Tipo')).toBeDisabled();
+  await expect(dialog.getByRole('combobox', { name: 'Tipo' })).toHaveCount(0);
+  await expect(dialog.locator('#f-kind')).toHaveText('Peso corporal');
+  await expect(dialog.getByLabel('Salto de repeticiones')).toBeVisible();
   await dialog.getByLabel('Nombre').fill('');
   await dialog.getByRole('button', { name: 'Guardar ejercicio' }).click();
   await expect(dialog.getByRole('alert')).toHaveText('Poné un nombre.');

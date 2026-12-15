@@ -62,7 +62,7 @@ Every record has `id`, `updatedAt` (ISO time) and `deleted` (true or false).
 - `kind`: `kg` (weight × reps), `bw` (body weight × reps), `time` (seconds), `cardio` (km/h and minutes). The kind does not change after the first session, because the logged sets depend on it.
 - A `bw` set is `{"kg": null, "reps": 8}` and a `time` set is `{"seconds": 45, "kg": null}`. `kg` is the optional extra weight (a vest, a disc on the back): `null` means none, and the edit dialog saves 0 as `null`. The screens show it as "PC + 5 × 8" and "45 s + 5 kg".
 - `sheetNames`: the names of this exercise in the sheet, so its old sessions count as its history. The import map for the owner to check is private (`exercise-map.local.md`).
-- `means` is shown as a small note next to the weight: `total de ambas mancuernas`, `pila / 2 (polea móvil)`, `discos`, `máquina`, `peso corporal`.
+- `means` is shown as a small note next to the weight. The stored values are `total de ambas mancuernas`, `pila / 2 (polea móvil)`, `discos`, `máquina`, `peso corporal`; the screens show each one with its own text in the current language ("las dos mancuernas sumadas", "both dumbbells added").
 - `step` is the smallest change for that exercise (kg, or km/h for cardio). The import sets it from the history.
 - **Sets.** An item has any number of sets (1 or more), each with its own target. The user changes the number in Rutinas, or for one session in Nueva sesión.
 - **Cardio** has optional warm-up and cool-down (each with speed and time), 1 or more work sets (each with speed and time), and a rest between work sets (speed and time) that the app shows only when there are 2 or more work sets. Warm-up and cool-down look quieter than the work sets.

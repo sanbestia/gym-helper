@@ -5,7 +5,7 @@
 // switch, and the page reloads only when the user taps it.
 // VERSION is a hash of the app files: `npm run stamp-sw` writes it, and a repo test fails
 // when it is out of date, so every change of an app file makes a new version.
-const VERSION = '2ebff32817c9';
+const VERSION = '78e3dbc7dc4e';
 const CACHE = `app-${VERSION}`;
 const APP_FILES = [
   '/', '/manifest.webmanifest', '/icon.svg', '/css/app.css', '/css/uplot.css',

@@ -218,7 +218,7 @@ a.item { color: var(--text); text-decoration: none; }
 .last { font-size: 13px; margin: 8px 0 0; }
 .checks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
 .check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
-.check input { width: 20px; height: 20px; accent-color: var(--text); cursor: pointer; }
+.check input { width: 20px; height: 20px; flex: none; accent-color: var(--text); cursor: pointer; }
 /* Set count: "− 3 +" */
 .count { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .count span { flex: 1; color: var(--muted); font-size: 14px; }
@@ -326,7 +326,8 @@ html.sorting-page { overflow-anchor: none; user-select: none; -webkit-user-selec
 
 /* Ajustes form */
 .field { display: grid; gap: 4px; margin-bottom: 12px; }
-.field label { font-weight: 600; }
+.field label, .field-label { font-weight: 600; }
+.field-text { margin: 0; min-height: 48px; display: flex; align-items: center; }
 .field input { min-height: 48px; padding: 0 12px; border-radius: var(--r-input); background: var(--bg); border: 1px solid var(--line); }
 .status { background: var(--surface); border-radius: var(--r-block); padding: 12px 16px; margin: 12px 0; }
 .update-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border-radius: var(--r-block); padding: 8px 8px 8px 16px; margin: 12px 0; }

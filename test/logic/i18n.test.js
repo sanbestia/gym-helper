@@ -37,6 +37,7 @@ test('every text that the code asks for exists', () => {
     ...FEELS.map((feel) => `feel.${feel}`),
     ...MEANS.map(([, key]) => `means.${key}`),
     ...['kg', 'bw', 'time', 'cardio'].map((kind) => `kind.${kind}`),
+    ...['kg', 'bw', 'time', 'cardio'].map((kind) => `form.step.${kind}`),
     ...MUSCLES.map((m) => `muscle.${m.id}`),
     ...PERIODS.flatMap((p) => [`period.${p.key}`, `periodWords.${p.key}`]),
     ...['kg', 'bw', 'time', 'cardio'].flatMap((kind) => measuresFor(kind).map((m) => `measure.${m.key}`)),
