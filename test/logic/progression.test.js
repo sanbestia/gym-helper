@@ -81,10 +81,7 @@ describe('progressRoutine', () => {
 
   test('progresses only the cardio work sets', () => {
     const logged = {
-      items: [{
-        exercise: 'intervalos', feel: 'facil',
-        sets: [{ part: 'warmup', kmh: 8, min: 5 }, { part: 'work', kmh: 12, min: 2 }, { part: 'work', kmh: 13, min: 2 }],
-      }],
+      items: [{ exercise: 'intervalos', feel: 'facil', sets: [{ kmh: 12, min: 2 }, { kmh: 13, min: 2 }] }],
     };
     const cardio = progressRoutine(routineA(), logged, exercises).items[2].cardio;
     expect(cardio.sets).toEqual([{ kmh: 12.5, min: 2 }, { kmh: 13.5, min: 2 }]);

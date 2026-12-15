@@ -93,6 +93,21 @@ export function sessionRecord(draft, { id, date, routineName, nameOf }) {
   return { id, deleted: false, routineId: draft.routineId, routineName, date, items };
 }
 
+// What the progression needs from a session: each exercise with a set done, its answer, and its
+// sets in their places, null for a set not done (cardio: the work sets only). With the places,
+// a skipped set keeps its own target and the sets after it do not move up.
+export function progressionInput(draft) {
+  const items = draft.items
+    .filter((item) => progress(item).done > 0)
+    .map((item) => ({ exercise: item.exercise, feel: item.feel, sets: setsInPlace(item) }));
+  return { items };
+}
+
+function setsInPlace(item) {
+  if (!item.cardio) return item.sets.map((s, i) => (item.done[i] ? { ...s } : null));
+  return item.cardio.sets.map((s, i) => (item.done[`s${i}`] ? { kmh: s.kmh, min: s.min } : null));
+}
+
 function doneSets(item) {
   if (!item.cardio) return item.sets.filter((_, i) => item.done[i]).map((s) => ({ ...s }));
   return cardioParts(item.cardio)
