@@ -44,14 +44,26 @@ export async function pickExercise(app, { exclude = new Set() } = {}) {
 export async function editExercise(app, exercise, presetName = '') {
   const start = exercise ?? { name: presetName, kind: 'kg', means: '', step: DEFAULT_STEP.kg, muscles: { p: [], s: [] } };
   const name = h('input', { id: 'f-name', autocomplete: 'off', value: start.name });
-  const kind = h('select', { id: 'f-kind', class: 'select', disabled: !!exercise },
-    KINDS.map((key) => h('option', { value: key, selected: key === start.kind }, t(`kind.${key}`))));
+  // The kind is chosen once: past sessions depend on it, so an existing exercise shows it as text.
+  const kind = exercise
+    ? h('p', { id: 'f-kind', class: 'field-text' }, t(`kind.${exercise.kind}`))
+    : h('select', { id: 'f-kind', class: 'select' },
+      KINDS.map((key) => h('option', { value: key, selected: key === start.kind }, t(`kind.${key}`))));
+  const kindLabel = exercise
+    ? h('span', { class: 'field-label' }, t('form.kind'))
+    : h('label', { for: 'f-kind' }, t('form.kind'));
   const stored = start.means ?? '';
   const means = h('select', { id: 'f-means', class: 'select' },
-    MEANS.map(([m]) => h('option', { value: m, selected: m === stored }, meansText(m))),
+    MEANS.map(([m]) => h('option', { value: m, selected: m === stored }, capitalized(meansText(m)))),
     !MEANS.some(([m]) => m === stored) && h('option', { value: stored, selected: true }, stored));
   const step = h('input', { id: 'f-step', inputmode: 'decimal', autocomplete: 'off', value: num(start.step ?? 0) });
-  if (!exercise) kind.onchange = () => { step.value = num(DEFAULT_STEP[kind.value]); };
+  const stepLabel = h('label', { for: 'f-step' }, t(`form.step.${start.kind}`));
+  if (!exercise) {
+    kind.onchange = () => {
+      step.value = num(DEFAULT_STEP[kind.value]);
+      stepLabel.textContent = t(`form.step.${kind.value}`);
+    };
+  }
   const byName = [...MUSCLES].sort((a, b) => muscleName(a.id).localeCompare(muscleName(b.id)));
   const boxes = (role) => byName.map((m) => h('label', { class: 'check' },
     h('input', { type: 'checkbox', name: role, value: m.id, checked: start.muscles[role].includes(m.id) }), ` ${muscleName(m.id)}`));
@@ -66,10 +78,9 @@ export async function editExercise(app, exercise, presetName = '') {
   };
   const answer = await openDialog(exercise ? t('form.edit') : t('form.create'), [
     h('div', { class: 'field' }, h('label', { for: 'f-name' }, t('form.name')), name),
-    h('div', { class: 'field' }, h('label', { for: 'f-kind' }, t('form.kind')), kind,
-      exercise && h('p', { class: 'muted' }, t('form.kindFixed'))),
+    h('div', { class: 'field' }, kindLabel, kind, exercise && h('p', { class: 'muted' }, t('form.kindFixed'))),
     h('div', { class: 'field' }, h('label', { for: 'f-means' }, t('form.means')), means),
-    h('div', { class: 'field' }, h('label', { for: 'f-step' }, t('form.step')), step),
+    h('div', { class: 'field' }, stepLabel, step, h('p', { class: 'muted' }, t('form.stepHint'))),
     h('fieldset', { class: 'mus-pick' }, h('legend', {}, t('form.main')), h('div', { class: 'check-grid' }, main)),
     h('fieldset', { class: 'mus-pick' }, h('legend', {}, t('form.secondary')), h('div', { class: 'check-grid' }, secondary)),
     h('div', { class: 'row-actions' }, submitButton('save', t('form.save'), 'btn primary'), submitButton('cancel', t('cancel'))),
@@ -87,6 +98,9 @@ export async function editExercise(app, exercise, presetName = '') {
   await app.saveRecords('exercises', [record]);
   return record.id;
 }
+
+// A list option starts with a capital; the same text stays lower case inside a sentence ("Peso: …").
+const capitalized = (text) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
 // An id from the name ("Press de banca" → "press-de-banca"), unique among all exercises.
 function newId(app, name) {

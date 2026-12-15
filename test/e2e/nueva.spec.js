@@ -19,7 +19,7 @@ test('starts the next routine in the rotation, with the first exercise open', as
   await expect(page.getByText('Siguiente en la rotación · 2 de 2')).toBeVisible();
   await expect(page.getByText(/Última vez: mar 8 dic/)).toBeVisible();
   await expect(page.getByText('La última vez (mar 8 dic): 40 × 10 · 40 × 9')).toBeVisible();
-  await expect(page.getByText('Peso: discos')).toBeVisible();
+  await expect(page.getByText('Peso: solo los discos (sin barra ni carro)')).toBeVisible();
   await expect(plate(page, 'Serie 1')).toContainText('Tocá al terminar');
 });
 
