@@ -34,7 +34,7 @@ Every record has `id`, `updatedAt` (ISO time) and `deleted` (true or false).
     "sets":[{"part":"warmup","kmh":8,"min":5},{"part":"work","kmh":12,"min":2},{"part":"work","kmh":12,"min":2}]}
  ]}
 ```
-- `routineName` and each item's `name` are **snapshots**: the names on the day of the session. A later rename or delete of the routine or the exercise does not change them (owner's decision, 2026-12-11). `routineId` can point to a deleted routine, or be `null` for the sessions imported from the sheet.
+- `routineName` and each item's `name` are **snapshots**: the names on the day of the session. A later rename or delete of the routine or the exercise does not change them (owner's decision, 2026-12-11). One exception: the screens show a built-in exercise with its catalog name, which follows the language (owner's decision, 2026-12-15). `routineId` can point to a deleted routine, or be `null` for the sessions imported from the sheet.
 - `items` holds only the exercises that the user did. An exercise with no set done is not saved. Cardio is an item like the others, so a session without cardio has no cardio.
 - A set is in `sets` only if the user marked it done. Its numbers are the target, or the numbers the user entered with a long press. A cardio set has `part`: `warmup`, `work` or `cooldown`. The rest between sets is not logged.
 - **Edit** a past session: save the full session again with the same `id` and a newer `updatedAt`.
@@ -58,7 +58,10 @@ Every record has `id`, `updatedAt` (ISO time) and `deleted` (true or false).
          "cooldown":{"on":true,"kmh":8,"min":3}}}],
     "updatedAt":"...","deleted":false}]}
 ```
-- **Exercise catalog.** One list of exercises. A routine item points to a catalog id, so one exercise can be in several routines and its history stays in one place. The import adds every exercise name of the sheet to the catalog. The user adds more with **Crear ejercicio**.
+- **Exercise catalog.** One list of exercises. A routine item points to a catalog id, so one exercise can be in several routines and its history stays in one place. The list has two parts:
+  - **Built-in exercises** (`public/js/catalog.js`), the same for every user: id, kind, main and secondary muscles, and a default step and weight note. Their names are in the language tables (`ex.<id>`), so they follow the language. The name, the kind and the muscles are fixed. The user changes only `step` and `means`, which depend on the gym; that edit saves a record with the built-in's id. A built-in needs no record until then. A stored record of a built-in keeps only `step`, `means`, `sheetNames` and `deleted` in use; its older `name` and `muscles` stay only as a name to search by.
+  - **The user's own exercises**, made with **Crear ejercicio** or by the sheet import when no built-in fits. All their fields can change, except the kind. A new one gets an id that starts with `u-`, so it never meets the id of a built-in, also of one that a later version adds.
+  - Some built-in ids are older than the catalog: they are the ids of the sheet import, kept so that past sessions and routines still point to them. A new built-in must not take the id of an exercise that a user made.
 - `kind`: `kg` (weight × reps), `bw` (body weight × reps), `time` (seconds), `cardio` (km/h and minutes). The kind does not change after the first session, because the logged sets depend on it.
 - A `bw` set is `{"kg": null, "reps": 8}` and a `time` set is `{"seconds": 45, "kg": null}`. `kg` is the optional extra weight (a vest, a disc on the back): `null` means none, and the edit dialog saves 0 as `null`. The screens show it as "PC + 5 × 8" and "45 s + 5 kg".
 - `sheetNames`: the names of this exercise in the sheet, so its old sessions count as its history. The import map for the owner to check is private (`exercise-map.local.md`).

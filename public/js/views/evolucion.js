@@ -1,4 +1,5 @@
 // Evolución (docs/design/screens.md): how each exercise changed, and how exercises compare.
+import { searchNames } from '../catalog.js';
 import { drawChart } from '../chart.js';
 import { fill, h } from '../dom.js';
 import { changeWords, exercisePoints, inPeriod, measuresFor, PERIODS, breaks } from '../evolution.js';
@@ -55,10 +56,10 @@ function list(root, app) {
 function exerciseRows(app) {
   const query = fold(state.query.trim());
   const sessions = app.liveSessions();
-  const rows = app.data.exercises
+  const rows = app.exercises()
     .map((exercise) => ({ exercise, points: exercisePoints(exercise.id, sessions), routines: routinesWith(app, exercise.id) }))
     .filter(({ exercise, points, routines }) => (points.length || routines.length)
-      && (!query || [exercise.name, ...(exercise.sheetNames ?? [])].some((n) => fold(n).includes(query)))
+      && (!query || searchNames(exercise).some((n) => fold(n).includes(query)))
       && (state.filter === 'all' || (state.filter === 'routines' ? routines.length : routines.some((r) => r.id === state.filter))))
     .sort((a, b) => (b.points.at(-1)?.date ?? '').localeCompare(a.points.at(-1)?.date ?? '') || a.exercise.name.localeCompare(b.exercise.name));
   const inRoutines = rows.filter((r) => r.routines.length), outside = rows.filter((r) => !r.routines.length);
