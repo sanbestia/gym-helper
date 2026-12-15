@@ -97,7 +97,7 @@ const ENTRIES = [
   ['elevacion-de-talones-sentado-en-maquina', 'kg', ['calves'], []],
   // Core
   ['crunch-abdominal', 'bw', ['abs'], ['obliques'], BODY],
-  ['abdominal-crunch-en-banca-con-pesa', 'kg', ['abs'], ['obliques']],
+  ['abdominal-crunch-en-banca-con-pesa', 'kg', ['abs', 'hip_flexors'], ['obliques']],
   ['abdominal-crunch-en-maquina-x', 'kg', ['abs'], ['obliques']],
   ['crunch-en-polea-alta-con-cuerda', 'kg', ['abs'], ['obliques']],
   ['ruedita', 'bw', ['abs'], ['obliques', 'lats'], BODY],

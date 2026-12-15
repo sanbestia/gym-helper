@@ -454,7 +454,7 @@ export default {
   'ex.elevacion-de-talones-de-pie-en-maquina': 'Standing calf raise machine',
   'ex.elevacion-de-talones-sentado-en-maquina': 'Seated calf raise machine',
   'ex.crunch-abdominal': 'Crunch',
-  'ex.abdominal-crunch-en-banca-con-pesa': 'Weighted bench crunch',
+  'ex.abdominal-crunch-en-banca-con-pesa': 'Decline weighted sit-up',
   'ex.abdominal-crunch-en-maquina-x': 'Machine crunch',
   'ex.crunch-en-polea-alta-con-cuerda': 'Kneeling cable crunch, rope',
   'ex.ruedita': 'Ab wheel rollout',
