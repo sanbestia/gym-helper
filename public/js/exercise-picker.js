@@ -1,12 +1,12 @@
 // The exercise search (docs/design/screens.md, Rutinas) and the form that creates or edits an
 // exercise. Nueva sesión and Rutinas both use them.
+import { builtInRecord, DEFAULT_STEP, loadAllNames, searchNames } from './catalog.js';
 import { $, h, openDialog, submitButton } from './dom.js';
 import { fold, MEANS, meansText, muscleName, num, parseNum } from './format.js';
 import { t } from './i18n.js';
 import { MUSCLES } from './shared/muscles.js';
 
 const KINDS = ['kg', 'bw', 'time', 'cardio'];
-const DEFAULT_STEP = { kg: 2.5, bw: 1, time: 5, cardio: 0.5 };
 const CREATE = 'create:';
 
 // Resolves with the id of the chosen (or new) exercise, or null. `exclude` is a Set of ids.
@@ -21,7 +21,7 @@ export async function pickExercise(app, { exclude = new Set() } = {}) {
   const showMatches = () => {
     const query = fold(search.value.trim());
     const found = app.liveExercises()
-      .filter((ex) => !exclude.has(ex.id) && (!query || [ex.name, ...(ex.sheetNames ?? [])].some((n) => fold(n).includes(query))))
+      .filter((ex) => !exclude.has(ex.id) && (!query || searchNames(ex).some((n) => fold(n).includes(query))))
       .sort((a, b) => a.name.localeCompare(b.name));
     const used = found.filter((ex) => routinesOf(ex.id).length), other = found.filter((ex) => !routinesOf(ex.id).length);
     results.replaceChildren(
@@ -32,6 +32,8 @@ export async function pickExercise(app, { exclude = new Set() } = {}) {
   };
   search.oninput = showMatches;
   showMatches();
+  // A failed load leaves the search on the names of the current language.
+  loadAllNames().then(() => { if (search.value.trim()) showMatches(); }, () => {});
   const answer = await openDialog(t('picker.title'), [
     h('div', { class: 'field' }, h('label', { for: 'ex-q' }, t('picker.search')), search),
     create, results, submitButton('cancel', t('cancel'), 'btn wide'),
@@ -41,56 +43,104 @@ export async function pickExercise(app, { exclude = new Set() } = {}) {
 }
 
 // Create (exercise null) or edit an exercise. Resolves with its id, or null when cancelled.
+// A built-in exercise has a fixed name, kind and muscles, so its form has only the fields
+// that depend on the gym (catalog.js).
 export async function editExercise(app, exercise, presetName = '') {
+  if (exercise?.builtIn) return editBuiltIn(app, exercise);
   const start = exercise ?? { name: presetName, kind: 'kg', means: '', step: DEFAULT_STEP.kg, muscles: { p: [], s: [] } };
   const name = h('input', { id: 'f-name', autocomplete: 'off', value: start.name });
-  const kind = h('select', { id: 'f-kind', class: 'select', disabled: !!exercise },
-    KINDS.map((key) => h('option', { value: key, selected: key === start.kind }, t(`kind.${key}`))));
-  const stored = start.means ?? '';
-  const means = h('select', { id: 'f-means', class: 'select' },
-    MEANS.map(([m]) => h('option', { value: m, selected: m === stored }, meansText(m))),
-    !MEANS.some(([m]) => m === stored) && h('option', { value: stored, selected: true }, stored));
-  const step = h('input', { id: 'f-step', inputmode: 'decimal', autocomplete: 'off', value: num(start.step ?? 0) });
-  if (!exercise) kind.onchange = () => { step.value = num(DEFAULT_STEP[kind.value]); };
+  // The kind is chosen once: past sessions depend on it, so an existing exercise shows it as text.
+  const kind = exercise
+    ? h('p', { id: 'f-kind', class: 'field-text' }, t(`kind.${exercise.kind}`))
+    : h('select', { id: 'f-kind', class: 'select' },
+      KINDS.map((key) => h('option', { value: key, selected: key === start.kind }, t(`kind.${key}`))));
+  const kindLabel = exercise
+    ? h('span', { class: 'field-label' }, t('form.kind'))
+    : h('label', { for: 'f-kind' }, t('form.kind'));
+  const gym = gymFields(start);
+  if (!exercise) kind.onchange = () => gym.setKind(kind.value);
   const byName = [...MUSCLES].sort((a, b) => muscleName(a.id).localeCompare(muscleName(b.id)));
   const boxes = (role) => byName.map((m) => h('label', { class: 'check' },
     h('input', { type: 'checkbox', name: role, value: m.id, checked: start.muscles[role].includes(m.id) }), ` ${muscleName(m.id)}`));
   const main = boxes('p'), secondary = boxes('s');
   const picked = (labels) => labels.map((l) => l.firstChild).filter((box) => box.checked).map((box) => box.value);
 
-  const check = (value) => {
-    if (value !== 'save') return '';
-    if (!name.value.trim()) return t('form.needsName');
-    const n = parseNum(step.value);
-    return Number.isFinite(n) && n >= 0 ? '' : t('form.badStep');
-  };
+  const check = (value) => (value !== 'save' ? '' : (!name.value.trim() && t('form.needsName')) || gym.problem());
   const answer = await openDialog(exercise ? t('form.edit') : t('form.create'), [
     h('div', { class: 'field' }, h('label', { for: 'f-name' }, t('form.name')), name),
-    h('div', { class: 'field' }, h('label', { for: 'f-kind' }, t('form.kind')), kind,
-      exercise && h('p', { class: 'muted' }, t('form.kindFixed'))),
-    h('div', { class: 'field' }, h('label', { for: 'f-means' }, t('form.means')), means),
-    h('div', { class: 'field' }, h('label', { for: 'f-step' }, t('form.step')), step),
+    h('div', { class: 'field' }, kindLabel, kind, exercise && h('p', { class: 'muted' }, t('form.kindFixed'))),
+    gym.nodes,
     h('fieldset', { class: 'mus-pick' }, h('legend', {}, t('form.main')), h('div', { class: 'check-grid' }, main)),
     h('fieldset', { class: 'mus-pick' }, h('legend', {}, t('form.secondary')), h('div', { class: 'check-grid' }, secondary)),
-    h('div', { class: 'row-actions' }, submitButton('save', t('form.save'), 'btn primary'), submitButton('cancel', t('cancel'))),
+    formActions(),
   ], { check });
   if (answer !== 'save') return null;
 
   const mainIds = picked(main);
   const fields = {
-    name: name.value.trim(), means: means.value, step: parseNum(step.value),
+    name: name.value.trim(), ...gym.values(),
     muscles: { p: mainIds, s: picked(secondary).filter((id) => !mainIds.includes(id)) },
   };
   const record = exercise
-    ? { ...exercise, ...fields }
+    ? { ...app.storedExercise(exercise.id), ...fields }
     : { id: newId(app, fields.name), deleted: false, kind: kind.value, sheetNames: [], ...fields };
   await app.saveRecords('exercises', [record]);
   return record.id;
 }
 
-// An id from the name ("Press de banca" → "press-de-banca"), unique among all exercises.
+async function editBuiltIn(app, exercise) {
+  const gym = gymFields(exercise);
+  const fact = (label, text) => h('div', { class: 'field' }, h('span', { class: 'field-label' }, label), h('p', { class: 'field-fact' }, text));
+  const muscles = (ids) => (ids.length ? ids.map(muscleName).join(', ') : t('form.noMuscles'));
+  const check = (value) => (value === 'save' ? gym.problem() : '');
+  const answer = await openDialog(t('form.edit'), [
+    h('p', { class: 'muted' }, t('form.builtInFixed')),
+    fact(t('form.name'), exercise.name),
+    fact(t('form.kind'), t(`kind.${exercise.kind}`)),
+    fact(t('form.main'), muscles(exercise.muscles.p)),
+    fact(t('form.secondary'), muscles(exercise.muscles.s)),
+    gym.nodes,
+    formActions(),
+  ], { check });
+  if (answer !== 'save') return null;
+  await app.saveRecords('exercises', [builtInRecord(app.storedExercise(exercise.id), exercise, gym.values())]);
+  return exercise.id;
+}
+
+// How the weight is logged and the step: the two fields that every exercise has.
+function gymFields(start) {
+  const stored = start.means ?? '';
+  const means = h('select', { id: 'f-means', class: 'select' },
+    MEANS.map(([m]) => h('option', { value: m, selected: m === stored }, capitalized(meansText(m)))),
+    !MEANS.some(([m]) => m === stored) && h('option', { value: stored, selected: true }, stored));
+  const step = h('input', { id: 'f-step', inputmode: 'decimal', autocomplete: 'off', value: num(start.step ?? 0) });
+  const stepLabel = h('label', { for: 'f-step' }, t(`form.step.${start.kind}`));
+  return {
+    nodes: [
+      h('div', { class: 'field' }, h('label', { for: 'f-means' }, t('form.means')), means),
+      h('div', { class: 'field' }, stepLabel, step, h('p', { class: 'muted' }, t('form.stepHint'))),
+    ],
+    setKind(kind) {
+      step.value = num(DEFAULT_STEP[kind]);
+      stepLabel.textContent = t(`form.step.${kind}`);
+    },
+    problem() {
+      const n = parseNum(step.value);
+      return Number.isFinite(n) && n >= 0 ? '' : t('form.badStep');
+    },
+    values: () => ({ means: means.value, step: parseNum(step.value) }),
+  };
+}
+
+const formActions = () => h('div', { class: 'row-actions' }, submitButton('save', t('form.save'), 'btn primary'), submitButton('cancel', t('cancel')));
+
+// A list option starts with a capital; the same text stays lower case inside a sentence ("Peso: …").
+const capitalized = (text) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
+
+// An id from the name ("Press de banca" → "u-press-de-banca"), unique among all exercises. The
+// prefix keeps it apart from the ids of the built-ins, also from those that a later version adds.
 function newId(app, name) {
-  const base = fold(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'ejercicio';
+  const base = `u-${fold(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'ejercicio'}`;
   let id = base;
   for (let n = 2; app.exerciseById(id); n += 1) id = `${base}-${n}`;
   return id;

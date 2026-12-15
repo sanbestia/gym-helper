@@ -126,9 +126,9 @@ a.item { color: var(--text); text-decoration: none; }
 .done-row { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
 .done-row p { margin: 0; }
 .done-title { font-size: 24px; font-weight: 700; }
-.badge { width: 60px; height: 60px; flex: none; }
-.badge .disc { fill: var(--bg); }
-.badge .tick { fill: none; stroke: var(--ok); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; }
+.done-badge { width: 60px; height: 60px; flex: none; }
+.done-badge .disc { fill: var(--bg); }
+.done-badge .tick { fill: none; stroke: var(--ok); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; }
 /* The two moments with motion (DESIGN.md): an exercise with all its sets done, and the whole
    session done. Each plays once, on the draw after the mark. */
 .ex.just-done { animation: ring .7s ease-out; }
@@ -136,7 +136,7 @@ a.item { color: var(--text); text-decoration: none; }
 .bar-seg.just-done .bar-trk { animation: bump .45s ease-out; }
 .bar-seg.just-done .bar-trk i { animation: whiten .5s ease-out; }
 .bar-seg.just-done .spark { animation: fly .8s .05s cubic-bezier(.2, .8, .4, 1); }
-.celebrate .badge { animation: pop .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+.celebrate .done-badge { animation: pop .5s cubic-bezier(.3, 1.5, .5, 1) both; }
 .celebrate .tick { animation: draw .35s .3s ease-out both; }
 .celebrate .done-text { animation: rise .3s .15s ease-out both; }
 @keyframes ring { from { outline: 2px solid rgb(127 209 139 / .9); outline-offset: 0; } to { outline: 2px solid rgb(127 209 139 / 0); outline-offset: 12px; } }
@@ -218,7 +218,7 @@ a.item { color: var(--text); text-decoration: none; }
 .last { font-size: 13px; margin: 8px 0 0; }
 .checks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
 .check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
-.check input { width: 20px; height: 20px; accent-color: var(--text); cursor: pointer; }
+.check input { width: 20px; height: 20px; flex: none; accent-color: var(--text); cursor: pointer; }
 /* Set count: "− 3 +" */
 .count { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .count span { flex: 1; color: var(--muted); font-size: 14px; }
@@ -326,7 +326,9 @@ html.sorting-page { overflow-anchor: none; user-select: none; -webkit-user-selec
 
 /* Ajustes form */
 .field { display: grid; gap: 4px; margin-bottom: 12px; }
-.field label { font-weight: 600; }
+.field label, .field-label { font-weight: 600; }
+.field-text { margin: 0; min-height: 48px; display: flex; align-items: center; }
+.field-fact { margin: 0; }
 .field input { min-height: 48px; padding: 0 12px; border-radius: var(--r-input); background: var(--bg); border: 1px solid var(--line); }
 .status { background: var(--surface); border-radius: var(--r-block); padding: 12px 16px; margin: 12px 0; }
 .update-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border-radius: var(--r-block); padding: 8px 8px 8px 16px; margin: 12px 0; }
@@ -372,7 +374,7 @@ dialog.tall { max-height: 90dvh; }
 @media (prefers-reduced-motion: reduce) {
   .btn:active { transform: none; }
   .plate.holding::after { animation: none; width: 100%; }
-  .just-done, .just-done .ex-sum, .just-done .bar-trk, .just-done .bar-trk i, .just-done .spark, .celebrate .badge, .celebrate .tick, .celebrate .done-text { animation: none; }
+  .just-done, .just-done .ex-sum, .just-done .bar-trk, .just-done .bar-trk i, .just-done .spark, .celebrate .done-badge, .celebrate .tick, .celebrate .done-text { animation: none; }
   .sorting > .sort-row:not(.dragging) { transition: none; }
 }
 

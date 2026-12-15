@@ -31,10 +31,11 @@ A small offline web app (PWA) that replaces the owner's routine sheet (an xlsx f
 - A session is a copy of its routine; at the end, a dialog offers to save the shape changes in the routine (2026-12-11).
 - Cardio is a list of sets with speed and time, optional warm-up and cool-down, and a rest (speed and time) between sets (2026-12-11).
 - Past sessions keep the routine name of their day (2026-12-11).
-- The body map of Músculos uses the drawing of the owner's own muscle map page. Its origin is unknown, and the owner chose to use it freely (2026-12-12).
+- The body map of Volumen uses the drawing of the owner's own muscle map page. Its origin is unknown, and the owner chose to use it freely (2026-12-12).
 - Coverage rule: every muscle is in 1 focused exercise or in 3 related exercises over the rotation. The app logic gets a function for it, tested with sample plans; the owner's own plan is checked in a private note (2026-12-12).
 - The owner's training plan is **private**: it is never in git. The exercise list is not private, but it goes into the repo only after it is expanded (2026-12-12).
 - Volumen flags muscles with 0 sets ("Sin trabajo") and fewer than 6 sets per rotation ("Poco"); the limit is editable (2026-12-11).
+- **Built-in exercises** (2026-12-15): the app comes with a catalog of exercises whose name, kind and muscles are fixed, in English and Spanish. The user changes only the step and how the weight is logged. Only the exercises that a user makes can be fully edited. The owner's exercises that match a built-in became built-ins (the owner named the unclear ones); the others stay the owner's own.
 - Body-weight and timed exercises are done with body weight plus an optional extra weight, so their sets can carry extra kg (2026-12-12).
 - Nueva sesión has a progress bar for the whole session, always in view by default; Ajustes can let it scroll away or hide it (owner's idea of 2026-12-12, built 2026-12-14).
 - The app has a language choice in Ajustes: English (US), the default, and Spanish (Argentina, vos). The choice is a synced setting (2026-12-14).

@@ -2,6 +2,7 @@
 import { $, fill, h } from './dom.js';
 import { DB_NAME, deleteMeta, getMeta, loadAll, openStore, saveLocal, setMeta, stamp } from './db.js';
 import { deleteDB } from './vendor/idb.js';
+import { resolveExercises } from './catalog.js';
 import { localDay, syncText } from './format.js';
 import { DEFAULT_LANGUAGE, language, setLanguage, t } from './i18n.js';
 import { progressRoutine } from './shared/progression.js';
@@ -36,11 +37,23 @@ class App {
 
   liveRoutines() { return live(this.data.routines).sort((a, b) => a.order - b.order); }
   liveSessions() { return live(this.data.sessions); }
-  liveExercises() { return live(this.data.exercises); }
+  // The built-in exercises with the user's own (catalog.js). The list is made again only when
+  // the stored exercises or the language change.
+  exercises() {
+    if (this.resolved?.from !== this.data.exercises || this.resolved.lang !== language()) {
+      this.resolved = { from: this.data.exercises, lang: language(), list: resolveExercises(this.data.exercises) };
+    }
+    return this.resolved.list;
+  }
+  liveExercises() { return live(this.exercises()); }
   routineById(id) { return this.liveRoutines().find((r) => r.id === id) ?? null; }
   // Deleted exercises too: past sessions and drafts still need their names.
-  exerciseById(id) { return this.data.exercises.find((ex) => ex.id === id) ?? null; }
-  exercisesById() { return Object.fromEntries(this.data.exercises.map((ex) => [ex.id, ex])); }
+  exerciseById(id) { return this.exercises().find((ex) => ex.id === id) ?? null; }
+  exercisesById() { return Object.fromEntries(this.exercises().map((ex) => [ex.id, ex])); }
+  // The record that the device stores for an exercise, if any (a built-in has one only after an edit).
+  storedExercise(id) { return this.data.exercises.find((ex) => ex.id === id) ?? null; }
+  // A session item keeps the name of its day; a built-in shows its catalog name, which follows the language.
+  itemName(item) { const exercise = this.exerciseById(item.exercise); return exercise?.builtIn ? exercise.name : item.name; }
   routineItem(routineId, exerciseId) { return this.routineById(routineId)?.items.find((it) => it.exercise === exerciseId) ?? null; }
   nextRoutineId() { return nextRoutineId(this.data.routines, this.data.sessions); }
   lowSets() { return this.data.settings.find((s) => s.id === 'muscles' && !s.deleted)?.lowSets ?? DEFAULT_LOW_SETS; }

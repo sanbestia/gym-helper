@@ -1,0 +1,58 @@
+import { afterEach, expect, test } from 'vitest';
+import { BUILT_INS, builtInRecord, DEFAULT_STEP, isBuiltIn, loadAllNames, resolveExercises, searchNames } from '../../public/js/catalog.js';
+import { setLanguage } from '../../public/js/i18n.js';
+import { MUSCLES } from '../../public/js/shared/muscles.js';
+
+afterEach(() => setLanguage('en'));
+const MUSCLE_IDS = new Set(MUSCLES.map((m) => m.id));
+const byId = (list, id) => list.find((ex) => ex.id === id);
+
+test('each built-in has a unique id, a kind and known muscles, with at least one main muscle', () => {
+  expect(new Set(BUILT_INS.map((ex) => ex.id)).size).toBe(BUILT_INS.length);
+  for (const ex of BUILT_INS) {
+    expect(Object.keys(DEFAULT_STEP), ex.id).toContain(ex.kind);
+    expect(ex.muscles.p.length, ex.id).toBeGreaterThan(0);
+    expect([...ex.muscles.p, ...ex.muscles.s].filter((m) => !MUSCLE_IDS.has(m)), ex.id).toEqual([]);
+    expect(ex.muscles.s.filter((m) => ex.muscles.p.includes(m)), ex.id).toEqual([]);
+    // The user's own exercises get ids that start with u- (exercise-picker.js), so they never meet a built-in.
+    expect(ex.id.startsWith('u-'), ex.id).toBe(false);
+  }
+});
+
+test('a built-in takes its name, kind and muscles from the catalog, and the step and weight note from the user', () => {
+  const stored = { id: 'dominadas', name: 'Dominadas viejas', kind: 'bw', step: 2, means: '', muscles: { p: ['abs'], s: [] }, sheetNames: ['Dominadas'], deleted: false };
+  const pullUp = byId(resolveExercises([stored]), 'dominadas');
+  expect(pullUp).toMatchObject({ name: 'Pull-up', kind: 'bw', step: 2, means: '', sheetNames: ['Dominadas'], builtIn: true });
+  expect(pullUp.muscles).toEqual(byId(BUILT_INS, 'dominadas').muscles);
+  expect(searchNames(pullUp)).toEqual(['Pull-up', 'Dominadas', 'Dominadas viejas']);
+});
+
+test('a built-in that the user never saved has the catalog defaults, and its name follows the language', async () => {
+  await setLanguage('es-AR');
+  expect(byId(resolveExercises([]), 'curl-martillo-con-mancuernas')).toMatchObject({
+    name: 'Curl martillo con mancuernas', step: 2.5, means: 'total de ambas mancuernas', sheetNames: [], deleted: false, builtIn: true,
+  });
+});
+
+test('the user\'s own exercises stay as they are, after every built-in', () => {
+  const own = { id: 'u-vuelos', name: 'Vuelos', kind: 'kg', step: 1, means: '', muscles: { p: ['lateral_delts'], s: [] }, sheetNames: [], deleted: false };
+  const list = resolveExercises([own]);
+  expect(list.at(-1)).toEqual({ ...own, otherNames: [], builtIn: false });
+  expect(isBuiltIn('u-vuelos')).toBe(false);
+});
+
+// Saving a built-in writes a record, and reading it back gives the same exercise: a second save changes nothing.
+test('a saved step and weight note of a built-in read back the same', () => {
+  const entry = byId(resolveExercises([]), 'remo-sentado-en-polea');
+  const record = builtInRecord(null, entry, { step: 5, means: 'pila / 2 (polea móvil)' });
+  expect(record).toEqual({ id: 'remo-sentado-en-polea', kind: 'kg', sheetNames: [], deleted: false, step: 5, means: 'pila / 2 (polea móvil)' });
+  const again = byId(resolveExercises([record]), 'remo-sentado-en-polea');
+  expect(builtInRecord(record, again, { step: again.step, means: again.means })).toEqual(record);
+});
+
+test('after the names load, a search finds a built-in by its name in another language', async () => {
+  const pullUp = byId(resolveExercises([]), 'dominadas');
+  await loadAllNames();
+  expect(searchNames(pullUp)).toEqual(['Pull-up', 'Dominadas']);
+  expect(searchNames(byId(resolveExercises([{ id: 'u-vuelos', name: 'Vuelos', kind: 'kg', muscles: { p: [], s: [] }, sheetNames: [] }]), 'u-vuelos'))).toEqual(['Vuelos']);
+});

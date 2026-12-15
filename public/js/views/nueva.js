@@ -130,7 +130,7 @@ class NuevaView {
 
   doneRow(total, exercises) {
     return h('div', { class: 'done-row' },
-      svg('svg', { class: 'badge', viewBox: '0 0 64 64', aria: { hidden: true } },
+      svg('svg', { class: 'done-badge', viewBox: '0 0 64 64', aria: { hidden: true } },
         svg('circle', { class: 'disc', cx: 32, cy: 32, r: 29 }),
         svg('path', { class: 'tick', d: 'M18 33l9 9l19-19' })),
       h('div', { class: 'done-text' },

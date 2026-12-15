@@ -19,6 +19,10 @@ export async function setLanguage(lang) {
   if (globalThis.document) document.documentElement.lang = next;
 }
 
+// Every language table, for a search that must find a name in any language. Spanish loads here
+// only if it was not chosen; the service worker keeps it, so this works offline.
+export const allTables = () => Promise.all(Object.values(loaders).map((load) => load()));
+
 // The text of `key` in the current language. A text with values is a function of them.
 export function t(key, ...values) {
   const text = table[key];

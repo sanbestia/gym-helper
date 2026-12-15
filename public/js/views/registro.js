@@ -53,7 +53,7 @@ function summary(app, session) {
   const strength = session.items.filter((it) => kindOf(app, it) !== 'cardio');
   const cardio = session.items.filter((it) => kindOf(app, it) === 'cardio');
   const sets = strength.reduce((sum, it) => sum + it.sets.length, 0);
-  return [t('exercises', strength.length), t('sets', sets), ...cardio.map((it) => it.name)].join(' · ');
+  return [t('exercises', strength.length), t('sets', sets), ...cardio.map((it) => app.itemName(it))].join(' · ');
 }
 
 function detail(app, session) {
@@ -76,7 +76,7 @@ function itemTable(app, session, item, i) {
       h('button', { class: 'set-btn', type: 'button', onclick: () => fixSet(app, session, i, k) }, plateLabel(kind, set).text)));
   });
   return [
-    h('h2', {}, item.name),
+    h('h2', {}, app.itemName(item)),
     item.feel && h('p', { class: 'muted' }, t('registro.feel', feelName(item.feel))),
     h('table', { class: 'set-table' },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('registro.set')), h('th', { scope: 'col' }, t('registro.whatYouDid')))),
@@ -86,7 +86,7 @@ function itemTable(app, session, item, i) {
 
 async function fixSet(app, session, i, k) {
   const item = session.items[i];
-  const result = await askNumbers(t('registro.fixSet'), item.name, fieldsFor(kindOf(app, item), item.sets[k], app.exerciseById(item.exercise)?.step));
+  const result = await askNumbers(t('registro.fixSet'), app.itemName(item), fieldsFor(kindOf(app, item), item.sets[k], app.exerciseById(item.exercise)?.step));
   if (!result) return;
   const items = session.items.map((it, n) => (n !== i ? it : { ...it, sets: it.sets.map((s, m) => (m === k ? { ...s, ...result } : s)) }));
   await app.saveRecords('sessions', [{ ...session, items }]);

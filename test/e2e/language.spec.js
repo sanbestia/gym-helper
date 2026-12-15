@@ -39,3 +39,11 @@ test('numbers use the decimal mark of the language', async ({ page }) => {
   await page.getByRole('link', { name: 'Volume' }).click();
   await expect(page.getByText(/Main = 1 set, secondary = 0.5\./)).toBeVisible();
 });
+
+test('in English, the exercise search also finds a built-in by its Spanish name', async ({ page }) => {
+  await openWith(page, { ...plan, settings: [ENGLISH] });
+  await page.getByRole('button', { name: 'Add exercise to this session' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add exercise' });
+  await dialog.getByLabel('Search by name').fill('remo sentado');
+  await expect(dialog.locator('.item .t')).toHaveText(['Seated cable row']);
+});
