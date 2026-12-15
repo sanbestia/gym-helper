@@ -454,7 +454,7 @@ export default {
   'ex.elevacion-de-talones-de-pie-en-maquina': 'Elevación de talones de pie en máquina',
   'ex.elevacion-de-talones-sentado-en-maquina': 'Elevación de talones sentado en máquina',
   'ex.crunch-abdominal': 'Crunch abdominal',
-  'ex.abdominal-crunch-en-banca-con-pesa': 'Abdominales completos en banco declinado con disco',
+  'ex.abdominal-crunch-en-banca-con-pesa': 'Abdominales completos en banco declinado con peso',
   'ex.abdominal-crunch-en-maquina-x': 'Crunch en máquina',
   'ex.crunch-en-polea-alta-con-cuerda': 'Crunch en polea alta con cuerda',
   'ex.ruedita': 'Rueda abdominal (ruedita)',
