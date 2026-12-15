@@ -1,6 +1,6 @@
 // The app: loads the device copy, keeps it in memory, and shows one screen at a time.
 import { $, fill, h } from './dom.js';
-import { DB_NAME, deleteMeta, getMeta, loadAll, openStore, saveLocal, setMeta, stamp } from './db.js';
+import { DB_NAME, deleteMeta, getMeta, loadAll, openStore, saveLocal, setMeta, stampChanges } from './db.js';
 import { deleteDB } from './vendor/idb.js';
 import { resolveExercises } from './catalog.js';
 import { localDay, syncText } from './format.js';
@@ -87,8 +87,10 @@ class App {
   }
 
   // The memory copy changes first, so a screen drawn during the write already shows the edit.
+  // A record that the edit left as it was is not saved again (stampChanges in db.js).
   async saveRecords(table, records) {
-    const saved = stamp(records);
+    const saved = stampChanges(records, this.data[table]);
+    if (!saved.length) return saved;
     const ids = new Set(saved.map((r) => r.id));
     this.data[table] = [...this.data[table].filter((r) => !ids.has(r.id)), ...saved];
     await saveLocal(this.db, table, saved);
