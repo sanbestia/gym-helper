@@ -1,7 +1,8 @@
 // Rutinas (docs/design/screens.md): change the plan. The list is #rutinas, the editor
 // #rutinas/<routine id>. Changes apply from the next session; past sessions keep their copy.
 import { $, announce, fill, h, openDialog, submitButton, toast } from '../dom.js';
-import { editExercise, pickExercise } from '../exercise-picker.js';
+import { exerciseNameButton, showExerciseInfo } from '../exercise-info.js';
+import { createText, editExercise, exerciseSearch, pickExercise, rowText } from '../exercise-picker.js';
 import { meansText, num, plateLabel } from '../format.js';
 import { t } from '../i18n.js';
 import { askNumbers, fieldsFor } from '../numbers-dialog.js';
@@ -10,6 +11,8 @@ import { dragHandle, makeSortable } from '../sortable.js';
 
 const sortableRoots = new WeakSet();
 let selectNameOf = null;   // the routine just created: its name field opens selected
+// The list shows the routines or the exercises; the search of the exercises stays between draws.
+const listState = { view: 'routines', query: '' };
 
 export function renderRutinas(root, app, routineId) {
   const redraw = () => renderRutinas(root, app, routineId);
@@ -27,7 +30,7 @@ export function renderRutinas(root, app, routineId) {
     return fill(root, h('div', { class: 'empty' }, h('p', {}, t('rutinas.gone')),
       h('a', { class: 'btn', href: '#rutinas' }, t('rutinas.back'))));
   }
-  fill(root, routineList(app));
+  fill(root, listSwitch(redraw), listState.view === 'exercises' ? exerciseList(app, redraw) : routineList(app));
 }
 
 const route = (root) => root.dataset.routine || null;
@@ -38,6 +41,29 @@ const save = (app, routine) => app.saveRecords('routines', [routine]);
 const current = (app, routine) => app.routineById(routine.id);
 
 // ---------- the list ----------
+const listSwitch = (redraw) => h('div', { class: 'seg two', role: 'group', aria: { label: t('rutinas.show') } },
+  [['routines', t('view.rutinas')], ['exercises', t('rutinas.exercises')]].map(([key, label]) => h('button', {
+    type: 'button', aria: { pressed: listState.view === key }, onclick: () => { listState.view = key; redraw(); },
+  }, label)));
+
+// Every exercise, with the search of the picker. A tap opens its sheet; there is no weight here.
+function exerciseList(app, redraw) {
+  const create = h('button', { class: 'btn wide', type: 'button', onclick: async () => {
+    if (await editExercise(app, null, list.search.value.trim())) { redraw(); toast(t('rutinas.exerciseSaved')); }
+  } });
+  const list = exerciseSearch(app, {
+    id: 'exl-q', query: listState.query,
+    row: (ex, detail) => h('button', { class: 'item', type: 'button', onclick: () => openSheet(app, ex.id, redraw) }, rowText(ex, detail)),
+    onQuery: (query) => { listState.query = query; create.textContent = createText(query); },
+  });
+  return [h('p', { class: 'muted' }, t('rutinas.exercisesHelp')), list.field, create, list.results];
+}
+
+async function openSheet(app, id, redraw) {
+  if ((await showExerciseInfo(app, id, { canEdit: true })) !== 'edit') return;
+  if (await editExercise(app, app.exerciseById(id))) { redraw(); toast(t('rutinas.exerciseSaved')); }
+}
+
 function routineList(app) {
   const routines = app.liveRoutines();
   const create = h('button', { class: 'btn wide gap-top', type: 'button', onclick: () => createRoutine(app) }, t('rutinas.new'));
@@ -111,7 +137,7 @@ function itemRow(app, routine, item, i, change, redraw) {
   return h('li', { class: 'sort-row', data: { sortId: item.exercise } },
     dragHandle(t('rutinas.moveExercise', name)),
     h('div', { class: 'ex edit' }, h('div', { class: 'ex-body' },
-      h('div', { class: 'edit-head' }, h('p', { class: 't' }, name),
+      h('div', { class: 'edit-head' }, h('p', { class: 't' }, exerciseNameButton(app, item.exercise, name)),
         exercise && h('button', { class: 'btn small', type: 'button', onclick: async () => { if (await editExercise(app, exercise)) { redraw(); toast(t('rutinas.exerciseSaved')); } } }, t('rutinas.editExercise')),
         h('button', { class: 'btn small', type: 'button', onclick: () => removeItem(app, routine, i, name, redraw) }, t('rutinas.remove'))),
       item.cardio ? cardioTargets(item, name, target, change, i) : strengthTargets(exercise, kind, item, name, target),

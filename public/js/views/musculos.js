@@ -1,8 +1,10 @@
 // Volumen, route #musculos (docs/design/screens.md): which muscles the training works, and which ones it misses.
 // The body map and the list under it show the same numbers.
 import { fill, h, svg } from '../dom.js';
+import { exerciseNameButton } from '../exercise-info.js';
 import { localDay, longDate, muscleName, num, setsText } from '../format.js';
 import { t } from '../i18n.js';
+import { SHADE } from '../muscle-shades.js';
 import { MUSCLES, rotationEntries, sessionEntries, setsPerMuscle } from '../shared/muscles.js';
 
 const VIEWS = ['all', 'routine', 'week'];
@@ -15,8 +17,6 @@ const byName = (a, b) => muscleName(a.id).localeCompare(muscleName(b.id));
 let bodyMap = null;
 const loadBodyMap = () => (bodyMap ??= import('../body-map.js').catch((error) => { bodyMap = null; throw error; }));
 
-// Map shades: lighter means more sets. The legend says the same in words.
-const SHADE = { most: '#f2f2f2', secondary: '#8a8a8a', fewer: '#5a5a5a', none: '#3c3c3c' };
 const GREY_FROM = 70, GREY_RANGE = 172;   // 1 set is dark grey (70), the most sets near white (242)
 const dayBefore = (day, n) => { const d = new Date(`${day}T12:00:00`); d.setDate(d.getDate() - n); return localDay(d); };
 
@@ -163,6 +163,6 @@ function muscleInfo(app, id, { sets, users }, flagOf) {
     h('p', {}, setsText(value), flag && [' · ', h('b', {}, flag.text)]),
     list.length
       ? [h('p', { class: 'muted' }, t('mus.workedBy')), h('ul', { class: 'plain' }, list.map((u) => h('li', {},
-        h('b', {}, app.exerciseById(u.exercise)?.name ?? u.exercise), h('span', { class: 'muted' }, ` · ${t('role', u.role)} · ${where(u)}`))))]
+        h('b', {}, exerciseNameButton(app, u.exercise, app.exerciseById(u.exercise)?.name ?? u.exercise)), h('span', { class: 'muted' }, ` · ${t('role', u.role)} · ${where(u)}`))))]
       : h('p', { class: 'muted' }, t('mus.noExercise')));
 }

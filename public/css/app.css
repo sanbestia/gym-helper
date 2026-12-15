@@ -383,3 +383,14 @@ dialog.tall { max-height: 90dvh; }
 .gap-top-lg { margin-top: 16px; }
 .form-error { color: var(--danger); min-height: 1em; margin: 8px 0 0; }
 .form-error:empty { display: none; }
+
+/* The exercise sheet (exercise-info.js) */
+.bodies.small { background: var(--bg); margin: 8px 0 0; }
+.bodies.small svg { max-height: 200px; }
+.bodies.small .m { cursor: default; pointer-events: none; }
+.info-line { margin: 6px 0; }
+.steps { margin: 0 0 16px; padding-left: 1.4em; }
+.steps li { margin: 6px 0; }
+.name-link { padding: 0; min-height: 44px; background: none; border: 0; color: inherit; font: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 4px; }
+.name-link:hover, .name-link:active { text-decoration-style: solid; }
+#v-rutinas .pick-list { max-height: none; overflow: visible; }

@@ -11,40 +11,46 @@ const CREATE = 'create:';
 
 // Resolves with the id of the chosen (or new) exercise, or null. `exclude` is a Set of ids.
 export async function pickExercise(app, { exclude = new Set() } = {}) {
-  const search = h('input', { id: 'ex-q', type: 'search', autocomplete: 'off' });
-  const create = h('button', { class: 'btn wide', type: 'button', onclick: () => $('#dlg').close(`${CREATE}${search.value.trim()}`) });
+  const create = h('button', { class: 'btn wide', type: 'button', onclick: () => $('#dlg').close(`${CREATE}${list.search.value.trim()}`) });
+  const list = exerciseSearch(app, {
+    id: 'ex-q', exclude,
+    row: (ex, detail) => h('button', { class: 'item', type: 'submit', value: ex.id }, rowText(ex, detail)),
+    onQuery: (query) => { create.textContent = createText(query); },
+  });
+  const answer = await openDialog(t('picker.title'), [list.field, create, list.results, submitButton('cancel', t('cancel'), 'btn wide')]);
+  if (answer.startsWith(CREATE)) return editExercise(app, null, answer.slice(CREATE.length));
+  return app.exerciseById(answer) ? answer : null;
+}
+
+export const createText = (query) => (query ? t('picker.create', query) : t('picker.createNew'));
+export const rowText = (ex, detail) => h('span', { class: 'grow' }, h('span', { class: 't' }, ex.name), h('span', { class: 's' }, detail));
+
+// The search field over the exercises and its list in two groups (in your routines, others),
+// for the picker and the Exercises view of Rutinas. `row` makes the button of one exercise.
+export function exerciseSearch(app, { id, exclude = new Set(), query = '', row, onQuery = () => {} }) {
+  const search = h('input', { id, type: 'search', autocomplete: 'off', value: query });
   const results = h('ul', { class: 'day-list pick-list' });
-  const routinesOf = (id) => app.liveRoutines().filter((r) => r.items.some((it) => it.exercise === id));
-  const row = (ex) => h('li', {}, h('button', { class: 'item', type: 'submit', value: ex.id },
-    h('span', { class: 'grow' }, h('span', { class: 't' }, ex.name),
-      h('span', { class: 's' }, [t(`kind.${ex.kind}`), ...routinesOf(ex.id).map((r) => r.name)].join(' · ')))));
+  const routinesOf = (exId) => app.liveRoutines().filter((r) => r.items.some((it) => it.exercise === exId));
+  const item = (ex) => h('li', {}, row(ex, [t(`kind.${ex.kind}`), ...routinesOf(ex.id).map((r) => r.name)].join(' · ')));
   const showMatches = () => {
-    const query = fold(search.value.trim());
+    const folded = fold(search.value.trim());
     const found = app.liveExercises()
-      .filter((ex) => !exclude.has(ex.id) && (!query || searchNames(ex).some((n) => fold(n).includes(query))))
+      .filter((ex) => !exclude.has(ex.id) && (!folded || searchNames(ex).some((n) => fold(n).includes(folded))))
       .sort((a, b) => a.name.localeCompare(b.name));
     const used = found.filter((ex) => routinesOf(ex.id).length), other = found.filter((ex) => !routinesOf(ex.id).length);
     results.replaceChildren(
-      ...(used.length ? [h('li', { class: 'group' }, t('picker.inRoutines')), ...used.map(row)] : []),
-      ...(other.length ? [h('li', { class: 'group' }, t('picker.others')), ...other.map(row)] : []),
+      ...(used.length ? [h('li', { class: 'group' }, t('picker.inRoutines')), ...used.map(item)] : []),
+      ...(other.length ? [h('li', { class: 'group' }, t('picker.others')), ...other.map(item)] : []),
       ...(found.length ? [] : [h('li', { class: 'muted' }, t('picker.noMatch'))]));
-    create.textContent = query ? t('picker.create', search.value.trim()) : t('picker.createNew');
+    onQuery(search.value.trim());
   };
   search.oninput = showMatches;
   showMatches();
   // A failed load leaves the search on the names of the current language.
   loadAllNames().then(() => { if (search.value.trim()) showMatches(); }, () => {});
-  const answer = await openDialog(t('picker.title'), [
-    h('div', { class: 'field' }, h('label', { for: 'ex-q' }, t('picker.search')), search),
-    create, results, submitButton('cancel', t('cancel'), 'btn wide'),
-  ]);
-  if (answer.startsWith(CREATE)) return editExercise(app, null, answer.slice(CREATE.length));
-  return app.exerciseById(answer) ? answer : null;
+  return { search, results, field: h('div', { class: 'field' }, h('label', { for: id }, t('picker.search')), search) };
 }
 
-// Create (exercise null) or edit an exercise. Resolves with its id, or null when cancelled.
-// A built-in exercise has a fixed name, kind and muscles, so its form has only the fields
-// that depend on the gym (catalog.js).
 export async function editExercise(app, exercise, presetName = '') {
   if (exercise?.builtIn) return editBuiltIn(app, exercise);
   const start = exercise ?? { name: presetName, kind: 'kg', means: '', step: DEFAULT_STEP.kg, muscles: { p: [], s: [] } };

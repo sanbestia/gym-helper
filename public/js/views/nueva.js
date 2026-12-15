@@ -161,6 +161,11 @@ class NuevaView {
       open && this.itemBody(item, i));
   }
 
+  // The sheet loads on the first tap, so the first screen stays small.
+  showInfo(exerciseId) {
+    import('../exercise-info.js').then((m) => m.showExerciseInfo(this.app, exerciseId), () => toast(t('shell.loadFailed')));
+  }
+
   summaryOf(item) {
     if (item.cardio) { const s = item.cardio.sets[0]; return t('nueva.cardioSummary', item.cardio.sets.length, num(s.min), num(s.kmh)); }
     return `${t('sets', item.sets.length)} · ${plateLabel(this.kind(item), item.sets[0]).text}`;
@@ -188,7 +193,9 @@ class NuevaView {
       this.setCounter(sets.length, i),
       this.feelGroup(item, i),
       item.feel && h('p', { class: 'muted next' }, previewText(exercise ?? { kind }, sets, item.feel)),
-      h('button', { class: 'btn small', type: 'button', data: { act: 'remove', i } }, t('nueva.remove')));
+      h('div', { class: 'row-actions' },
+        h('button', { class: 'btn small', type: 'button', onclick: () => this.showInfo(item.exercise) }, t('info.howTo')),
+        h('button', { class: 'btn small', type: 'button', data: { act: 'remove', i } }, t('nueva.remove'))));
   }
 
   plates(item, i, kind) {

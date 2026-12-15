@@ -361,3 +361,12 @@ test('on a short screen the progress bar does not stick: it stays at the end of 
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
   await expect(bar).toBeInViewport();
 });
+
+test('an open exercise has a button for its sheet', async ({ page }) => {
+  await openWith(page, plan);
+  await page.getByRole('button', { name: 'Cómo se hace' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Press de banca' });
+  await expect(sheet.locator('.info-line')).toHaveText(['Músculos principales: Pectorales', 'Músculos secundarios: Deltoides anterior, Tríceps']);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+});

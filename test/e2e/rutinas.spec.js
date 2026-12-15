@@ -171,3 +171,35 @@ test('a body-weight target takes extra weight, and 0 takes it away', async ({ pa
   const saved = (await readTable(page, 'routines')).find((r) => r.id === 'rutina-b');
   expect(saved.items.find((it) => it.exercise === 'dominadas').sets[0]).toEqual({ kg: null, reps: 6 });
 });
+
+test('the Exercises view finds any exercise, and its sheet shows the muscles and the steps but no weight', async ({ page }) => {
+  await openWith(page, plan);
+  await page.goto('/#rutinas');
+  await page.getByRole('button', { name: 'Ejercicios', exact: true }).click();
+  await page.getByLabel('Buscar por nombre').fill('remo sentado');
+  await page.locator('#v-rutinas .item').filter({ hasText: 'Remo sentado en polea' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Remo sentado en polea' });
+  await expect(sheet.getByRole('img', { name: /^Mapa del cuerpo/ })).toHaveCount(2);
+  await expect(sheet.locator('.info-line').first()).toHaveText('Músculos principales: Dorsal ancho, Trapecio medio e inferior, romboides');
+  await expect(sheet.locator('.steps li')).toHaveCount(4);
+  await expect(sheet.locator('.steps li').first()).toHaveText(/^Sentate con los pies en los apoyos/);
+  await expect(sheet).not.toContainText(/\d+ kg/);
+  await sheet.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByLabel('Buscar por nombre')).toHaveValue('remo sentado');
+
+  await page.getByLabel('Buscar por nombre').fill('press de banca');
+  await page.locator('#v-rutinas .item').filter({ has: page.locator('.t', { hasText: /^Press de banca$/ }) }).click();
+  await expect(page.getByRole('dialog')).toContainText('Este ejercicio lo creaste vos');
+  await page.getByRole('dialog').getByRole('button', { name: 'Editar ejercicio' }).click();
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Nombre' })).toHaveValue('Press de banca');
+});
+
+test('in the routine editor, a tap on an exercise name opens its sheet', async ({ page }) => {
+  await openWith(page, plan);
+  await page.goto('/#rutinas/rutina-b');
+  await page.getByRole('button', { name: 'Dominadas', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Dominadas' });
+  await expect(sheet.locator('.steps li').first()).toHaveText(/^Colgate de la barra/);
+  await expect(sheet.getByRole('button', { name: 'Editar ejercicio' })).toHaveCount(0);
+});
