@@ -36,7 +36,7 @@ test('Settings switches the language, and the choice stays after a reload', asyn
 
 test('numbers use the decimal mark of the language', async ({ page }) => {
   await openWith(page, { ...plan, settings: [ENGLISH] });
-  await page.getByRole('link', { name: 'Muscles' }).click();
+  await page.getByRole('link', { name: 'Volume' }).click();
   await expect(page.getByText(/Main = 1 set, secondary = 0.5\./)).toBeVisible();
 });
 

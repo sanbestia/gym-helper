@@ -7,14 +7,14 @@ Goal: light on a mid-range Android phone. Small download, little JavaScript, no 
 | UI | Plain HTML, CSS and JavaScript modules, no framework, no build step | ~0 KB framework | Nothing to parse at start but our own code |
 | Device storage | `idb` (copied into the repo) | 1.5 KB | Thin promise layer on IndexedDB |
 | Charts (Evolución) | `uPlot` (copied into the repo), loaded only when Evolución opens | 21 KB | Small and fast for line charts |
-| Muscle map (Músculos) | The SVG of the user's own map page, loaded only when Músculos opens | SVG only | Already mapped to the user's muscles; hover is changed to tap |
+| Muscle map (Volumen) | The SVG of the user's own map page, loaded only when Volumen opens | SVG only | Already mapped to the user's muscles; hover is changed to tap |
 | API calls | Our own small `fetch` wrapper | ~1 KB | Two endpoints (`/api/changes`, `/api/me`) |
 | Offline | Our own service worker, versioned cache of the app files | ~1 KB | Opens with no signal |
 | Server | One Cloudflare Worker: static assets + `/api` | not sent to the phone | Cloudflare recommends Workers with static assets for new projects |
 | Database | Cloudflare D1 (SQLite) | not sent to the phone | Free plan; `user_id` in every table, so more users are possible |
 | Login | Cloudflare Access in front of the Worker | none | No login code; free for up to 50 users |
 
-**Budget:** the first screen (Nueva sesión) loads at most ~60 KB gzip in total. Registro, Evolución, Rutinas and Músculos load the first time they open; the Spanish texts load only when Spanish is chosen. Rules: no animation loops, no polling except the 5-minute sync while the app is on the screen, no web fonts (system font).
+**Budget:** the first screen (Nueva sesión) loads at most ~60 KB gzip in total. Registro, Evolución, Rutinas and Volumen load the first time they open; the Spanish texts load only when Spanish is chosen. Rules: no animation loops, no polling except the 5-minute sync while the app is on the screen, no web fonts (system font).
 
 ## Repo
 

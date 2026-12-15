@@ -43,7 +43,7 @@ export default {
   'view.registro': 'Registro',
   'view.evolucion': 'Evolución',
   'view.rutinas': 'Rutinas',
-  'view.musculos': 'Músculos',
+  'view.musculos': 'Volumen',
   'view.ajustes': 'Ajustes',
   'shell.loading': 'Cargando tu rutina…',
   'shell.sections': 'Secciones',
@@ -294,7 +294,7 @@ export default {
   'evo.range': (from, fromDate, to, toDate) => `de ${from} (${fromDate}) a ${to} (${toDate})`,
   'evo.chartLabel': (measure, name, range, n) => `${measure} de ${name}: ${range}, ${plural(n, 'sesión', 'sesiones')}.`,
 
-  // Músculos
+  // Volumen
   'mus.all': 'Todas las rutinas',
   'mus.routine': 'Por rutina',
   'mus.week': 'Últimos 7 días',
@@ -353,7 +353,7 @@ export default {
 
   // Ajustes
   'aj.badLimit': 'Poné un número entero entre 1 y 50.',
-  'aj.musclesWarnings': 'Avisos en Músculos',
+  'aj.musclesWarnings': 'Avisos en Volumen',
   'aj.limitLabel': 'Marcar «Poco» con menos de estas series por rotación',
   'aj.zeroIsNone': 'Un músculo con 0 series siempre se marca «Sin trabajo».',
   'aj.progressBar': 'Barra de progreso',
