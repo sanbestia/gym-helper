@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
+import { progressRoutine } from '../../public/js/shared/progression.js';
 import { applyChanges, shapeChanges } from '../../public/js/shared/routine-changes.js';
-import { allSetsDone, changeSetCount, defaultItem, earlyFinishGroups, isFinished, lastTimeOf, progress, routineShape, sessionDone, sessionProgress, sessionRecord, startDraft, draftForToday, unfinishedDay } from '../../public/js/session.js';
+import { allSetsDone, changeSetCount, defaultItem, earlyFinishGroups, isFinished, lastTimeOf, progress, progressionInput, routineShape, sessionDone, sessionProgress, sessionRecord, startDraft, draftForToday, unfinishedDay } from '../../public/js/session.js';
 import { exercises, routineA, session } from './sample-plan.js';
 
 const names = { 'press-banca': 'Press de banca', 'remo-mancuernas': 'Remo con mancuernas', intervalos: 'Intervalos' };
@@ -34,6 +35,18 @@ describe('the draft of a session', () => {
         { exercise: 'intervalos', name: 'Intervalos', feel: null, sets: [{ part: 'warmup', kmh: 8, min: 5 }, { part: 'work', kmh: 12.5, min: 2 }] },
       ],
     });
+  });
+
+  test('a skipped set keeps its own target in the progression; the sets after it stay in their places', () => {
+    const draft = startDraft(routineA());
+    draft.items[0].done = [true, false, true];
+    draft.items[0].feel = 'facil';
+    draft.items[2].done = { s1: true };
+    draft.items[2].feel = 'facil';
+    const next = progressRoutine(routineA(), progressionInput(draft), exercises);
+    expect(next.items[0].sets.map((s) => s.kg)).toEqual([40, 40, 40]);
+    expect(next.items[1]).toEqual(routineA().items[1]);
+    expect(next.items[2].cardio.sets).toEqual([{ kmh: 12.5, min: 2 }, { kmh: 13, min: 2 }]);
   });
 
   test('one set more or less changes the shape, never below one set', () => {

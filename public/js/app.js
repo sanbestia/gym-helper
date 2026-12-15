@@ -8,7 +8,7 @@ import { DEFAULT_LANGUAGE, language, setLanguage, t } from './i18n.js';
 import { progressRoutine } from './shared/progression.js';
 import { nextRoutineId } from './shared/rotation.js';
 import { applyChanges, shapeChanges } from './shared/routine-changes.js';
-import { routineShape, sessionRecord } from './session.js';
+import { progressionInput, routineShape, sessionRecord } from './session.js';
 import { Syncer } from './sync.js';
 import { DEFAULT_LOW_SETS, DEFAULT_PROGRESS_BAR, renderAjustes, showSyncInAjustes } from './views/ajustes.js';
 import { renderNueva } from './views/nueva.js';
@@ -77,7 +77,7 @@ class App {
       id: `s-${crypto.randomUUID()}`, date: this.draft.day ?? this.today(), routineName: routine.name,
       nameOf: (id) => this.exerciseById(id)?.name ?? id,
     });
-    const next = progressRoutine(applyChanges(routine, chosenChanges), session, this.exercisesById());
+    const next = progressRoutine(applyChanges(routine, chosenChanges), progressionInput(this.draft), this.exercisesById());
     await this.saveRecords('sessions', [session]);
     await this.saveRecords('routines', [next]);
     this.draft = null;
