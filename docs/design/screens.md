@@ -43,6 +43,7 @@ Job: see how each exercise changed, and compare exercises.
 
 ## Rutinas
 Job: change the plan. This is the editing tab.
+- A switch at the top: **Rutinas** (the list below) / **Ejercicios** (every exercise, with the search of the picker and **Crear**; a tap opens the exercise sheet, which here also has **Editar ejercicio**). The search stays while the tab is open.
 - **List:** the routines in rotation order, with a drag handle (⋮⋮) at the left of each; the next one is marked "Siguiente". **Nueva rutina** adds one and opens it with the name selected.
 - **Editor** (tap a routine): the name field (a rename does not change past sessions); each exercise with a drag handle, **Editar ejercicio**, **Quitar** (with Deshacer), the target plates (tap one to change it), **Series − N +**. Cardio: its plates, the rest line, and the two checkboxes. **Agregar ejercicio**; **Borrar rutina** (with confirmation: "Las sesiones pasadas conservan su nombre y sus series").
 - **Drag** (owner's decision, 2026-12-11): only the handle starts a drag, so a finger can still scroll the list.
@@ -53,6 +54,12 @@ Job: change the plan. This is the editing tab.
   - With the keyboard: focus the handle and press Arrow Up or Down; a screen reader hears "Rutina A: posición 3 de 5".
 - **Agregar ejercicio** dialog: a search field over the catalog, in two groups (En tus rutinas / Otros ejercicios), and **Crear «…»**. The create and **Editar ejercicio** form: name; kind (chosen only when the exercise is created, then shown as plain text); how the weight is logged; the step, whose label and unit follow the kind (kg, km/h, reps or seconds); and the main and secondary muscles as checkboxes. For a built-in exercise the form shows its name, kind and muscles as text, under a line that says they are fixed, and has only the weight note and the step.
 - Changes apply from the next session. Past sessions do not change.
+
+## Exercise sheet
+One dialog, the same from every screen. A tap on an exercise name opens it: in the routine editor, in a Registro session and in the **Lo trabajan** list of Volumen (a name with a dotted underline). In Nueva sesión a tap on the name opens or closes the exercise, so the open exercise has a **Cómo se hace** button.
+- The name, the kind, a small body map (main muscles light, secondary grey, with a legend in words), and the main and secondary muscles as text.
+- **Cómo se hace:** numbered steps for a built-in exercise, in the app's language (`public/js/how-to/<lang>.js`, loaded the first time a sheet opens). An exercise that the user made has no steps, and the sheet says so.
+- No weights and no targets.
 
 ## Volumen (route `#musculos`)
 Job: see which muscles the training works, and which ones it misses.

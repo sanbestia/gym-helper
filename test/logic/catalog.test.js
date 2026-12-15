@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from 'vitest';
 import { BUILT_INS, builtInRecord, DEFAULT_STEP, isBuiltIn, loadAllNames, resolveExercises, searchNames } from '../../public/js/catalog.js';
-import { setLanguage } from '../../public/js/i18n.js';
+import howToEn from '../../public/js/how-to/en.js';
+import howToEs from '../../public/js/how-to/es-AR.js';
+import { LANGUAGES, setLanguage } from '../../public/js/i18n.js';
 import { MUSCLES } from '../../public/js/shared/muscles.js';
 
 afterEach(() => setLanguage('en'));
@@ -55,4 +57,14 @@ test('after the names load, a search finds a built-in by its name in another lan
   await loadAllNames();
   expect(searchNames(pullUp)).toEqual(['Pull-up', 'Dominadas']);
   expect(searchNames(byId(resolveExercises([{ id: 'u-vuelos', name: 'Vuelos', kind: 'kg', muscles: { p: [], s: [] }, sheetNames: [] }]), 'u-vuelos'))).toEqual(['Vuelos']);
+});
+
+test('each built-in has how-to steps in every language, and no steps belong to another id', () => {
+  const tables = { en: howToEn, 'es-AR': howToEs };
+  expect(Object.keys(tables).sort()).toEqual(LANGUAGES.map(([lang]) => lang).sort());
+  const ids = BUILT_INS.map((ex) => ex.id).sort();
+  for (const [lang, table] of Object.entries(tables)) {
+    expect(Object.keys(table).sort(), lang).toEqual(ids);
+    for (const id of ids) expect(table[id].length > 0 && table[id].every((step) => step.trim().length > 0), `${lang} ${id}`).toBe(true);
+  }
 });

@@ -2,6 +2,7 @@
 import { fill, h, openDialog, submitButton, toast } from '../dom.js';
 import { feelName, longDate, monthTitle, plateLabel, shortDate } from '../format.js';
 import { t } from '../i18n.js';
+import { exerciseNameButton } from '../exercise-info.js';
 import { askNumbers, fieldsFor } from '../numbers-dialog.js';
 
 const PAGE_SIZE = 40;
@@ -76,7 +77,7 @@ function itemTable(app, session, item, i) {
       h('button', { class: 'set-btn', type: 'button', onclick: () => fixSet(app, session, i, k) }, plateLabel(kind, set).text)));
   });
   return [
-    h('h2', {}, app.itemName(item)),
+    h('h2', {}, exerciseNameButton(app, item.exercise, app.itemName(item))),
     item.feel && h('p', { class: 'muted' }, t('registro.feel', feelName(item.feel))),
     h('table', { class: 'set-table' },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('registro.set')), h('th', { scope: 'col' }, t('registro.whatYouDid')))),
