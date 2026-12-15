@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest';
-import { BUILT_INS, builtInRecord, DEFAULT_STEP, isBuiltIn, resolveExercises, searchNames } from '../../public/js/catalog.js';
+import { BUILT_INS, builtInRecord, DEFAULT_STEP, isBuiltIn, loadAllNames, resolveExercises, searchNames } from '../../public/js/catalog.js';
 import { setLanguage } from '../../public/js/i18n.js';
 import { MUSCLES } from '../../public/js/shared/muscles.js';
 
@@ -48,4 +48,11 @@ test('a saved step and weight note of a built-in read back the same', () => {
   expect(record).toEqual({ id: 'remo-sentado-en-polea', kind: 'kg', sheetNames: [], deleted: false, step: 5, means: 'pila / 2 (polea móvil)' });
   const again = byId(resolveExercises([record]), 'remo-sentado-en-polea');
   expect(builtInRecord(record, again, { step: again.step, means: again.means })).toEqual(record);
+});
+
+test('after the names load, a search finds a built-in by its name in another language', async () => {
+  const pullUp = byId(resolveExercises([]), 'dominadas');
+  await loadAllNames();
+  expect(searchNames(pullUp)).toEqual(['Pull-up', 'Dominadas']);
+  expect(searchNames(byId(resolveExercises([{ id: 'u-vuelos', name: 'Vuelos', kind: 'kg', muscles: { p: [], s: [] }, sheetNames: [] }]), 'u-vuelos'))).toEqual(['Vuelos']);
 });

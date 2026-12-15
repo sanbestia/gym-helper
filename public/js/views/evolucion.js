@@ -1,5 +1,5 @@
 // Evolución (docs/design/screens.md): how each exercise changed, and how exercises compare.
-import { searchNames } from '../catalog.js';
+import { loadAllNames, searchNames } from '../catalog.js';
 import { drawChart } from '../chart.js';
 import { fill, h } from '../dom.js';
 import { changeWords, exercisePoints, inPeriod, measuresFor, PERIODS, breaks } from '../evolution.js';
@@ -42,6 +42,8 @@ function list(root, app) {
   const chips = [['routines', t('evo.inRoutines')], ['all', t('evo.all')], ...app.liveRoutines().map((r) => [r.id, r.name])];
   const showRows = () => fill(rows, exerciseRows(app));
   search.oninput = () => { state.query = search.value; showRows(); };
+  // A failed load leaves the search on the names of the current language.
+  loadAllNames().then(() => { if (state.query.trim()) showRows(); }, () => {});
   fill(root,
     h('div', { class: 'field' }, h('label', { for: 'evo-q' }, t('evo.search')), search),
     h('div', { class: 'chips', role: 'group', aria: { label: t('evo.show') } },

@@ -4,7 +4,7 @@
 // Some ids are older than the catalog: they are the ids that the sheet import gave, kept so
 // that past sessions and routines still point to them. A new id must not be the id of an
 // exercise that a user made (those start with `u-` since the catalog exists).
-import { t } from './i18n.js';
+import { allTables, t } from './i18n.js';
 
 export const DEFAULT_STEP = { kg: 2.5, bw: 1, time: 5, cardio: 0.5 };
 const BOTH = 'total de ambas mancuernas';
@@ -153,6 +153,16 @@ export const builtInRecord = (stored, entry, { step, means }) => ({
   ...(stored ?? { id: entry.id, kind: entry.kind, sheetNames: [], deleted: false }), step, means,
 });
 
+// The names of each built-in in every language, so that "dominadas" still finds "Pull-up" after
+// a switch to English. They load the first time a search needs them (loadAllNames).
+let namesInAllLanguages = new Map();
+export async function loadAllNames() {
+  if (namesInAllLanguages.size) return;
+  const tables = await allTables();
+  namesInAllLanguages = new Map(BUILT_INS.map((entry) => [entry.id, tables.map((table) => table[`ex.${entry.id}`])]));
+}
+
 // The names that a search matches: the current name, the names in the sheet, and for a
-// built-in the name that the user's record had before the catalog.
-export const searchNames = (exercise) => [exercise.name, ...(exercise.sheetNames ?? []), ...(exercise.otherNames ?? [])];
+// built-in its names in the other languages and the name that the user's record had before the catalog.
+export const searchNames = (exercise) => [...new Set([exercise.name, ...(exercise.sheetNames ?? []), ...(exercise.otherNames ?? []),
+  ...(exercise.builtIn ? namesInAllLanguages.get(exercise.id) ?? [] : [])])];

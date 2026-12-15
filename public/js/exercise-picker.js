@@ -1,6 +1,6 @@
 // The exercise search (docs/design/screens.md, Rutinas) and the form that creates or edits an
 // exercise. Nueva sesión and Rutinas both use them.
-import { builtInRecord, DEFAULT_STEP, searchNames } from './catalog.js';
+import { builtInRecord, DEFAULT_STEP, loadAllNames, searchNames } from './catalog.js';
 import { $, h, openDialog, submitButton } from './dom.js';
 import { fold, MEANS, meansText, muscleName, num, parseNum } from './format.js';
 import { t } from './i18n.js';
@@ -32,6 +32,8 @@ export async function pickExercise(app, { exclude = new Set() } = {}) {
   };
   search.oninput = showMatches;
   showMatches();
+  // A failed load leaves the search on the names of the current language.
+  loadAllNames().then(() => { if (search.value.trim()) showMatches(); }, () => {});
   const answer = await openDialog(t('picker.title'), [
     h('div', { class: 'field' }, h('label', { for: 'ex-q' }, t('picker.search')), search),
     create, results, submitButton('cancel', t('cancel'), 'btn wide'),
