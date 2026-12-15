@@ -252,8 +252,12 @@ test('adding an exercise searches the list and starts from its last sets', async
   await page.getByRole('button', { name: 'Agregar ejercicio a esta sesión' }).click();
   const dialog = page.getByRole('dialog', { name: 'Agregar ejercicio' });
   await dialog.getByLabel('Buscar por nombre').fill('senta');
-  await expect(dialog.locator('.item')).toHaveCount(1);
-  await dialog.getByRole('button', { name: 'Sentadilla' }).click();
+  // Every name that is left has the search in it: the plan's own Sentadilla and the built-in squats.
+  const own = dialog.locator('.item').filter({ has: page.locator('.t', { hasText: /^Sentadilla$/ }) });
+  await expect(own).toBeVisible();
+  const names = await dialog.locator('.item .t').allTextContents();
+  expect(names.filter((name) => !name.toLowerCase().includes('senta'))).toEqual([]);
+  await own.click();
   await expect(page.locator('.ex-title').last()).toHaveText('Sentadilla');
   await expect(plate(page, 'Serie 1')).toHaveAccessibleName('Serie 1: 60 kg × 8');
 });

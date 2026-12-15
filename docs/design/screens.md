@@ -51,7 +51,7 @@ Job: change the plan. This is the editing tab.
   - Then the held row (lifted, with a white outline) glides to the finger in 0.1 s (if the finger moved during the 0.3 s) and follows it exactly. The rows it passes slide to open its new place. Near the top or bottom edge, the page scrolls, but only while the list goes on past that edge.
   - On drop, the rows expand again in 0.2 s, and the moved row stays where it was dropped.
   - With the keyboard: focus the handle and press Arrow Up or Down; a screen reader hears "Rutina A: posición 3 de 5".
-- **Agregar ejercicio** dialog: a search field over the catalog, in two groups (En tus rutinas / Otros ejercicios), and **Crear «…»**. The create and **Editar ejercicio** form: name; kind (chosen only when the exercise is created, then shown as plain text); how the weight is logged; the step, whose label and unit follow the kind (kg, km/h, reps or seconds); and the main and secondary muscles as checkboxes.
+- **Agregar ejercicio** dialog: a search field over the catalog, in two groups (En tus rutinas / Otros ejercicios), and **Crear «…»**. The create and **Editar ejercicio** form: name; kind (chosen only when the exercise is created, then shown as plain text); how the weight is logged; the step, whose label and unit follow the kind (kg, km/h, reps or seconds); and the main and secondary muscles as checkboxes. For a built-in exercise the form shows its name, kind and muscles as text, under a line that says they are fixed, and has only the weight note and the step.
 - Changes apply from the next session. Past sessions do not change.
 
 ## Músculos

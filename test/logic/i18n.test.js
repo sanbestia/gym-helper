@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
+import { BUILT_INS } from '../../public/js/catalog.js';
 import { FEELS, MEANS, num, parseNum } from '../../public/js/format.js';
 import { language, LANGUAGES, setLanguage, t } from '../../public/js/i18n.js';
 import { measuresFor, PERIODS } from '../../public/js/evolution.js';
@@ -39,6 +40,7 @@ test('every text that the code asks for exists', () => {
     ...['kg', 'bw', 'time', 'cardio'].map((kind) => `kind.${kind}`),
     ...['kg', 'bw', 'time', 'cardio'].map((kind) => `form.step.${kind}`),
     ...MUSCLES.map((m) => `muscle.${m.id}`),
+    ...BUILT_INS.map((ex) => `ex.${ex.id}`),
     ...PERIODS.flatMap((p) => [`period.${p.key}`, `periodWords.${p.key}`]),
     ...['kg', 'bw', 'time', 'cardio'].flatMap((kind) => measuresFor(kind).map((m) => `measure.${m.key}`)),
     ...PROGRESS_BAR_MODES.map((mode) => `aj.progress.${mode}`),
