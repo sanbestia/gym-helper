@@ -33,7 +33,7 @@ How we see that the app works when nobody watches: one log line for each API req
 - GitHub turns off scheduled workflows in a public repo after 60 days with no activity in it. Its email says so; one click turns the job on again.
 
 ### Setup (the owner, once)
-1. **A token.** Cloudflare dashboard, My Profile, API Tokens, Create Token, Custom token: name `gym-helper backup check`, permission Account, **Workers R2 Storage, Read**, for this account only. Copy the token.
+1. **A token.** Cloudflare dashboard, R2, Manage API tokens, create a token with the permission **Admin Read only**. Copy its **Token value**; the job does not use the Access Key ID and Secret Access Key. A token with **Object Read only** gets 403 from this list call (2026-12-16): it works only with R2's S3 interface.
 2. **Two repo secrets.** GitHub, the repo, Settings, Secrets and variables, Actions, **Repository secrets** (not the `production` environment): `R2_READ_TOKEN` with the token, `R2_ACCOUNT_ID` with the account id (Cloudflare dashboard, the account's home page, Account ID). Or in a terminal, `gh secret set R2_READ_TOKEN` and `gh secret set R2_ACCOUNT_ID`, which ask for the value.
 3. **A first run.** GitHub, Actions, Backup check, Run workflow. It passes when today's copy is in R2.
 
