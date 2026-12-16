@@ -30,3 +30,10 @@ test('the backup calls only list and put (Class A) and delete (free) on the buck
   const calls = new Set([...readFileSync('src/backup.js', 'utf8').matchAll(/bucket\.(\w+)/g)].map((match) => match[1]));
   expect([...calls].sort()).toEqual(['delete', 'list', 'put']);
 });
+
+test('the backup check lists the bucket at most once a day', () => {
+  const workflow = readFileSync('.github/workflows/backup-check.yml', 'utf8');
+  expect([...workflow.matchAll(/- cron: '([^']+)'/g)].map((m) => m[1])).toEqual([expect.stringMatching(/^\d{1,2} \d{1,2} \* \* \*$/)]);
+  expect(workflow.match(/api\.cloudflare\.com/g)).toHaveLength(1);
+  expect(workflow).toContain('set -euo pipefail');
+});

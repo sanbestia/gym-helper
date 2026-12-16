@@ -27,7 +27,7 @@ R2 bills only what passes its free tier each month: 10 GB-month of storage, 1 mi
 | Free tier | 10% | The backup's limit |
 |---|---|---|
 | Storage, 10 GB | 1 GB | at most 500 MB in the bucket, other files included; a copy of at most 5 MB; 90 copies |
-| Class A, 1 million a month | 100,000 | one list and at most one put a run, one run a day: about 62 a month |
+| Class A, 1 million a month | 100,000 | one list and at most one put a run, one run a day, plus one list a day by the backup check (`observability.md`): about 93 a month |
 | Class B, 10 million a month | 1 million | none: the backup never reads from the bucket |
 
 - A copy that would pass the file limit or the bucket limit is not written. The run throws, so it shows as failed in Trigger Events, and nothing is deleted.
@@ -45,6 +45,7 @@ The deploy fails while the bucket does not exist.
 3. **The deploy token** needs no change: the "Edit Cloudflare Workers" template (deploy.md, step 3) has Workers R2 Storage Write.
 
 ## Check that it works
+The daily backup check of `observability.md` does this each day and sends an email when the copy is missing. By hand:
 - The day after the deploy: the bucket has `backups/<date>.sql`.
 - Workers & Pages, gym-helper, Settings, Trigger Events, View events: the last 100 cron runs. A failed copy throws, so its run shows as failed there, and its error is in Workers Logs. A good run logs one line: `{"backup":{"key":...,"bytes":...,"rowCounts":{...}}}`.
 

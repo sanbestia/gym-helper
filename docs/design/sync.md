@@ -48,6 +48,7 @@ The rev check alone is not enough: if another device sends records first, the se
 | `GET /api/me` | `{ userId, email }` from the token |
 | `GET /api/changes?since=<rev>` | `{ rev, epoch, changes: { exercises, routines, sessions, settings } }`: every record of the user above `since` |
 | `POST /api/changes` with `{ exercises?, routines?, sessions?, settings? }` | `{ written, rev }`: how many records won, and the user's rev after the push |
+| `POST /api/errors` with `{ errors: [...] }` | `{ received }`: the error reports of the app, written to Workers Logs (`observability.md`) |
 
 - Errors are `{ error: <code> }`: 401 `not-logged-in`, 503 `not-configured` (no Access settings), 400 for a bad body, id, date or `since`, 403 `bad-origin`, 415 `not-json`, 413 for a body over 1 MB or a record over 100 KB.
 - Each record needs `id` (letters, digits, `-` and `_`, at most 100), `updatedAt` (a date, at most 1 day ahead of the server clock) and `deleted` (true or false). The server stores `updatedAt` in one form (`toISOString`).

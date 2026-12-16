@@ -13,6 +13,7 @@ A small offline web app (PWA) that replaces the owner's routine sheet (an xlsx f
 | `stack.md` | Technology, size budget, repo, tests and CI/CD |
 | `deploy.md` | The deploy workflow and the owner's one-time setup of Cloudflare and GitHub |
 | `backup.md` | The daily copy of the database to R2, its setup, and how to restore it |
+| `observability.md` | What the Worker logs, the error reports of the app, and the daily backup check |
 | `build-order.md` | The order of the work: one pull request for each step, with its tests |
 
 ## Decisions made by the user

@@ -1,6 +1,7 @@
 // The device side of the sync (docs/design/sync.md): push the outbox, then pull what is new.
 // The newest updatedAt wins, with the same merge rule as the server.
 import { TABLES, getMeta, setMeta } from './db.js';
+import { errorEntry, queueError, sendQueuedErrors } from './error-report.js';
 import { winners } from './shared/merge.js';
 
 export const CHANGE_DELAY_MS = 5_000;
@@ -200,8 +201,12 @@ export class Syncer {
       const { pulled } = await syncOnce(this.db, this.api);
       this.report({ state: 'ok', at: new Date() });
       if (pulled) await this.onPulled();
+      // A report that fails to go stays queued; it must not turn a good sync into a failed one.
+      await sendQueuedErrors(this.db, this.api).catch(() => {});
     } catch (error) {
       this.report({ state: error instanceof SyncError ? error.state : 'error', detail: error.message });
+      // A SyncError is a known state (offline, an HTTP status that the Worker logs itself).
+      if (!(error instanceof SyncError)) await queueError(this.db, errorEntry(error, 'sync'));
     }
     return this.refreshPending();
   }

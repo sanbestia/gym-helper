@@ -27,6 +27,10 @@ export function token(sub, { email = `${sub}@example.com`, audience = AUDIENCE, 
     .sign(stranger ? strangerKeys.privateKey : teamKeys.privateKey);
 }
 
+// The log lines of the calls, by level, so a test can read what a request wrote.
+export const logged = [];
+const testLog = Object.fromEntries(['log', 'warn', 'error'].map((level) => [level, (text) => logged.push({ level, entry: JSON.parse(text) })]));
+
 // One API call as `user` (a sub), through the real handler and the local D1.
 export async function call(path, { user, method = 'GET', body, headers = {} } = {}) {
   const init = { method, headers: { ...headers } };
@@ -35,7 +39,7 @@ export async function call(path, { user, method = 'GET', body, headers = {} } = 
     init.body = typeof body === 'string' ? body : JSON.stringify(body);
     init.headers = { Origin: ORIGIN, 'Content-Type': 'application/json', ...init.headers };
   }
-  const response = await handleApi(new Request(`${ORIGIN}${path}`, init), env.DB, verify, NOW_MS);
+  const response = await handleApi(new Request(`${ORIGIN}${path}`, init), env.DB, verify, NOW_MS, testLog);
   return { status: response.status, body: await response.json() };
 }
 
