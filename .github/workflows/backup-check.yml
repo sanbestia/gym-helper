@@ -1,0 +1,40 @@
+name: Backup check
+
+# The daily backup runs at 06:00 UTC (wrangler.jsonc). At 07:30 UTC this job asks R2 for today's
+# copy by name and size only: it never reads the content. A missing or small copy fails the job,
+# and GitHub sends an email about a failed scheduled run (docs/design/observability.md).
+# Its token can only read R2, so it is a repo secret and the job needs no approval.
+on:
+  schedule:
+    - cron: '30 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Find today's backup in R2
+        env:
+          R2_READ_TOKEN: ${{ secrets.R2_READ_TOKEN }}
+          ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          # The copy was about 600 KB on 2026-12-15. A much smaller one means lost data.
+          MIN_BYTES: 100000
+        run: |
+          set -euo pipefail
+          if [ -z "$R2_READ_TOKEN" ] || [ -z "$ACCOUNT_ID" ]; then
+            echo "::error::The repo secrets R2_READ_TOKEN and R2_ACCOUNT_ID are not set (docs/design/observability.md)."
+            exit 1
+          fi
+          key="backups/$(date -u +%F).sql"
+          curl --fail -sS -o list.json -H "Authorization: Bearer $R2_READ_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/r2/buckets/gym-helper-backups/objects?prefix=$key"
+          size=$(jq -r --arg key "$key" 'first(.result[]? | select(.key == $key) | .size) // 0' list.json)
+          if [ "$size" -lt "$MIN_BYTES" ]; then
+            echo "::error::$key has $size bytes, less than $MIN_BYTES: the backup did not run or lost data (docs/design/backup.md)."
+            exit 1
+          fi
+          echo "$key: $size bytes"
