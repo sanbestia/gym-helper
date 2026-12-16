@@ -1,10 +1,12 @@
-// The API under /api (docs/design/sync.md): GET /api/me, GET and POST /api/changes.
+// The API under /api (docs/design/sync.md): GET /api/me, GET and POST /api/changes, and
+// POST /api/errors for the error reports of the app (docs/design/observability.md).
 import { parsePush } from './changes.js';
+import { parseClientErrors } from './client-errors.js';
 import { HttpError, json } from './http.js';
 import { writeRequestLine } from './request-log.js';
 import { userStore } from './store.js';
 
-const ROUTES = ['/api/me', '/api/changes'];
+const ROUTES = ['/api/me', '/api/changes', '/api/errors'];
 
 // `verify` is (request) => { userId, email } or null; null itself means Access is not set up.
 // Each request writes one line to `log` (writeRequestLine), also when it fails.
@@ -38,7 +40,7 @@ async function answer(request, db, verify, ctx) {
   }
 }
 
-async function route(request, store, user, { nowMs, line }) {
+async function route(request, store, user, { nowMs, line, log }) {
   const url = new URL(request.url);
   const key = `${request.method} ${url.pathname}`;
   if (key === 'GET /api/me') return json(200, { userId: user.userId, email: user.email });
@@ -54,6 +56,13 @@ async function route(request, store, user, { nowMs, line }) {
     const result = await store.push(changes);
     line.push = { received: countRecords(changes), written: result.written, rev: result.rev };
     return json(200, result);
+  }
+  if (key === 'POST /api/errors') {
+    checkSameOriginJson(request, url);
+    const errors = parseClientErrors(await request.text());
+    for (const error of errors) log.error(JSON.stringify({ clientError: { user: user.userId, ...error } }));
+    line.clientErrors = errors.length;
+    return json(200, { received: errors.length });
   }
   if (ROUTES.includes(url.pathname)) throw new HttpError(405, 'method-not-allowed');
   throw new HttpError(404, 'not-found');

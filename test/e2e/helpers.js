@@ -89,7 +89,7 @@ export async function hold(page, locator) {
 // `allowed` is for a test that expects one error, such as the 401 of an expired login.
 export function failOnPageErrors(page, allowed = null) {
   const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => { if (!allowed?.test(e.message)) errors.push(e.message); });
   page.on('console', (m) => { if (m.type() === 'error' && !allowed?.test(m.text())) errors.push(m.text()); });
   return () => expect(errors).toEqual([]);
 }

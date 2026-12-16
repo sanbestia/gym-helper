@@ -9,6 +9,7 @@ import { progressRoutine } from './shared/progression.js';
 import { nextRoutineId } from './shared/rotation.js';
 import { applyChanges, shapeChanges } from './shared/routine-changes.js';
 import { progressionInput, routineShape, sessionRecord } from './session.js';
+import { watchErrors } from './error-report.js';
 import { Syncer } from './sync.js';
 import { DEFAULT_LOW_SETS, DEFAULT_PROGRESS_BAR, renderAjustes, showSyncInAjustes } from './views/ajustes.js';
 import { renderNueva } from './views/nueva.js';
@@ -199,6 +200,7 @@ async function boot() {
     markStarted();
     return storageFailed();
   }
+  watchErrors(app.db);
   await app.applyLanguage();
   show(currentView());
   markStarted();
