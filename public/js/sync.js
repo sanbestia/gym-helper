@@ -6,6 +6,9 @@ import { winners } from './shared/merge.js';
 
 export const CHANGE_DELAY_MS = 5_000;
 export const PERIOD_MS = 5 * 60_000;
+// While a session can change on another device (owner's decision, 2026-12-17). A sync with no
+// changes is two small requests and reads only an index, far below the free limits.
+export const SOONER_PERIOD_MS = 20_000;
 export const MAX_PUSH_BYTES = 500_000;   // the server takes 1 MB; half leaves room
 // A gym network can stall a request for minutes. Long enough for a first full pull on a slow line.
 export const CALL_TIMEOUT_MS = 30_000;
@@ -167,10 +170,11 @@ async function pull(db, api) {
 }
 
 // When to sync: app open, back on screen, signal back, after a change, every 5 minutes on
-// screen, and on demand. `onStatus` gets { state, at, pending }; `onPulled` runs after a pull wrote.
+// screen (every 20 seconds while `soonerWhile()` is true), and on demand. `onStatus` gets
+// { state, at, pending }; `onPulled` runs after a pull wrote.
 export class Syncer {
-  constructor(db, { onStatus, onPulled, api = callApi }) {
-    Object.assign(this, { db, onStatus, onPulled, api });
+  constructor(db, { onStatus, onPulled, soonerWhile = () => false, api = callApi }) {
+    Object.assign(this, { db, onStatus, onPulled, soonerWhile, api });
     this.status = { state: 'idle', at: null, pending: 0 };
     this.changeTimer = null;
   }
@@ -179,6 +183,7 @@ export class Syncer {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.now(); });
     window.addEventListener('online', () => this.now());
     setInterval(() => { if (document.visibilityState === 'visible') this.now(); }, PERIOD_MS);
+    setInterval(() => { if (document.visibilityState === 'visible' && this.soonerWhile()) this.now(); }, SOONER_PERIOD_MS);
     return this.now();
   }
 

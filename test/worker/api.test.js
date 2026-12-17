@@ -80,7 +80,7 @@ describe('isolation between users', () => {
   test('user B cannot read the records of user A', async () => {
     await push('iso-a', { routines: [routine('r1', '2026-12-01T10:00:00Z', { name: 'de A' })] });
     const { body } = await pull('iso-b');
-    expect(body).toEqual({ rev: 0, epoch: expect.any(String), changes: { exercises: [], routines: [], sessions: [], settings: [] } });
+    expect(body).toEqual({ rev: 0, epoch: expect.any(String), changes: { exercises: [], routines: [], sessions: [], settings: [], drafts: [] } });
   });
 
   test('a record of user B with the same id does not change the record of user A', async () => {

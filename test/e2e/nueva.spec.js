@@ -1,10 +1,11 @@
-import { expect, finishEarly, hold, openWith, readTable, test } from './helpers.js';
+import { expect, finishEarly, hold, openWith, readTable, SPANISH, test } from './helpers.js';
 import { plan } from './plan.js';
 import { session } from '../logic/sample-plan.js';
 
 
 const exercise = (page, name) => page.locator('.ex').filter({ has: page.getByRole('button', { name, exact: false }) });
 const plate = (page, label) => page.getByRole('button', { name: new RegExp(`^${label}:`) });
+const storedDraft = async (page) => (await readTable(page, 'drafts')).find((r) => r.id === 'current');
 
 test('with no routines it says where they come from', async ({ page }) => {
   const response = await page.goto('/');
@@ -23,6 +24,34 @@ test('starts the next routine in the rotation, with the first exercise open', as
   await expect(plate(page, 'Serie 1')).toContainText('Tocá al terminar');
 });
 
+test('a device of the first version keeps its session in progress when the app updates', async ({ page }) => {
+  // The first version kept the session in meta. This builds that store before the app opens it.
+  await page.goto('/manifest.webmanifest');
+  await page.evaluate(async (records) => {
+    const today = new Date().toLocaleDateString('sv');
+    const db = await new Promise((resolve) => {
+      const req = indexedDB.open('gym-helper', 1);
+      req.onupgradeneeded = () => {
+        for (const table of ['exercises', 'routines', 'sessions', 'settings']) req.result.createObjectStore(table, { keyPath: 'id' });
+        req.result.createObjectStore('meta');
+      };
+      req.onsuccess = () => resolve(req.result);
+    });
+    const tx = db.transaction(['exercises', 'routines', 'sessions', 'settings', 'meta'], 'readwrite');
+    for (const [table, list] of Object.entries(records)) for (const r of list) tx.objectStore(table).put(r);
+    const routine = records.routines.find((r) => r.id === 'rutina-a');
+    const items = routine.items.map((it) => (it.cardio ? { ...it, feel: null, done: {} } : { ...it, feel: null, done: it.sets.map((_, i) => i === 0) }));
+    tx.objectStore('meta').put({ routineId: routine.id, routineUpdatedAt: routine.updatedAt, day: today, open: 0, items }, 'draft');
+    await new Promise((resolve) => { tx.oncomplete = resolve; });
+    db.close();
+  }, { ...plan, settings: [SPANISH] });
+  await page.goto('/');
+  await expect(plate(page, 'Serie 1')).toHaveAttribute('aria-pressed', 'true');
+  // It stays on this device until the next tap: an older copy never replaces another device's session.
+  expect((await storedDraft(page)).updatedAt).toBe(new Date(0).toISOString());
+  expect((await readTable(page, 'meta')).some((value) => value?.routineId)).toBe(false);
+});
+
 test('a tap marks a set and a second tap unmarks it, and the marks survive a reload', async ({ page }) => {
   await openWith(page, plan);
   await plate(page, 'Serie 1').click();
@@ -32,7 +61,7 @@ test('a tap marks a set and a second tap unmarks it, and the marks survive a rel
   await plate(page, 'Serie 2').click();
   await expect(plate(page, 'Serie 2')).toHaveAttribute('aria-pressed', 'false');
   // The marks are saved in the background; reload only after the last one is on the device.
-  const savedMarks = async () => (await readTable(page, 'meta')).find((value) => value?.routineId)?.items[0].done;
+  const savedMarks = async () => (await storedDraft(page))?.items[0].done;
   await expect.poll(savedMarks).toEqual([true, false, false]);
   await page.reload();
   await expect(plate(page, 'Serie 1')).toHaveAttribute('aria-pressed', 'true');
@@ -163,7 +192,7 @@ test('an edited set keeps its numbers after a reload and after an edit of the ro
   const dialog = page.getByRole('dialog', { name: 'Serie 2: lo que hiciste' });
   await dialog.getByLabel(/Peso/).fill('42,5');
   await dialog.getByRole('button', { name: 'Guardar' }).click();
-  await expect.poll(async () => (await readTable(page, 'meta')).find((value) => value?.routineId)?.items[0].sets[1].kg).toBe(42.5);
+  await expect.poll(async () => (await storedDraft(page))?.items[0].sets[1].kg).toBe(42.5);
   await page.reload();
   await expect(plate(page, 'Serie 2')).toHaveAccessibleName('Serie 2: 42,5 kg × 10');
   await page.getByRole('link', { name: 'Rutinas' }).click();
@@ -302,8 +331,8 @@ async function moveSessionToYesterday(page) {
   const yesterday = await page.evaluate(async () => {
     const day = new Date(Date.now() - 86_400_000).toLocaleDateString('sv');
     const db = await new Promise((resolve) => { const req = indexedDB.open('gym-helper'); req.onsuccess = () => resolve(req.result); });
-    const store = db.transaction('meta', 'readwrite').objectStore('meta');
-    await new Promise((resolve) => { store.get('draft').onsuccess = (e) => { store.put({ ...e.target.result, day }, 'draft').onsuccess = resolve; }; });
+    const store = db.transaction('drafts', 'readwrite').objectStore('drafts');
+    await new Promise((resolve) => { store.get('current').onsuccess = (e) => { store.put({ ...e.target.result, day }).onsuccess = resolve; }; });
     db.close();
     return day;
   });
@@ -323,12 +352,12 @@ test('an edited session with no marks moves to the new day and keeps its numbers
   const dialog = page.getByRole('dialog', { name: 'Serie 2: lo que hiciste' });
   await dialog.getByLabel(/Peso/).fill('42,5');
   await dialog.getByRole('button', { name: 'Guardar' }).click();
-  await expect.poll(async () => (await readTable(page, 'meta')).find((value) => value?.routineId)?.edited).toBe(true);
+  await expect.poll(async () => (await storedDraft(page))?.edited).toBe(true);
   await moveSessionToYesterday(page);
   await expect(plate(page, 'Serie 2')).toHaveAccessibleName('Serie 2: 42,5 kg × 10');
   await expect(page.getByText(/sesión sin terminar/)).toHaveCount(0);
   const today = await page.evaluate(() => new Date().toLocaleDateString('sv'));
-  await expect.poll(async () => (await readTable(page, 'meta')).find((value) => value?.routineId)?.day).toBe(today);
+  await expect.poll(async () => (await storedDraft(page))?.day).toBe(today);
 });
 
 test('a session left open since yesterday is saved with its own day', async ({ page }) => {

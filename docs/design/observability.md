@@ -5,6 +5,8 @@ How we see that the app works when nobody watches: one log line for each API req
 ## Workers Logs
 `wrangler.jsonc` has `observability.enabled`, so Workers Logs keeps a record of each request to the Worker (path, status, CPU and wall time, outcome) and every line that the code logs. Records stay 7 days. The free plan takes 0.5 GB a day; past that, Cloudflare stops taking new lines until 00:00 UTC, with no charge. Read them in the dashboard: Workers & Pages, gym-helper, Observability.
 
+The 20-second sync of Nueva sesión (`sync.md`) is the largest source: two requests a sync, so about 360 requests an hour for each device with that screen open. If each request takes about 1 KB of log (an estimate, not measured), 10 hours a day on screen is about 4 MB a day, under 1% of the free 0.5 GB, and far below the 100,000 free requests a day.
+
 ## One line for each API request
 `src/request-log.js`, written by `handleApi` in `src/api.js`, also when the request fails:
 
