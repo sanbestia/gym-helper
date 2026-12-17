@@ -30,6 +30,8 @@ A small offline web app (PWA) that replaces the owner's routine sheet (an xlsx f
 
 - Rutinas is the editing tab: routines can be created, renamed, deleted and reordered; exercises come from one catalog with search and "Crear ejercicio"; any number of sets (2026-12-11).
 - A session is a copy of its routine; at the end, a dialog offers to save the shape changes in the routine (2026-12-11).
+- The finish dialog also offers reps changes (2026-12-17).
+- Finishing a session always asks first, also with every set done (2026-12-17).
 - Cardio is a list of sets with speed and time, optional warm-up and cool-down, and a rest (speed and time) between sets (2026-12-11).
 - Past sessions keep the routine name of their day (2026-12-11).
 - The body map of Volumen uses the drawing of the owner's own muscle map page. Its origin is unknown, and the owner chose to use it freely (2026-12-12).

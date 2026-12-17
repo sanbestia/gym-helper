@@ -91,6 +91,7 @@ export function changeText(change, nameOf) {
     case 'remove': return t('change.remove', name);
     case 'sets':
     case 'cardioSets': return t('change.sets', name, change.from, change.to);
+    case 'reps': return t('change.reps', name, change.from.join(', '), change.to.join(', '));
     case 'warmup': return t('change.warmup', name, change.on);
     case 'cooldown': return t('change.cooldown', name, change.on);
     default: return name;

@@ -79,6 +79,16 @@ describe('progressRoutine', () => {
     expect(next.items[0].reason).toEqual({ feel: 'facil', change: { set: 1, deltaKg: 2.5 } });
   });
 
+  test('takes the reps from the routine, not from the log (the finish dialog decides them)', () => {
+    const logged = { items: [{ exercise: 'press-banca', feel: 'desafiante', sets: [{ kg: 40, reps: 8 }, null, null] }] };
+    expect(progressRoutine(routineA(), logged, exercises).items[0].sets).toEqual(routineA().items[0].sets);
+  });
+
+  test('takes the seconds of a timed exercise from the log', () => {
+    const logged = { items: [{ exercise: 'plancha', feel: 'facil', sets: [{ seconds: 60 }] }] };
+    expect(progressRoutine(routineB(), logged, exercises).items[2].sets).toEqual([{ seconds: 60 }]);
+  });
+
   test('progresses only the cardio work sets', () => {
     const logged = {
       items: [{ exercise: 'intervalos', feel: 'facil', sets: [{ kmh: 12, min: 2 }, { kmh: 13, min: 2 }] }],

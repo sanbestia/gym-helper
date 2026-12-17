@@ -80,6 +80,7 @@ export default {
   'change.add': (name) => `Agregar ${name}`,
   'change.remove': (name) => `Quitar ${name}`,
   'change.sets': (name, from, to) => `${name}: de ${from} a ${plural(to, 'serie', 'series')}`,
+  'change.reps': (name, from, to) => `${name}: repeticiones de ${from} a ${to}`,
   'change.warmup': (name, on) => `${name}: ${on ? 'agregar' : 'quitar'} el calentamiento`,
   'change.cooldown': (name, on) => `${name}: ${on ? 'agregar' : 'quitar'} el enfriamiento`,
 
@@ -132,6 +133,8 @@ export default {
   'nueva.changeRoutineLoses': 'Se pierde lo que marcaste en esta sesión.',
   'nueva.changeRoutineYes': 'Cambiar de rutina',
   'nueva.markOne': 'Marcá al menos una serie antes de terminar.',
+  'nueva.finishQ': '¿Terminar la sesión?',
+  'nueva.finishYes': 'Terminar',
   'nueva.earlyQ': '¿Terminar la sesión antes?',
   'nueva.earlyText': 'Los ejercicios hechos y en curso van al registro con las series que marcaste.',
   'nueva.earlyDone': 'Hechos',

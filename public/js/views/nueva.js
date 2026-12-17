@@ -281,7 +281,7 @@ class NuevaView {
       case 'change-routine': return this.changeRoutine();
       case 'finish': return this.finish();
       // The user already chose to save the old session as it is: no early finish question.
-      case 'save-old': return this.finish({ askIfIncomplete: false });
+      case 'save-old': return this.finish({ confirm: false });
       case 'discard': return this.discard();
     }
   }
@@ -430,9 +430,9 @@ class NuevaView {
     this.render();
   }
 
-  async finish({ askIfIncomplete = true } = {}) {
+  async finish({ confirm = true } = {}) {
     if (!this.draft.items.some((it) => progress(it).done > 0)) return toast(t('nueva.markOne'));
-    if (askIfIncomplete && !sessionDone(this.draft) && !(await this.confirmEarlyFinish())) return;
+    if (confirm && !(await this.confirmFinish())) return;
     const changes = this.app.shapeChangesOfDraft();
     let chosen = [];
     if (changes.length) {
@@ -450,20 +450,22 @@ class NuevaView {
     toast(chosen.length ? t('nueva.savedUpdated', routineName) : t('nueva.saved'));
   }
 
-  // A session with sets left asks first, and lists what goes to the log and what does not.
-  async confirmEarlyFinish() {
+  // Finishing always asks first. A session with sets left also lists what goes to the log and
+  // what does not.
+  async confirmFinish() {
+    const complete = sessionDone(this.draft);
     const { done, inProgress, notStarted } = earlyFinishGroups(this.draft);
     const group = (title, items, value, cls = 'early-list') => items.length > 0 && [
       h('h3', { class: 'early-t' }, title),
       h('ul', { class: cls }, items.map((item) =>
         h('li', {}, h('span', {}, this.name(item.exercise)), h('span', { class: 'v' }, value(progress(item)))))),
     ];
-    const answer = await openDialog(t('nueva.earlyQ'), [
-      h('p', { class: 'muted' }, t('nueva.earlyText')),
+    const answer = await openDialog(complete ? t('nueva.finishQ') : t('nueva.earlyQ'), [
+      !complete && h('p', { class: 'muted' }, t('nueva.earlyText')),
       group(t('nueva.earlyDone'), done, (p) => `✓ ${p.total}/${p.total}`, 'early-list ok'),
       group(t('nueva.earlyInProgress'), inProgress, (p) => t('nueva.doneOf', p.done, p.total)),
       group(t('nueva.earlyNotStarted'), notStarted, (p) => t('sets', p.total)),
-      h('div', { class: 'row-actions' }, submitButton('finish', t('nueva.finishAnyway'), 'btn primary'), submitButton('keep', t('nueva.keepTraining'))),
+      h('div', { class: 'row-actions' }, submitButton('finish', complete ? t('nueva.finishYes') : t('nueva.finishAnyway'), 'btn primary'), submitButton('keep', t('nueva.keepTraining'))),
     ]);
     return answer === 'finish';
   }

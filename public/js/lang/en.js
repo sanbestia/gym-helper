@@ -80,6 +80,7 @@ export default {
   'change.add': (name) => `Add ${name}`,
   'change.remove': (name) => `Remove ${name}`,
   'change.sets': (name, from, to) => `${name}: from ${from} to ${plural(to, 'set', 'sets')}`,
+  'change.reps': (name, from, to) => `${name}: reps from ${from} to ${to}`,
   'change.warmup': (name, on) => `${name}: ${on ? 'add' : 'remove'} the warm-up`,
   'change.cooldown': (name, on) => `${name}: ${on ? 'add' : 'remove'} the cool-down`,
 
@@ -132,6 +133,8 @@ export default {
   'nueva.changeRoutineLoses': 'What you marked in this session is lost.',
   'nueva.changeRoutineYes': 'Change routine',
   'nueva.markOne': 'Mark at least one set before you finish.',
+  'nueva.finishQ': 'Finish the session?',
+  'nueva.finishYes': 'Finish',
   'nueva.earlyQ': 'Finish the session early?',
   'nueva.earlyText': 'Done and in progress exercises go to the log with the sets you marked.',
   'nueva.earlyDone': 'Done',
