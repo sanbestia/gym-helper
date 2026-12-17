@@ -28,7 +28,8 @@ The data on each device is the main copy (IndexedDB). The server copy in Cloudfl
 
 Each API call has a time limit of 30 s (`CALL_TIMEOUT_MS`). A call with no answer by then counts as offline, so a stalled gym network cannot keep "Sincronizando…" and a disabled **Sincronizar ahora** for minutes, nor hold the lock.
 
-- The unit of merge is one record (a session, a routine, an exercise). For the same record, the newest `updatedAt` wins. If the phone and the PC edit **the same routine** while both are offline, the older edit is lost. For one person this is rare, and the session records never conflict, because each session is written by one device.
+- The unit of merge is one record (a session, a routine, an exercise, the draft). For the same record, the newest `updatedAt` wins. If the phone and the PC edit **the same routine** while both are offline, the older edit is lost. For one person this is rare, and the session records never conflict, because each session is written by one device.
+- The draft (the session in progress, `data.md`) merges as one record too: if two devices mark sets within the same few seconds, or while offline, the older marks are lost. A draft that the app made by itself never wins over one that a user changed (`data.md`, Draft).
 - A save that leaves a record as it was is not stored or pushed, and the record keeps its old `updatedAt`. A new time would let a stale copy win over a newer edit from another device: on 2026-12-15 a phone undid a routine edit this way, with a save that changed nothing.
 - Push and pull use one function to compare records, so a second sync with no new changes changes nothing (round-trip test).
 - A delete is a record with `deleted: true`. It stays, so the other devices learn about it.
@@ -46,8 +47,8 @@ The rev check alone is not enough: if another device sends records first, the se
 | Call | Answer |
 |---|---|
 | `GET /api/me` | `{ userId, email }` from the token |
-| `GET /api/changes?since=<rev>` | `{ rev, epoch, changes: { exercises, routines, sessions, settings } }`: every record of the user above `since` |
-| `POST /api/changes` with `{ exercises?, routines?, sessions?, settings? }` | `{ written, rev }`: how many records won, and the user's rev after the push |
+| `GET /api/changes?since=<rev>` | `{ rev, epoch, changes: { exercises, routines, sessions, settings, drafts } }`: every record of the user above `since` |
+| `POST /api/changes` with `{ exercises?, routines?, sessions?, settings?, drafts? }` | `{ written, rev }`: how many records won, and the user's rev after the push |
 | `POST /api/errors` with `{ errors: [...] }` | `{ received }`: the error reports of the app, written to Workers Logs (`observability.md`) |
 
 - Errors are `{ error: <code> }`: 401 `not-logged-in`, 503 `not-configured` (no Access settings), 400 for a bad body, id, date or `since`, 403 `bad-origin`, 415 `not-json`, 413 for a body over 1 MB or a record over 100 KB.

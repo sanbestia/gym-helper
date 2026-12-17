@@ -2,13 +2,13 @@
 // Inside, the store gets only checked records with a normalized updatedAt.
 import { HttpError } from './http.js';
 
-export const TABLES = ['exercises', 'routines', 'sessions', 'settings'];
+export const TABLES = ['exercises', 'routines', 'sessions', 'settings', 'drafts'];
 export const MAX_BODY_BYTES = 1_000_000;
 export const MAX_RECORD_BYTES = 100_000;
 export const MAX_FUTURE_MS = 24 * 60 * 60 * 1000;
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
 
-// { exercises: [record], routines: [...], sessions: [...], settings: [...] } from the body text.
+// { exercises: [record], routines: [...], sessions: [...], settings: [...], drafts: [...] } from the body text.
 export function parsePush(text, nowMs) {
   if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) throw new HttpError(413, 'too-large');
   const body = parseJson(text);

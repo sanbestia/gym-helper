@@ -1,6 +1,6 @@
 // The app: loads the device copy, keeps it in memory, and shows one screen at a time.
 import { $, fill, h } from './dom.js';
-import { DB_NAME, deleteMeta, getMeta, loadAll, openStore, saveLocal, setMeta, stampChanges } from './db.js';
+import { DB_NAME, DRAFT_ID, LOCAL_ONLY_TIME, getMeta, keepLocal, loadAll, openStore, saveLocal, stampChanges } from './db.js';
 import { deleteDB } from './vendor/idb.js';
 import { resolveExercises } from './catalog.js';
 import { localDay, syncText } from './format.js';
@@ -8,7 +8,7 @@ import { DEFAULT_LANGUAGE, language, setLanguage, t } from './i18n.js';
 import { progressRoutine } from './shared/progression.js';
 import { nextRoutineId } from './shared/rotation.js';
 import { applyChanges, shapeChanges } from './shared/routine-changes.js';
-import { progressionInput, routineShape, sessionRecord } from './session.js';
+import { progressionInput, routineShape, sessionRecord, startDraft } from './session.js';
 import { watchErrors } from './error-report.js';
 import { Syncer } from './sync.js';
 import { DEFAULT_LOW_SETS, DEFAULT_PROGRESS_BAR, renderAjustes, showSyncInAjustes } from './views/ajustes.js';
@@ -25,12 +25,20 @@ const LATER_SCREENS = {
   musculos: () => import('./views/musculos.js').then((m) => m.renderMusculos),
 };
 const live = (records) => records.filter((r) => !r.deleted);
+// The session in progress is one record of the drafts table (docs/design/data.md). The app works
+// on a copy, so a change to it is a change against the stored record.
+const draftRecord = (draft) => ({ ...structuredClone(draft), id: DRAFT_ID, deleted: false });
+const draftOf = (record) => {
+  if (!record || record.deleted) return null;
+  const { id, deleted, updatedAt, ...draft } = record;
+  return structuredClone(draft);
+};
 
 class App {
-  constructor(db, data, { draft, owner, pulledOnce }) {
+  constructor(db, data, { owner, pulledOnce }) {
     this.db = db;
     this.data = data;
-    this.draft = draft ?? null;
+    this.followStoredDraft();
     this.owner = owner ?? null;
     this.pulledOnce = pulledOnce;   // false on a new device until its first pull ends
     this.syncer = new Syncer(db, { onStatus: (status) => this.onSyncStatus(status), onPulled: () => this.reload() });
@@ -62,9 +70,33 @@ class App {
   languageChoice() { return this.data.settings.find((s) => s.id === 'language' && !s.deleted)?.lang ?? DEFAULT_LANGUAGE; }
   today() { return localDay(); }
 
+  storedDraft() { return this.data.drafts.find((r) => r.id === DRAFT_ID) ?? null; }
+
+  // Take the stored draft when it is not the one in memory: a pull brought one from another device.
+  followStoredDraft() {
+    const stored = this.storedDraft();
+    if (this.draftStamp !== undefined && (stored?.updatedAt ?? null) === this.draftStamp) return;
+    this.draft = draftOf(stored);
+    this.draftStamp = stored?.updatedAt ?? null;
+  }
+
+  // A change that the user made: it syncs, and the other devices show it.
   saveDraft(draft) {
     this.draft = draft;
-    setMeta(this.db, 'draft', draft).catch(storageFailed);
+    this.saveRecords('drafts', [draftRecord(draft)]).catch(storageFailed);
+    this.draftStamp = this.storedDraft().updatedAt;
+  }
+
+  // A change that the app made by itself (a new day, a routine that changed): it stays on this
+  // device with the time of the stored copy, so it never replaces a session that another device
+  // sent. With the time of the change, a device that opens with an old copy would start a new
+  // session and win over the marks of the other device (docs/design/sync.md).
+  keepDraft(draft) {
+    const record = { ...draftRecord(draft), updatedAt: this.storedDraft()?.updatedAt ?? LOCAL_ONLY_TIME };
+    this.draft = draft;
+    this.draftStamp = record.updatedAt;
+    this.data.drafts = [...this.data.drafts.filter((r) => r.id !== DRAFT_ID), record];
+    keepLocal(this.db, 'drafts', record).catch(storageFailed);
   }
 
   shapeChangesOfDraft() {
@@ -81,8 +113,8 @@ class App {
     const next = progressRoutine(applyChanges(routine, chosenChanges), progressionInput(this.draft), this.exercisesById());
     await this.saveRecords('sessions', [session]);
     await this.saveRecords('routines', [next]);
-    this.draft = null;
-    await deleteMeta(this.db, 'draft');
+    // The next session replaces this one as a change of the user, so it ends on the other devices too.
+    this.saveDraft(startDraft(this.routineById(this.nextRoutineId()), this.today()));
     show(currentView());
     return { routineName: routine.name };
   }
@@ -104,7 +136,9 @@ class App {
   async reload() {
     this.data = await loadAll(this.db);
     await this.applyLanguage();
-    if (!$('#dlg').open) show(currentView());
+    if ($('#dlg').open) return;
+    this.followStoredDraft();
+    show(currentView());
   }
 
   // The choice is a setting, so it syncs: the other devices switch at their next pull.
@@ -193,7 +227,7 @@ async function boot() {
   try {
     const db = await openStore();
     app = new App(db, await loadAll(db), {
-      draft: await getMeta(db, 'draft'), owner: await getMeta(db, 'owner'), pulledOnce: (await getMeta(db, 'rev')) !== undefined,
+      owner: await getMeta(db, 'owner'), pulledOnce: (await getMeta(db, 'rev')) !== undefined,
     });
   } catch {
     $('#v-nueva').hidden = false;

@@ -9,6 +9,7 @@ exercises (user_id, id, updated_at, deleted, rev, data)   the catalog
 routines  (user_id, id, updated_at, deleted, rev, data)   the routines and their order
 sessions  (user_id, id, updated_at, deleted, rev, data)   the logged sessions
 settings  (user_id, id, updated_at, deleted, rev, data)   Ajustes values, for example the "Poco" limit
+drafts    (user_id, id, updated_at, deleted, rev, data)   the session in progress (2026-12-17)
 server_meta (key, value)                                  the database's epoch, not user data
 ```
 
@@ -79,6 +80,17 @@ One record for each group of Ajustes values, synced like the other records:
 ```
 `mode` is `fixed` (the bar sticks under the top bar), `top` (it scrolls away with the page) or `off`. `lang` is `en` or `es-AR`. A missing record means the default: 6, `fixed` and `en`.
 
+### Draft
+The session in progress, one record with the id `current`, so that every device of the user shows the same one (owner's decision, 2026-12-17). It holds the routine it started from, its day, the open exercise, and each item with its sets, the marks (`done`) and the survey answer (`feel`):
+```
+{"id":"current","updatedAt":"…","deleted":false,"routineId":"rutina-a","routineUpdatedAt":"…","day":"2026-12-17","open":0,
+ "items":[{"exercise":"press-banca","sets":[{"kg":40,"reps":10}],"done":[true],"feel":null}]}
+```
+- A change that the user makes (a mark, a number, a set more, an answer, the open exercise) syncs like any record.
+- A change that the app makes by itself (a new session for a new day, a copy that follows its routine) stays on the device with the time of the stored copy, or 1970-01-01 when there is none. Any synced copy is newer, so it wins. With the time of the change, a device that opens with an old copy would start a new session before its first pull, and that empty session would replace the marks that another device sent.
+- Finishing saves the next session in the record, as a change of the user, so the session ends on the other devices too.
+- Before 2026-12-17 the draft was in `meta`, on the device only. The store upgrade (version 2) moves it to the table as a local record: it syncs at the next tap.
+
 `exercises.means` stores the Spanish text of the list in `format.js` (`MEANS`), as the sheet import writes it; the screens show it in the current language.
 
 ## Rotation ("Nueva sesión")
@@ -86,7 +98,7 @@ One record for each group of Ajustes values, synced like the other records:
 - The user can choose another routine on the Nueva sesión tab (for example after a break).
 
 ## A session is a copy of its routine
-- Nueva sesión starts from a copy of the routine, and stores the day it started (`day` in the draft, which stays on the device). The saved session gets that day as its `date`. Until the first set is marked (or a survey answered), the copy follows the routine and the day: when the routine changes (an edit in Rutinas, or new targets from another device) or the day changes, the copy starts again. One exception: once a number was changed with a long press (`edited` in the draft), the copy keeps those numbers: a routine change leaves it as it is, and a new day only moves its `day` to today. Changes in the session (one set more or less, an exercise added or removed, warm-up on or off, a number changed with a long press) change only that session.
+- Nueva sesión starts from a copy of the routine, and stores the day it started (`day` in the draft, see Draft). The saved session gets that day as its `date`. Until the first set is marked (or a survey answered), the copy follows the routine and the day: when the routine changes (an edit in Rutinas, or new targets from another device) or the day changes, the copy starts again. One exception: once a number was changed with a long press (`edited` in the draft), the copy keeps those numbers: a routine change leaves it as it is, and a new day only moves its `day` to today. Changes in the session (one set more or less, an exercise added or removed, warm-up on or off, a number changed with a long press) change only that session.
 - **At the end of the session**, if the session is different from the routine, a dialog lists each difference with a checkbox: an exercise added, an exercise removed, a different number of sets, different reps (owner's decision, 2026-12-17), warm-up or cool-down on or off, a different number of cardio sets. **Actualizar rutina** saves the checked changes in the routine; **Dejar la rutina como está** saves none.
   - The reps change of an exercise compares the sets that the routine and the session both have, for example "Press de banca: reps from 10, 10, 10 to 10, 10, 8". Unchecked, the routine keeps its reps, also for the sets that were done with other reps. A new set takes its reps from the session with the set count change.
   - The other numbers (kg, the seconds of a timed exercise, km/h, minutes) are not in the list: the progression rule handles them, from the logged numbers (pattern from Hevy, see `docs/research/ui-patterns/`). The owner chose this for seconds, km/h and minutes too (2026-12-17).

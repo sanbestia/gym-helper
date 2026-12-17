@@ -17,9 +17,10 @@ export function renderNueva(root, app) {
   const routines = app.liveRoutines();
   if (!routines.length) return fill(root, noRoutines(app));
   const today = app.today();
+  app.followStoredDraft();
   const routine = app.draft && app.routineById(app.draft.routineId);
   const draft = routine ? draftForToday(app.draft, routine, today) : startDraft(app.routineById(app.nextRoutineId()), today);
-  if (draft !== app.draft) app.saveDraft(draft);
+  if (draft !== app.draft) app.keepDraft(draft);
   const view = new NuevaView(root, app);
   view.render();
 }

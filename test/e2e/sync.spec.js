@@ -102,6 +102,62 @@ test('an expired login says so, and offers to log in again', async ({ page, cont
   await expect(page.getByRole('link', { name: 'Log in again' })).toHaveAttribute('href', '/?entrar');
 });
 
+// Move the start day of this device's session to yesterday, as if the device was last opened then.
+async function lastOpenedYesterday(page) {
+  await page.evaluate(async () => {
+    const day = new Date(Date.now() - 86_400_000).toLocaleDateString('sv');
+    const db = await new Promise((resolve) => { const req = indexedDB.open('gym-helper'); req.onsuccess = () => resolve(req.result); });
+    const store = db.transaction('drafts', 'readwrite').objectStore('drafts');
+    await new Promise((resolve) => { store.get('current').onsuccess = (e) => { store.put({ ...e.target.result, day }).onsuccess = resolve; }; });
+    db.close();
+  });
+}
+
+test('the session in progress shows on the other device, and finishing it on one ends it on both', async ({ browser, user }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'this test opens both devices itself');
+  test.setTimeout(120_000);
+  const phoneContext = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 360, height: 800 } });
+  const pcContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await logIn(phoneContext, user);
+  await logIn(pcContext, user);
+  const phone = await phoneContext.newPage(), pc = await pcContext.newPage();
+  const checks = [failOnPageErrors(phone), failOnPageErrors(pc)];
+  await openWith(phone, plan, { outbox: true });
+  await syncNow(phone);
+  await pc.goto('/');
+  await syncNow(pc);
+  await pc.getByRole('link', { name: 'Nueva sesión' }).click();
+  await expect(pc.locator('.day-name')).toHaveText('Rutina A');
+
+  // The computer was last opened yesterday. Before its first sync, it starts a new session of
+  // its own; that one must not replace the session that the phone sent.
+  await lastOpenedYesterday(pc);
+  await phone.getByRole('link', { name: 'Nueva sesión' }).click();
+  await plate(phone, 'Serie 1').click();
+  await syncNow(phone);
+  await pc.reload();
+  await expect(plate(pc, 'Serie 1')).toHaveAttribute('aria-pressed', 'true');
+
+  await phone.getByRole('link', { name: 'Nueva sesión' }).click();
+  await plate(phone, 'Serie 2').click();
+  await syncNow(phone);
+  await syncNow(pc);
+  await pc.getByRole('link', { name: 'Nueva sesión' }).click();
+  await expect(plate(pc, 'Serie 2')).toHaveAttribute('aria-pressed', 'true');
+
+  await finishEarly(pc);
+  await expect(pc.getByText('Sesión guardada.')).toBeVisible();
+  await syncNow(pc);
+  await syncNow(phone);
+  await phone.getByRole('link', { name: 'Nueva sesión' }).click();
+  await expect(phone.locator('.day-name')).toHaveText('Rutina B');
+  await expect(phone.getByRole('button', { name: /^Serie 1:/, pressed: true })).toHaveCount(0);
+  expect((await readTable(phone, 'sessions')).filter((s) => s.routineId === 'rutina-a')).toHaveLength(2);
+  checks.forEach((check) => check());
+  await phoneContext.close();
+  await pcContext.close();
+});
+
 test('another account on this device does not upload the data of the first one', async ({ page, context, request }) => {
   await openWith(page, plan, { outbox: true });
   await expect(syncBar(page)).toHaveText(/^Sincronizado/);
