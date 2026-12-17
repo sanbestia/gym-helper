@@ -80,6 +80,7 @@ export default {
   'change.add': (name) => `Agregar ${name}`,
   'change.remove': (name) => `Quitar ${name}`,
   'change.sets': (name, from, to) => `${name}: de ${from} a ${plural(to, 'serie', 'series')}`,
+  'change.reps': (name, from, to) => `${name}: repeticiones de ${from} a ${to}`,
   'change.warmup': (name, on) => `${name}: ${on ? 'agregar' : 'quitar'} el calentamiento`,
   'change.cooldown': (name, on) => `${name}: ${on ? 'agregar' : 'quitar'} el enfriamiento`,
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { applyChanges, shapeChanges } from '../../public/js/shared/routine-changes.js';
-import { routineA } from './sample-plan.js';
+import { routineA, routineB } from './sample-plan.js';
 
 // A session of Rutina A: remo removed, sentadilla added first, one press set more,
 // cardio with cool-down on, warm-up off and three work sets.
@@ -32,6 +32,36 @@ describe('shapeChanges', () => {
       { type: 'cooldown', exercise: 'intervalos', on: true },
       { type: 'cardioSets', exercise: 'intervalos', from: 2, to: 3 },
     ]);
+  });
+});
+
+describe('reps changes', () => {
+  // Rutina A with set 3 of the press at 8 reps and one more set, the new one at 6 reps.
+  function moreAndFewerReps() {
+    const items = structuredClone(routineA().items);
+    items[0].sets[2].reps = 8;
+    items[0].sets.push({ kg: 37.5, reps: 6 });
+    return items;
+  }
+
+  test('lists the reps of the sets that the routine and the session both have', () => {
+    const changes = shapeChanges(routineA(), moreAndFewerReps());
+    expect(changes.map((c) => c.type)).toEqual(['sets', 'reps']);
+    expect(changes[1]).toEqual({ type: 'reps', exercise: 'press-banca', from: [10, 10, 10], to: [10, 10, 8] });
+  });
+
+  test('never lists a timed exercise or the weights', () => {
+    const items = structuredClone(routineB().items);
+    items[2].sets[0].seconds = 60;
+    items[0].sets[0].kg = 65;
+    expect(shapeChanges(routineB(), items)).toEqual([]);
+  });
+
+  test('a new set count alone keeps the reps of the routine sets; the reps change sets them', () => {
+    const [sets, reps] = shapeChanges(routineA(), moreAndFewerReps());
+    expect(applyChanges(routineA(), [sets]).items[0].sets.map((s) => s.reps)).toEqual([10, 10, 10, 6]);
+    expect(applyChanges(routineA(), [sets, reps]).items[0].sets.map((s) => s.reps)).toEqual([10, 10, 8, 6]);
+    expect(applyChanges(routineA(), [reps]).items[0].sets.map((s) => s.reps)).toEqual([10, 10, 8]);
   });
 });
 

@@ -198,25 +198,32 @@ test('removing an exercise has Deshacer', async ({ page }) => {
   await expect(page.locator('.ex-title').first()).toHaveText('Press de banca');
 });
 
-test('finishing saves the session, offers the shape change, and moves the routine forward', async ({ page }) => {
+test('finishing saves the session, offers the shape and reps changes, and moves the routine forward', async ({ page }) => {
   await openWith(page, plan);
   await page.getByRole('button', { name: 'Agregar una serie' }).click();
+  await plate(page, 'Serie 2').click({ button: 'right' });
+  const numbers = page.getByRole('dialog', { name: 'Serie 2: lo que hiciste' });
+  await numbers.getByLabel('Repeticiones').fill('8');
+  await numbers.getByRole('button', { name: 'Guardar' }).click();
   for (const k of [1, 2, 3, 4]) await plate(page, `Serie ${k}`).click();
   await page.getByRole('button', { name: 'Fácil' }).click();
   await finishEarly(page);
   const dialog = page.getByRole('dialog', { name: '¿Actualizar la rutina Rutina A?' });
   await expect(dialog.getByLabel('Press de banca: de 3 a 4 series')).toBeChecked();
+  // Unticked, the routine keeps its reps, also for the set that was done with 8.
+  await dialog.getByLabel('Press de banca: repeticiones de 10, 10, 10 a 10, 8, 10').uncheck();
   await dialog.getByRole('button', { name: 'Actualizar rutina' }).click();
   await expect(page.getByText('Sesión guardada y rutina Rutina A actualizada.')).toBeVisible();
   await expect(page.locator('.day-name')).toHaveText('Rutina B');
 
   const routine = (await readTable(page, 'routines')).find((r) => r.id === 'rutina-a');
   expect(routine.items[0].sets.map((s) => s.kg)).toEqual([40, 40, 40, 37.5]);
+  expect(routine.items[0].sets.map((s) => s.reps)).toEqual([10, 10, 10, 10]);
   expect(routine.items[0].reason).toEqual({ feel: 'facil', change: { set: 2, deltaKg: 2.5 } });
   const saved = (await readTable(page, 'sessions')).filter((s) => s.routineId === 'rutina-a' && s.date !== '2026-12-08');
   expect(saved).toHaveLength(1);
   expect(saved[0].items).toEqual([{ exercise: 'press-banca', name: 'Press de banca', feel: 'facil',
-    sets: [{ kg: 40, reps: 10 }, { kg: 40, reps: 10 }, { kg: 37.5, reps: 10 }, { kg: 37.5, reps: 10 }] }]);
+    sets: [{ kg: 40, reps: 10 }, { kg: 40, reps: 8 }, { kg: 37.5, reps: 10 }, { kg: 37.5, reps: 10 }] }]);
 });
 
 test('an edit of the routine reaches the session until a set is marked', async ({ page }) => {

@@ -80,6 +80,7 @@ export default {
   'change.add': (name) => `Add ${name}`,
   'change.remove': (name) => `Remove ${name}`,
   'change.sets': (name, from, to) => `${name}: from ${from} to ${plural(to, 'set', 'sets')}`,
+  'change.reps': (name, from, to) => `${name}: reps from ${from} to ${to}`,
   'change.warmup': (name, on) => `${name}: ${on ? 'add' : 'remove'} the warm-up`,
   'change.cooldown': (name, on) => `${name}: ${on ? 'add' : 'remove'} the cool-down`,
 

@@ -41,6 +41,8 @@ function nextCardio(sets, dir) {
 // `logged.items[].sets` holds each set in its place, null for a set not done (progressionInput in
 // session.js; cardio: the work sets only). The base is the routine's targets, with the logged
 // numbers in their places, so a long-press change counts and a skipped set keeps its target.
+// Reps are the exception: they come from the routine, because the finish dialog asks the owner
+// about them (routine-changes.js), and the routine has the chosen ones already.
 // Each progressed item keeps `reason: { feel, change }`, so the screen can say why the target moved.
 export function progressRoutine(routine, logged, exercisesById) {
   const byExercise = new Map(logged.items.map((it) => [it.exercise, it]));
@@ -54,10 +56,12 @@ export function progressRoutine(routine, logged, exercisesById) {
 }
 
 function progressSetsItem(item, done, exercise) {
-  const base = item.sets.map((target, i) => done.sets[i] ?? target);
+  const base = item.sets.map((target, i) => withTargetReps(done.sets[i], target) ?? target);
   const { sets, change } = nextTargets(exercise, base, done.feel);
   return { ...item, sets, reason: { feel: done.feel ?? null, change } };
 }
+
+const withTargetReps = (logged, target) => (logged && 'reps' in target ? { ...logged, reps: target.reps } : logged);
 
 // Only the work sets progress; warm-up, cool-down and rest stay.
 function progressCardioItem(item, done, exercise) {
