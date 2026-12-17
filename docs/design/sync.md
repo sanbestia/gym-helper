@@ -17,7 +17,7 @@ The data on each device is the main copy (IndexedDB). The server copy in Cloudfl
 ## When a sync starts
 - When the app opens, when it comes back to the screen, and when the signal comes back (`online` event).
 - 5 seconds after the last local change.
-- Every 5 minutes while the app is on the screen. Never in the background (this saves battery).
+- Every 5 minutes while the app is on the screen, and every 20 seconds while Nueva sesión is on the screen, so a session marked on another device shows soon (owner's decision, 2026-12-17). Never in the background (this saves battery). A sync with no changes is two small requests and reads only the index.
 - With **Sincronizar ahora** in Ajustes.
 
 ## The sync loop

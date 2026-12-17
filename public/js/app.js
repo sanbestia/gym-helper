@@ -41,7 +41,11 @@ class App {
     this.followStoredDraft();
     this.owner = owner ?? null;
     this.pulledOnce = pulledOnce;   // false on a new device until its first pull ends
-    this.syncer = new Syncer(db, { onStatus: (status) => this.onSyncStatus(status), onPulled: () => this.reload() });
+    this.syncer = new Syncer(db, {
+      onStatus: (status) => this.onSyncStatus(status), onPulled: () => this.reload(),
+      // Nueva sesión on screen: a session can change on another device at any moment.
+      soonerWhile: () => currentView() === 'nueva',
+    });
   }
 
   liveRoutines() { return live(this.data.routines).sort((a, b) => a.order - b.order); }

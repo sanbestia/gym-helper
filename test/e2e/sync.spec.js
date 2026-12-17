@@ -138,12 +138,10 @@ test('the session in progress shows on the other device, and finishing it on one
   await pc.reload();
   await expect(plate(pc, 'Serie 1')).toHaveAttribute('aria-pressed', 'true');
 
+  // With Nueva sesión on screen, the computer gets the next mark by itself.
   await phone.getByRole('link', { name: 'Nueva sesión' }).click();
   await plate(phone, 'Serie 2').click();
-  await syncNow(phone);
-  await syncNow(pc);
-  await pc.getByRole('link', { name: 'Nueva sesión' }).click();
-  await expect(plate(pc, 'Serie 2')).toHaveAttribute('aria-pressed', 'true');
+  await expect(plate(pc, 'Serie 2')).toHaveAttribute('aria-pressed', 'true', { timeout: 40_000 });
 
   await finishEarly(pc);
   await expect(pc.getByText('Sesión guardada.')).toBeVisible();
