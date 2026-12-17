@@ -133,6 +133,8 @@ export default {
   'nueva.changeRoutineLoses': 'Se pierde lo que marcaste en esta sesión.',
   'nueva.changeRoutineYes': 'Cambiar de rutina',
   'nueva.markOne': 'Marcá al menos una serie antes de terminar.',
+  'nueva.finishQ': '¿Terminar la sesión?',
+  'nueva.finishYes': 'Terminar',
   'nueva.earlyQ': '¿Terminar la sesión antes?',
   'nueva.earlyText': 'Los ejercicios hechos y en curso van al registro con las series que marcaste.',
   'nueva.earlyDone': 'Hechos',

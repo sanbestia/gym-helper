@@ -78,7 +78,7 @@ test('a session with sets left asks before it finishes, and lists what goes to t
   expect(saved[0].items.map((it) => [it.exercise, it.sets.length])).toEqual([['press-banca', 1], ['remo-mancuernas', 2]]);
 });
 
-test('with every set done the bar says the session is complete, and finishing asks nothing more', async ({ page }) => {
+test('with every set done the bar says the session is complete, and finishing still asks once', async ({ page }) => {
   await openWith(page, plan);
   const marks = { 'Press de banca': ['Serie 1', 'Serie 2', 'Serie 3'], 'Remo con mancuernas': ['Serie 1', 'Serie 2'], Intervalos: ['Calentamiento', 'Serie 1', 'Serie 2'] };
   for (const [name, plates] of Object.entries(marks)) {
@@ -90,6 +90,12 @@ test('with every set done the bar says the session is complete, and finishing as
   await expect(page.getByRole('progressbar', { name: '8 de 8 series' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Nueva sesión' }).getByText('Sesión completa', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  const dialog = page.getByRole('dialog', { name: '¿Terminar la sesión?' });
+  await expect(dialog.getByRole('heading', { name: 'Hechos' }).locator('+ ul').getByRole('listitem')).toHaveCount(3);
+  await dialog.getByRole('button', { name: 'Seguir entrenando' }).click();
+  await expect(page.getByText('Sesión guardada.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  await dialog.getByRole('button', { name: 'Terminar', exact: true }).click();
   await expect(page.getByText('Sesión guardada.')).toBeVisible();
 });
 

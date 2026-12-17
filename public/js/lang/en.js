@@ -133,6 +133,8 @@ export default {
   'nueva.changeRoutineLoses': 'What you marked in this session is lost.',
   'nueva.changeRoutineYes': 'Change routine',
   'nueva.markOne': 'Mark at least one set before you finish.',
+  'nueva.finishQ': 'Finish the session?',
+  'nueva.finishYes': 'Finish',
   'nueva.earlyQ': 'Finish the session early?',
   'nueva.earlyText': 'Done and in progress exercises go to the log with the sets you marked.',
   'nueva.earlyDone': 'Done',
