@@ -532,6 +532,40 @@ export default {
     'Girá el torso alejándote de la polea.',
     'Volvé despacio. Hacé todas las repeticiones y cambiá de lado.',
   ],
+  'de-lado': [
+    'Acostate boca arriba con las rodillas dobladas, los pies apoyados en el piso y las manos suaves a los costados de la cabeza.',
+    'Despegá los hombros del piso y girá un hombro hacia la rodilla del otro lado.',
+    'Bajá los hombros despacio.',
+    'Hacé todas las repeticiones hacia un lado y después cambiá de lado.',
+  ],
+  'completos': [
+    'Acostate boca arriba con las rodillas dobladas y los pies apoyados en el piso. Si usás peso, sostenelo contra el pecho.',
+    'Subí hasta el final, hasta que el pecho quede cerca de los muslos.',
+    'Bajá la espalda despacio hasta el piso.',
+  ],
+  'completo-con-plantas-enfrentadas-x': [
+    'Acostate boca arriba con las plantas de los pies juntas y las rodillas abiertas hacia los costados.',
+    'Estirá los brazos por encima de la cabeza.',
+    'Subí hasta el final y llevá las manos hacia los pies.',
+    'Bajá la espalda despacio hasta el piso.',
+  ],
+  'elevacion-isometrica-de-piernas-flexionadas-x': [
+    'Acostate boca arriba con la zona lumbar apoyada en el piso.',
+    'Levantá las piernas con las rodillas dobladas, con los muslos hacia arriba.',
+    'Sostené la posición durante el tiempo, respirando normal.',
+  ],
+  'repeticiones-laterales-x': [
+    'Ponete en plancha lateral sobre un antebrazo, con el cuerpo en línea recta.',
+    'Bajá la cadera hacia el piso.',
+    'Subí la cadera otra vez, un poco más arriba de la línea recta.',
+    'Hacé todas las repeticiones y después cambiá de lado.',
+  ],
+  // Other
+  'bolsa': [
+    'Parate en guardia frente a la bolsa.',
+    'Pegá durante todo el round: combinaciones, moviendo los pies.',
+    'Descansá entre rounds.',
+  ],
   // Cardio
   'rodaje-facil': [
     'Corré a un ritmo en el que puedas hablar con frases completas.',
