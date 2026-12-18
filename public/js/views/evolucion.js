@@ -3,13 +3,15 @@ import { loadAllNames, searchNames } from '../catalog.js';
 import { drawChart } from '../chart.js';
 import { fill, h } from '../dom.js';
 import { changeWords, exercisePoints, inPeriod, measuresFor, PERIODS, breaks } from '../evolution.js';
-import { fold, longDate, meansText, num, shortValue } from '../format.js';
+import { clock, fold, longDate, meansText, num, shortValue } from '../format.js';
 import { t } from '../i18n.js';
 
 const state = { filter: 'routines', period: PERIODS[0], query: '', measure: 0, selected: null, exerciseId: null };
 let removeChart = null;
 
-const withUnit = (value, unit) => `${num(value)} ${unit}`;
+const withUnit = (value, measure) => (measure.clock ? clock(value) : `${num(value)} ${measure.unit}`);
+// The change between two values: a time measure shows it as minutes and seconds, with no unit.
+const change = (first, last, measure, words) => changeWords(first, last, measure.clock ? '' : measure.unit, words, measure.clock ? clock : num);
 const periodWords = () => t(`periodWords.${state.period.key}`);
 const measureName = (measure) => t(`measure.${measure.key}`);
 
@@ -77,8 +79,8 @@ function exerciseRow(app, { exercise, points, routines }) {
   const shown = inPeriod(points, state.period, app.today()).map((p) => measure.of(p.sets));
   const last = points.at(-1);
   const right = shown.length
-    ? [h('span', { class: 'v' }, withUnit(shown.at(-1), measure.unit)),
-      h('span', { class: 's' }, shown.length > 1 ? changeWords(shown[0], shown.at(-1), measure.unit, periodWords(), num) : t('evo.oneSession'))]
+    ? [h('span', { class: 'v' }, withUnit(shown.at(-1), measure)),
+      h('span', { class: 's' }, shown.length > 1 ? change(shown[0], shown.at(-1), measure, periodWords()) : t('evo.oneSession'))]
     : h('span', { class: 's' }, last ? t('evo.noSessions', periodWords()) : t('evo.never'));
   const where = routines.length ? routines.map((r) => r.name).join(' · ') : t('evo.outsideRoutines');
   return h('li', {}, h('a', { class: 'item', href: `#evolucion/${encodeURIComponent(exercise.id)}` },
@@ -115,9 +117,9 @@ function detail(root, app, exercise) {
   const pointInfo = h('div', { id: 'evo-point', aria: { live: 'polite' } }, selectedInfo(exercise, points));
   parts.push(
     h('p', { class: 'summary' }, points.length > 1
-      ? [t('evo.atStart'), h('b', {}, withUnit(first.value, measure.unit)), t('evo.now', longDate(first.date)), h('b', {}, withUnit(last.value, measure.unit)),
-        ` (${longDate(last.date)}) · `, h('b', {}, changeWords(first.value, last.value, measure.unit, '', num)), percent(first.value, last.value)]
-      : [t('evo.onlyOne'), h('b', {}, withUnit(last.value, measure.unit)), ` (${longDate(last.date)})`]),
+      ? [t('evo.atStart'), h('b', {}, withUnit(first.value, measure)), t('evo.now', longDate(first.date)), h('b', {}, withUnit(last.value, measure)),
+        ` (${longDate(last.date)}) · `, h('b', {}, change(first.value, last.value, measure, '')), percent(first.value, last.value)]
+      : [t('evo.onlyOne'), h('b', {}, withUnit(last.value, measure)), ` (${longDate(last.date)})`]),
     h('div', { class: 'chart' },
       h('p', { class: 'chart-t' }, t('evo.chartTitle', measureName(measure), measure.unit)),
       box,
@@ -128,10 +130,10 @@ function detail(root, app, exercise) {
     h('ul', { class: 'list' }, [...points].reverse().map((p) => h('li', { class: 'item' },
       h('span', { class: 'grow' }, h('span', { class: 't' }, longDate(p.date)),
         h('span', { class: 's' }, `${p.routineName} · ${p.sets.map((s) => shortValue(exercise.kind, s)).join(' · ')}`)),
-      h('span', { class: 'v' }, withUnit(p.value, measure.unit))))));
+      h('span', { class: 'v' }, withUnit(p.value, measure))))));
   fill(root, parts);
   drawChart(box, points, {
-    unit: measure.unit, today: app.today(), spanDays: state.period.days, selected: state.selected,
+    format: (value) => withUnit(value, measure), today: app.today(), spanDays: state.period.days, selected: state.selected,
     onPick: (k) => { state.selected = k; redraw(root, app); },
   }).then((remove) => { removeChart = remove; },
     () => {
@@ -145,8 +147,8 @@ const percent = (from, to) => (from ? ` (${to >= from ? '+' : '−'}${num(Math.a
 function chartLabel(exercise, measure, points) {
   const first = points[0], last = points.at(-1);
   const range = points.length > 1
-    ? t('evo.range', withUnit(first.value, measure.unit), longDate(first.date), withUnit(last.value, measure.unit), longDate(last.date))
-    : `${withUnit(last.value, measure.unit)} (${longDate(last.date)})`;
+    ? t('evo.range', withUnit(first.value, measure), longDate(first.date), withUnit(last.value, measure), longDate(last.date))
+    : `${withUnit(last.value, measure)} (${longDate(last.date)})`;
   return t('evo.chartLabel', measureName(measure), exercise.name, range, points.length);
 }
 

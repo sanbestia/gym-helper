@@ -335,6 +335,12 @@ html.sorting-page { overflow-anchor: none; user-select: none; -webkit-user-selec
 .side-field { margin-bottom: 12px; }
 .side-field p { margin: 0; }
 .field input { min-height: 48px; padding: 0 12px; border-radius: var(--r-input); background: var(--bg); border: 1px solid var(--line); }
+/* a time: a box for the minutes and one for the seconds, each with its unit after it */
+.field.clock { border: 0; padding: 0; margin: 0 0 12px; min-width: 0; }
+.field.clock legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+.clock-row { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.field .clock-part { display: grid; grid-template-columns: 4.5em auto; align-items: center; gap: 8px; font-weight: 400; }
+.clock-part input { min-width: 0; }
 .status { background: var(--surface); border-radius: var(--r-block); padding: 12px 16px; margin: 12px 0; }
 .update-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border-radius: var(--r-block); padding: 8px 8px 8px 16px; margin: 12px 0; }
 .status.err { border: 1px solid var(--danger); }

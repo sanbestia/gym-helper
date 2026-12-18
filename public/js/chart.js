@@ -29,7 +29,7 @@ function monthTicks(x0, x1, spanDays) {
 
 // Draw `points` ({ date, value }) in `box`. `onPick(index)` runs on a tap, with the nearest point.
 // Returns a function that removes the chart.
-export async function drawChart(box, points, { unit, today, spanDays, selected, onPick }) {
+export async function drawChart(box, points, { format, today, spanDays, selected, onPick }) {
   const { default: uPlot } = await import('./vendor/uplot.js');
   const x1 = dayMs(today);
   const x0 = Number.isFinite(spanDays) ? x1 - spanDays * DAY_MS : dayMs(points[0].date) - 7 * DAY_MS;
@@ -59,7 +59,7 @@ export async function drawChart(box, points, { unit, today, spanDays, selected, 
       { stroke: colors.muted, font, grid: { show: false }, ticks: { stroke: colors.axis, size: 4 },
         splits: () => ticks.map((t) => t.at), values: () => ticks.map((t) => t.label) },
       { stroke: colors.muted, font, size: 64, grid: { stroke: colors.grid, width: 1 }, ticks: { show: false },
-        splits: () => y.ticks, values: (u, splits) => splits.map((v) => `${num(v)} ${unit}`) },
+        splits: () => y.ticks, values: (u, splits) => splits.map(format) },
     ],
     series: [{}, { stroke: colors.text, width: 2.5, spanGaps: false, points: { show: true, size: 7, fill: colors.text, stroke: colors.text } }],
     hooks: {

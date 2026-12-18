@@ -109,6 +109,13 @@ const ENTRIES = [
   ['giro-ruso', 'bw', ['obliques'], ['abs', 'hip_flexors'], BODY],
   ['pallof-press-en-polea-por-lado', 'kg', ['obliques'], ['abs']],
   ['rotacion-de-tronco-en-polea-por-lado', 'kg', ['obliques'], ['abs']],
+  ['de-lado', 'bw', ['obliques'], ['abs'], BODY],
+  ['completos', 'bw', ['abs', 'hip_flexors'], ['obliques'], BODY],
+  ['completo-con-plantas-enfrentadas-x', 'bw', ['abs'], ['hip_flexors', 'obliques'], BODY],
+  ['elevacion-isometrica-de-piernas-flexionadas-x', 'time', ['abs'], ['hip_flexors'], BODY],
+  ['repeticiones-laterales-x', 'bw', ['obliques', 'gluteus_medius'], ['abs'], BODY],
+  // Other
+  ['bolsa', 'time', ['anterior_delts', 'lateral_delts', 'pectorals', 'triceps', 'obliques'], ['lats', 'abs', 'quadriceps', 'calves']],
   // Cardio (it does not count in Volume)
   ['rodaje-facil', 'cardio', RUN.p, RUN.s],
   ['rodaje-intenso', 'cardio', RUN.p, RUN.s],
@@ -125,6 +132,7 @@ export const PER_SIDE = new Set([
   'remo-con-mancuerna-a-una-mano', 'extension-de-codo-a-una-mano-en-polea-alta', 'farmer-s-walk-a-una-mano-x',
   'sentadilla-bulgara-con-mancuernas', 'zancadas-con-mancuernas',
   'plancha-lateral-por-lado', 'pallof-press-en-polea-por-lado', 'rotacion-de-tronco-en-polea-por-lado',
+  'de-lado', 'repeticiones-laterales-x',
 ]);
 
 export const BUILT_INS = ENTRIES.map(([id, kind, p, s, means = '']) => ({

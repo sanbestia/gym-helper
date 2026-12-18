@@ -27,7 +27,14 @@ export const daysBetween = (from, to) => Math.round((dateOf(to) - dateOf(from)) 
 // A body-weight or timed set can carry extra weight in `kg`; null (or 0) means none.
 const hasExtra = (v) => v.kg > 0;
 
-const LONG_BIG_CHARS = 5;   // "102,5", "+17,5", "120 s": the plate draws these smaller
+const LONG_BIG_CHARS = 5;   // "102,5", "+17,5", "12:30": the plate draws these smaller
+
+// A time in seconds as minutes and seconds: 45 → "0:45", 180 → "3:00".
+export function clock(seconds) {
+  const whole = Math.round(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+const timeWords = (seconds) => t('plate.time', Math.floor(Math.round(seconds) / 60), Math.round(seconds) % 60);
 
 // The text of one plate: { big, reps, text, long } (text is for screen readers).
 export function plateLabel(kind, v) {
@@ -38,8 +45,8 @@ export function plateLabel(kind, v) {
 function plateText(kind, v) {
   if (kind === 'cardio') return { big: num(v.kmh), reps: `${num(v.min)} min`, text: `${num(v.kmh)} km/h, ${num(v.min)} min` };
   if (kind === 'time') {
-    if (!hasExtra(v)) return { big: `${v.seconds} s`, reps: '', text: t('plate.seconds', v.seconds) };
-    return { big: `${v.seconds} s`, reps: `+${num(v.kg)}`, text: t('plate.secondsExtra', v.seconds, num(v.kg)) };
+    if (!hasExtra(v)) return { big: clock(v.seconds), reps: '', text: timeWords(v.seconds) };
+    return { big: clock(v.seconds), reps: `+${num(v.kg)}`, text: t('plate.timeExtra', timeWords(v.seconds), num(v.kg)) };
   }
   if (kind === 'bw' || v.kg == null) {
     if (!hasExtra(v)) return { big: t('bodyWeightShort'), reps: `× ${v.reps}`, text: t('plate.bodyWeight', v.reps) };
@@ -50,7 +57,7 @@ function plateText(kind, v) {
 
 export function shortValue(kind, v) {
   if (kind === 'cardio') return `${num(v.kmh)} km/h · ${num(v.min)} min`;
-  if (kind === 'time') return hasExtra(v) ? `${v.seconds} s + ${num(v.kg)} kg` : `${v.seconds} s`;
+  if (kind === 'time') return hasExtra(v) ? `${clock(v.seconds)} + ${num(v.kg)} kg` : clock(v.seconds);
   if (kind === 'bw' || v.kg == null) return hasExtra(v) ? `${t('bodyWeightShort')} + ${num(v.kg)} × ${v.reps}` : `${t('bodyWeightShort')} × ${v.reps}`;
   return `${num(v.kg)} × ${v.reps}`;
 }

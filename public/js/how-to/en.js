@@ -532,6 +532,40 @@ export default {
     'Turn your chest away from the pulley.',
     'Turn back slowly. Do all the reps, then change sides.',
   ],
+  'de-lado': [
+    'Lie on your back with your knees bent and your feet flat on the floor, hands lightly at the sides of your head.',
+    'Curl your shoulders off the floor and turn one shoulder toward the opposite knee.',
+    'Lower your shoulders slowly.',
+    'Do all the reps to one side, then change sides.',
+  ],
+  'completos': [
+    'Lie on your back with your knees bent and your feet flat on the floor. Hold a weight on your chest if you use one.',
+    'Curl up all the way until your chest is near your thighs.',
+    'Lower your back slowly to the floor.',
+  ],
+  'completo-con-plantas-enfrentadas-x': [
+    'Lie on your back with the soles of your feet together and your knees out to the sides.',
+    'Reach your arms over your head.',
+    'Curl up all the way and reach your hands toward your feet.',
+    'Lower your back slowly to the floor.',
+  ],
+  'elevacion-isometrica-de-piernas-flexionadas-x': [
+    'Lie on your back with your lower back on the floor.',
+    'Lift your legs with your knees bent, thighs pointing up.',
+    'Hold the position for the time, breathing normally.',
+  ],
+  'repeticiones-laterales-x': [
+    'Get into a side plank on one forearm, with your body in a straight line.',
+    'Lower your hips toward the floor.',
+    'Lift your hips back up past the straight line.',
+    'Do all the reps, then change sides.',
+  ],
+  // Other
+  'bolsa': [
+    'Stand in your guard in front of the bag.',
+    'Punch for the whole round: combinations, moving your feet.',
+    'Rest between rounds.',
+  ],
   // Cardio
   'rodaje-facil': [
     'Run at a pace where you can talk in full sentences.',

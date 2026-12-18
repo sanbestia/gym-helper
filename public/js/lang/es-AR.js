@@ -56,8 +56,8 @@ export default {
 
   // plates and values
   bodyWeightShort: 'PC',
-  'plate.seconds': (s) => `${s} segundos`,
-  'plate.secondsExtra': (s, kg) => `${s} segundos con ${kg} kg extra`,
+  'plate.time': (m, s) => [m && `${m} minuto${m === 1 ? '' : 's'}`, (s || !m) && `${s} segundo${s === 1 ? '' : 's'}`].filter(Boolean).join(' '),
+  'plate.timeExtra': (time, kg) => `${time} con ${kg} kg extra`,
   'plate.bodyWeight': (reps) => `peso corporal × ${reps}`,
   'plate.bodyWeightExtra': (kg, reps) => `peso corporal más ${kg} kg × ${reps}`,
 
@@ -161,6 +161,8 @@ export default {
   'numbers.speed': 'Velocidad (km/h)',
   'numbers.time': 'Tiempo (min)',
   'numbers.seconds': 'Segundos',
+  'numbers.minutes': 'Minutos',
+  'numbers.clock': 'Tiempo',
   'numbers.reps': 'Repeticiones',
   'numbers.weight': (step) => `Peso (kg, de a ${step})`,
   'numbers.save': 'Guardar',
@@ -479,6 +481,12 @@ export default {
   'ex.giro-ruso': 'Giro ruso',
   'ex.pallof-press-en-polea-por-lado': 'Pallof press en polea',
   'ex.rotacion-de-tronco-en-polea-por-lado': 'Rotación de tronco en polea',
+  'ex.de-lado': 'Crunch oblicuo',
+  'ex.completos': 'Abdominales completos',
+  'ex.completo-con-plantas-enfrentadas-x': 'Abdominales completos con plantas enfrentadas',
+  'ex.elevacion-isometrica-de-piernas-flexionadas-x': 'Elevación isométrica de piernas flexionadas',
+  'ex.repeticiones-laterales-x': 'Elevaciones de cadera en plancha lateral',
+  'ex.bolsa': 'Bolsa de boxeo',
   'ex.rodaje-facil': 'Rodaje fácil',
   'ex.rodaje-intenso': 'Rodaje intenso',
   'ex.umbral': 'Umbral',

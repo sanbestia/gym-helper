@@ -1,4 +1,4 @@
-// The dialog that edits the numbers of one set (kg and reps, km/h and minutes, or seconds).
+// The dialog that edits the numbers of one set (kg and reps, km/h and minutes, or a time).
 import { h, openDialog, submitButton } from './dom.js';
 import { num, parseNum } from './format.js';
 import { t } from './i18n.js';
@@ -9,21 +9,21 @@ export function fieldsFor(kind, v, step = 2.5) {
   const extra = { id: 'kg', label: t('numbers.extra'), value: v.kg ?? 0, zeroIsNone: true };
   const reps = { id: 'reps', label: t('numbers.reps'), value: v.reps, integer: true };
   if (kind === 'cardio') return [{ id: 'kmh', label: t('numbers.speed'), value: v.kmh }, { id: 'min', label: t('numbers.time'), value: v.min }];
-  if (kind === 'time') return [{ id: 'seconds', label: t('numbers.seconds'), value: v.seconds, integer: true }, extra];
+  if (kind === 'time') return [{ id: 'seconds', label: t('numbers.clock'), value: v.seconds, integer: true, clock: true }, extra];
   if (kind === 'bw') return [extra, reps];
   return [{ id: 'kg', label: t('numbers.weight', num(step)), value: v.kg }, reps];
 }
 
 // Resolves with { [field id]: number }, or null when the user cancels.
 export async function askNumbers(title, subtitle, fields) {
-  const inputs = fields.map((f) => h('input', { id: `f-${f.id}`, inputmode: f.integer ? 'numeric' : 'decimal', value: num(f.value), autocomplete: 'off' }));
+  const boxes = fields.map(fieldBox);
   const body = [
     h('p', { class: 'muted' }, subtitle),
-    fields.map((f, k) => h('div', { class: 'field' }, h('label', { for: `f-${f.id}` }, f.label), inputs[k])),
+    boxes.map((box) => box.node),
     h('div', { class: 'row-actions' }, submitButton('save', t('numbers.save'), 'btn primary'), submitButton('cancel', t('cancel'))),
   ];
   const read = () => Object.fromEntries(fields.map((f, k) => {
-    const value = parseNum(inputs[k].value);
+    const value = boxes[k].read();
     return [f.id, f.zeroIsNone && value === 0 ? null : value];
   }));
   const check = (value) => {
@@ -32,4 +32,25 @@ export async function askNumbers(title, subtitle, fields) {
     return bad ? t('numbers.bad', bad.label, bad.integer) : '';
   };
   return (await openDialog(title, body, { check })) === 'save' ? read() : null;
+}
+
+const numberInput = (id, value, integer, name) => h('input', { id, inputmode: integer ? 'numeric' : 'decimal', value: num(value), autocomplete: 'off', 'aria-label': name });
+
+// One field: { node, read() }. A clock field (a time in seconds) has a box for the minutes and
+// one for the seconds, because a phone's number pad has no colon; an empty box counts as 0.
+// The boxes show the short units, as on the plates, and screen readers read the full words.
+function fieldBox(f) {
+  if (!f.clock) {
+    const input = numberInput(`f-${f.id}`, f.value, f.integer);
+    return { node: h('div', { class: 'field' }, h('label', { for: input.id }, f.label), input), read: () => parseNum(input.value) };
+  }
+  const total = Math.round(f.value ?? 0);
+  const minutes = numberInput(`f-${f.id}-min`, Math.floor(total / 60), true, t('numbers.minutes'));
+  const seconds = numberInput(`f-${f.id}-sec`, total % 60, true, t('numbers.seconds'));
+  const part = (input, unit) => h('label', { class: 'clock-part' }, input, h('span', { 'aria-hidden': 'true' }, unit));
+  return {
+    node: h('fieldset', { class: 'field clock' }, h('legend', {}, f.label),
+      h('div', { class: 'clock-row' }, part(minutes, 'min'), part(seconds, 's'))),
+    read: () => parseNum(minutes.value) * 60 + parseNum(seconds.value),
+  };
 }

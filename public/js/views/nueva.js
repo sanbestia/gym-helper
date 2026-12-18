@@ -2,7 +2,6 @@
 import { announce, fill, h, openDialog, submitButton, svg, toast } from '../dom.js';
 import { FEELS, changeText, daysBetween, feelName, meansText, num, plateLabel, previewText, reasonText, shortDate, shortValue, syncDetail } from '../format.js';
 import { t } from '../i18n.js';
-import { pickExercise } from '../exercise-picker.js';
 import { askNumbers, fieldsFor } from '../numbers-dialog.js';
 import { LOGIN_URL } from './ajustes.js';
 import { allSetsDone, anyMarked, cardioParts, changeSetCount, defaultItem, draftItem, earlyFinishGroups, isFinished, lastTimeOf, progress, sessionDone, sessionProgress, startDraft, draftForToday, unfinishedDay } from '../session.js';
@@ -403,8 +402,11 @@ class NuevaView {
     });
   }
 
+  // The picker loads on the first tap, like the sheet, so the first screen stays small.
   async addExercise() {
-    const id = await pickExercise(this.app, { exclude: new Set(this.draft.items.map((it) => it.exercise)) });
+    const picker = await import('../exercise-picker.js').catch(() => null);
+    if (!picker) { toast(t('shell.loadFailed')); return; }
+    const id = await picker.pickExercise(this.app, { exclude: new Set(this.draft.items.map((it) => it.exercise)) });
     const exercise = id && this.app.exerciseById(id);
     if (!exercise) return;
     this.draft.items.push(draftItem(defaultItem(exercise, this.app.liveSessions())));

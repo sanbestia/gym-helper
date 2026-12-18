@@ -19,7 +19,7 @@ export function measuresFor(kind) {
   if (kind === 'cardio') return [
     { key: 'maxSpeed', unit: 'km/h', of: (sets) => max(sets.map((s) => s.kmh)) },
     { key: 'workMinutes', unit: 'min', of: (sets) => sum(sets.map((s) => s.min)) }];
-  if (kind === 'time') return [{ key: 'bestSet', unit: 's', of: (sets) => max(sets.map((s) => s.seconds)) }];
+  if (kind === 'time') return [{ key: 'bestSet', unit: 'min:s', clock: true, of: (sets) => max(sets.map((s) => s.seconds)) }];
   if (kind === 'bw') return [
     { key: 'totalReps', unit: 'reps', of: (sets) => sum(sets.map((s) => s.reps)) },
     { key: 'bestSet', unit: 'reps', of: (sets) => max(sets.map((s) => s.reps)) }];
@@ -48,7 +48,7 @@ export const inPeriod = (points, period, today) => points.filter((p) => daysBetw
 export function changeWords(first, last, unit, words, format) {
   const diff = Math.round((last - first) * 100) / 100;
   if (!diff) return t('change.same', words);
-  return `${diff > 0 ? '▲ +' : '▼ −'}${format(Math.abs(diff))} ${unit}${words ? ` ${words}` : ''}`;
+  return `${diff > 0 ? '▲ +' : '▼ −'}${format(Math.abs(diff))}${unit ? ` ${unit}` : ''}${words ? ` ${words}` : ''}`;
 }
 
 // A "nice" step near span / count: 1, 2, 2.5 or 5 times a power of ten.
