@@ -33,6 +33,7 @@ A small offline web app (PWA) that replaces the owner's routine sheet (an xlsx f
 - The finish dialog also offers reps changes (2026-12-17).
 - Finishing a session always asks first, also with every set done (2026-12-17).
 - The session in progress syncs between devices, and Nueva sesión syncs every 20 seconds while it is on screen (2026-12-17).
+- An exercise done on one side at a time has an "each side" setting: the reps or seconds of a set are for one side, and one tap marks the set after both sides. It counts as one set in Volumen and in the progress bar. Nueva sesión shows a tag next to the name and a line on each plate. The one-sided built-ins have it on; the user can change it for any exercise, like the step (2026-12-17).
 - Cardio is a list of sets with speed and time, optional warm-up and cool-down, and a rest (speed and time) between sets (2026-12-11).
 - Past sessions keep the routine name of their day (2026-12-11).
 - The body map of Volumen uses the drawing of the owner's own muscle map page. Its origin is unknown, and the owner chose to use it freely (2026-12-12).

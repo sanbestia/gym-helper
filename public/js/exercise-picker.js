@@ -113,7 +113,8 @@ async function editBuiltIn(app, exercise) {
   return exercise.id;
 }
 
-// How the weight is logged and the step: the two fields that every exercise has.
+// How the weight is logged, the step and the side: the fields that every exercise has. Cardio has
+// no sides, so it hides the side box.
 function gymFields(start) {
   const stored = start.means ?? '';
   const means = h('select', { id: 'f-means', class: 'select' },
@@ -121,20 +122,26 @@ function gymFields(start) {
     !MEANS.some(([m]) => m === stored) && h('option', { value: stored, selected: true }, stored));
   const step = h('input', { id: 'f-step', inputmode: 'decimal', autocomplete: 'off', value: num(start.step ?? 0) });
   const stepLabel = h('label', { for: 'f-step' }, t(`form.step.${start.kind}`));
+  const perSide = h('input', { id: 'f-side', type: 'checkbox', checked: !!start.perSide, aria: { describedby: 'f-side-hint' } });
+  const side = h('div', { class: 'side-field', hidden: start.kind === 'cardio' },
+    h('label', { class: 'check' }, perSide, ` ${t('form.perSide')}`),
+    h('p', { class: 'muted', id: 'f-side-hint' }, t('form.perSideHint')));
   return {
     nodes: [
       h('div', { class: 'field' }, h('label', { for: 'f-means' }, t('form.means')), means),
       h('div', { class: 'field' }, stepLabel, step, h('p', { class: 'muted' }, t('form.stepHint'))),
+      side,
     ],
     setKind(kind) {
       step.value = num(DEFAULT_STEP[kind]);
       stepLabel.textContent = t(`form.step.${kind}`);
+      side.hidden = kind === 'cardio';
     },
     problem() {
       const n = parseNum(step.value);
       return Number.isFinite(n) && n >= 0 ? '' : t('form.badStep');
     },
-    values: () => ({ means: means.value, step: parseNum(step.value) }),
+    values: () => ({ means: means.value, step: parseNum(step.value), perSide: !side.hidden && perSide.checked }),
   };
 }
 

@@ -119,16 +119,27 @@ const ENTRIES = [
   ['eliptico', 'cardio', ['quadriceps', 'gluteus_maximus'], ['hamstrings', 'calves']],
 ];
 
-export const BUILT_INS = ENTRIES.map(([id, kind, p, s, means = '']) => ({ id, kind, means, step: DEFAULT_STEP[kind], muscles: { p, s } }));
+// The built-ins done on one side at a time: each set is done on both sides, and its reps or
+// seconds are for one side. The user can change it, as with the step and the weight note.
+export const PER_SIDE = new Set([
+  'remo-con-mancuerna-a-una-mano', 'extension-de-codo-a-una-mano-en-polea-alta', 'farmer-s-walk-a-una-mano-x',
+  'sentadilla-bulgara-con-mancuernas', 'zancadas-con-mancuernas',
+  'plancha-lateral-por-lado', 'pallof-press-en-polea-por-lado', 'rotacion-de-tronco-en-polea-por-lado',
+]);
+
+export const BUILT_INS = ENTRIES.map(([id, kind, p, s, means = '']) => ({
+  id, kind, means, step: DEFAULT_STEP[kind], perSide: PER_SIDE.has(id), muscles: { p, s },
+}));
 const BUILT_IN_BY_ID = new Map(BUILT_INS.map((entry) => [entry.id, entry]));
 
 export const isBuiltIn = (id) => BUILT_IN_BY_ID.has(id);
 export const builtInName = (id) => t(`ex.${id}`);
 
-// The exercises that the app shows: every built-in, with the user's own step and weight note
-// when the user saved them, then the user's own exercises. A user record of a built-in keeps
-// only `step`, `means`, `sheetNames` and `deleted` here: its stored name and muscles are older
-// than the catalog, so they stay only as a name to search by (`otherNames`).
+// The exercises that the app shows: every built-in, with the user's own step, weight note and
+// side setting when the user saved them, then the user's own exercises. A user record of a
+// built-in keeps only `step`, `means`, `perSide`, `sheetNames` and `deleted` here: its stored
+// name and muscles are older than the catalog, so they stay only as a name to search by
+// (`otherNames`).
 export function resolveExercises(records) {
   const recordById = new Map(records.map((record) => [record.id, record]));
   const builtIns = BUILT_INS.map((entry) => {
@@ -138,6 +149,7 @@ export function resolveExercises(records) {
       name: builtInName(entry.id),
       step: record?.step ?? entry.step,
       means: record?.means ?? entry.means,
+      perSide: record?.perSide ?? entry.perSide,
       sheetNames: record?.sheetNames ?? [],
       otherNames: record?.name ? [record.name] : [],
       deleted: record?.deleted ?? false,
@@ -148,9 +160,9 @@ export function resolveExercises(records) {
   return [...builtIns, ...own];
 }
 
-// The record to save after the user changed the step or the weight note of a built-in.
-export const builtInRecord = (stored, entry, { step, means }) => ({
-  ...(stored ?? { id: entry.id, kind: entry.kind, sheetNames: [], deleted: false }), step, means,
+// The record to save after the user changed the step, the weight note or the side setting of a built-in.
+export const builtInRecord = (stored, entry, { step, means, perSide }) => ({
+  ...(stored ?? { id: entry.id, kind: entry.kind, sheetNames: [], deleted: false }), step, means, perSide,
 });
 
 // The names of each built-in in every language, so that "dominadas" still finds "Pull-up" after

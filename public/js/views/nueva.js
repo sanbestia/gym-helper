@@ -59,6 +59,8 @@ class NuevaView {
   get draft() { return this.app.draft; }
   exercise(id) { return this.app.exerciseById(id); }
   name(id) { return this.exercise(id)?.name ?? id; }
+  // Cardio has no sides, also if its exercise once had the setting.
+  perSide(item) { return !item.cardio && !!this.exercise(item.exercise)?.perSide; }
   kind(item) { return item.cardio ? 'cardio' : this.exercise(item.exercise)?.kind ?? 'kg'; }
 
   render() {
@@ -157,7 +159,7 @@ class NuevaView {
     const cls = ['ex', finished && 'done', i === flash.item && 'just-done'].filter(Boolean).join(' ');
     return h('div', { class: cls },
       h('button', { class: 'ex-head', type: 'button', aria: { expanded: open }, data: { act: 'toggle', i } },
-        h('span', { class: 'ex-title' }, this.name(item.exercise)),
+        h('span', { class: 'ex-title' }, this.name(item.exercise), this.perSide(item) && h('span', { class: 'side-tag' }, t('nueva.perSide'))),
         h('span', { class: finished ? 'ex-sum done' : 'ex-sum' }, summary)),
       open && this.itemBody(item, i));
   }
@@ -210,19 +212,21 @@ class NuevaView {
     const isDone = (key) => (item.cardio ? !!item.done[key] : item.done[+key]);
     const current = parts.findIndex((p) => !isDone(p.key));
     return h('div', { class: 'plates', style: { '--n': String(Math.min(parts.length, 4)) } },
-      parts.map((p, k) => this.plate(i, p, kind, { done: isDone(p.key), current: k === current })));
+      parts.map((p, k) => this.plate(i, p, kind, { done: isDone(p.key), current: k === current, perSide: this.perSide(item) })));
   }
 
-  plate(i, part, kind, { done, current }) {
+  plate(i, part, kind, { done, current, perSide }) {
     const label = plateLabel(kind, part.value);
+    const side = perSide && t('nueva.perSide');
     const cls = ['plate', done && 'done', current && 'current', part.quiet && 'quiet'].filter(Boolean).join(' ');
     const state = done
       ? h('span', { class: 'state' }, t('nueva.done'))
       : h('span', { class: 'unit' }, current && !part.quiet ? t('nueva.tapWhenDone') : part.short ?? part.label);
     return h('button', {
       class: cls, type: 'button', data: { plate: `${i}:${part.key}` },
-      aria: { pressed: done, label: `${part.label}: ${label.text}`, describedby: `hold-${i}` },
-    }, h('span', { class: label.long ? 'big long' : 'big' }, label.big), label.reps && h('span', { class: 'reps' }, label.reps), state);
+      aria: { pressed: done, label: `${part.label}: ${label.text}${side ? `, ${side}` : ''}`, describedby: `hold-${i}` },
+    }, h('span', { class: label.long ? 'big long' : 'big' }, label.big), label.reps && h('span', { class: 'reps' }, label.reps),
+    side && h('span', { class: 'side' }, side), state);
   }
 
   restLine(item, i) {

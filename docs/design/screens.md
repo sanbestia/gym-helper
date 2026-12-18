@@ -16,6 +16,7 @@ Job: do today's workout and log each set with as few taps as possible.
 - **Open exercise:**
   - what the weight means, and the reason for the target ("Sube la serie 1 (+2,5 kg): la última vez fue fácil");
   - one **plate** per set with the target; below, last time's numbers;
+  - an exercise done **on each side** has a small outlined tag next to its name and a line under the numbers of each plate. One tap marks the set after both sides;
   - **tap a plate** = done, tap again = not done (any set, any order). The first set that is not done is yellow;
   - **hold a plate 0.7 seconds** = the edit dialog (kg and reps, or km/h and minutes, or seconds). Saving changes only the numbers: marking the set done stays its own tap (owner, 2026-12-14). Edited numbers stay when the app closes, when the routine changes in Rutinas or on another device, and on a new day: an edited session with no marked set moves to the new day (owner, 2026-12-14). A bar fills the plate during the hold; moving the finger cancels. On the PC: right click, the context-menu key or Shift+F10;
   - **Series de hoy − N +**: one set more or less, for this session only;
@@ -52,7 +53,7 @@ Job: change the plan. This is the editing tab.
   - Then the held row (lifted, with a white outline) glides to the finger in 0.1 s (if the finger moved during the 0.3 s) and follows it exactly. The rows it passes slide to open its new place. Near the top or bottom edge, the page scrolls, but only while the list goes on past that edge.
   - On drop, the rows expand again in 0.2 s, and the moved row stays where it was dropped.
   - With the keyboard: focus the handle and press Arrow Up or Down; a screen reader hears "Rutina A: posición 3 de 5".
-- **Agregar ejercicio** dialog: a search field over the catalog, in two groups (En tus rutinas / Otros ejercicios), and **Crear «…»**. The create and **Editar ejercicio** form: name; kind (chosen only when the exercise is created, then shown as plain text); how the weight is logged; the step, whose label and unit follow the kind (kg, km/h, reps or seconds); and the main and secondary muscles as checkboxes. For a built-in exercise the form shows its name, kind and muscles as text, under a line that says they are fixed, and has only the weight note and the step.
+- **Agregar ejercicio** dialog: a search field over the catalog, in two groups (En tus rutinas / Otros ejercicios), and **Crear «…»**. The create and **Editar ejercicio** form: name; kind (chosen only when the exercise is created, then shown as plain text); how the weight is logged; the step, whose label and unit follow the kind (kg, km/h, reps or seconds); the **each side** checkbox, with one line that says the reps or seconds are for one side (not for cardio); and the main and secondary muscles as checkboxes. For a built-in exercise the form shows its name, kind and muscles as text, under a line that says they are fixed, and has only the weight note, the step and the side checkbox.
 - Changes apply from the next session. Past sessions do not change.
 
 ## Exercise sheet
