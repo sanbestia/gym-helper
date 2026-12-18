@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest';
-import { BUILT_INS, builtInRecord, DEFAULT_STEP, isBuiltIn, loadAllNames, resolveExercises, searchNames } from '../../public/js/catalog.js';
+import { BUILT_INS, builtInRecord, DEFAULT_STEP, isBuiltIn, loadAllNames, PER_SIDE, resolveExercises, searchNames } from '../../public/js/catalog.js';
 import howToEn from '../../public/js/how-to/en.js';
 import howToEs from '../../public/js/how-to/es-AR.js';
 import { LANGUAGES, setLanguage } from '../../public/js/i18n.js';
@@ -44,12 +44,26 @@ test('the user\'s own exercises stay as they are, after every built-in', () => {
 });
 
 // Saving a built-in writes a record, and reading it back gives the same exercise: a second save changes nothing.
-test('a saved step and weight note of a built-in read back the same', () => {
+test('a saved step, weight note and side setting of a built-in read back the same', () => {
   const entry = byId(resolveExercises([]), 'remo-sentado-en-polea');
-  const record = builtInRecord(null, entry, { step: 5, means: 'pila / 2 (polea móvil)' });
-  expect(record).toEqual({ id: 'remo-sentado-en-polea', kind: 'kg', sheetNames: [], deleted: false, step: 5, means: 'pila / 2 (polea móvil)' });
+  const record = builtInRecord(null, entry, { step: 5, means: 'pila / 2 (polea móvil)', perSide: true });
+  expect(record).toEqual({ id: 'remo-sentado-en-polea', kind: 'kg', sheetNames: [], deleted: false, step: 5, means: 'pila / 2 (polea móvil)', perSide: true });
   const again = byId(resolveExercises([record]), 'remo-sentado-en-polea');
-  expect(builtInRecord(record, again, { step: again.step, means: again.means })).toEqual(record);
+  expect(builtInRecord(record, again, { step: again.step, means: again.means, perSide: again.perSide })).toEqual(record);
+});
+
+test('the one-sided built-ins are done on each side unless the user turned it off; other exercises are not', () => {
+  expect([...PER_SIDE].filter((id) => !isBuiltIn(id))).toEqual([]);
+  const list = resolveExercises([
+    { id: 'plancha-lateral-por-lado', step: 5, means: 'peso corporal', sheetNames: [], deleted: false },
+    { id: 'pallof-press-en-polea-por-lado', step: 2.5, means: '', perSide: false, sheetNames: [], deleted: false },
+    { id: 'u-vuelos', name: 'Vuelos', kind: 'kg', step: 1, means: '', muscles: { p: ['lateral_delts'], s: [] }, sheetNames: [], deleted: false },
+  ]);
+  expect(byId(list, 'plancha-lateral-por-lado').perSide).toBe(true);
+  expect(byId(list, 'remo-con-mancuerna-a-una-mano').perSide).toBe(true);
+  expect(byId(list, 'pallof-press-en-polea-por-lado').perSide).toBe(false);
+  expect(byId(list, 'elevaciones-laterales-en-polea').perSide).toBe(false);
+  expect(byId(list, 'u-vuelos').perSide).toBeFalsy();
 });
 
 test('after the names load, a search finds a built-in by its name in another language', async () => {

@@ -94,7 +94,7 @@ test('Quitar has Deshacer, and Agregar ejercicio can create an exercise', async 
   await expect(page.locator('#v-musculos')).not.toContainText('Sin trabajo: Deltoides lateral');
 });
 
-test('Editar ejercicio renames an own exercise everywhere and keeps its kind', async ({ page }) => {
+test('Editar ejercicio renames an own exercise everywhere, keeps its kind and saves the side setting', async ({ page }) => {
   await openWith(page, plan);
   await page.goto('/#rutinas/rutina-b');
   await page.locator('.sort-row').filter({ hasText: 'Plancha' }).getByRole('button', { name: 'Editar ejercicio' }).click();
@@ -106,27 +106,32 @@ test('Editar ejercicio renames an own exercise everywhere and keeps its kind', a
   await dialog.getByRole('button', { name: 'Guardar ejercicio' }).click();
   await expect(dialog.getByRole('alert')).toHaveText('Poné un nombre.');
   await dialog.getByLabel('Nombre').fill('Plancha frontal');
+  await expect(dialog.getByRole('checkbox', { name: 'Por lado' })).not.toBeChecked();
+  await dialog.getByRole('checkbox', { name: 'Por lado' }).check();
   await dialog.getByRole('button', { name: 'Guardar ejercicio' }).click();
   await expect(page.locator('.sort-row .t').nth(2)).toHaveText('Plancha frontal');
+  expect((await readTable(page, 'exercises')).find((ex) => ex.id === 'plancha')).toMatchObject({ name: 'Plancha frontal', kind: 'time', perSide: true });
   await page.goto('/#evolucion');
   await page.getByRole('button', { name: 'Todos' }).click();
   await expect(page.locator('#v-evolucion')).toContainText('Plancha frontal');
 });
 
-test('a built-in exercise shows its name, kind and muscles as fixed, and saves only the step and the weight note', async ({ page }) => {
+test('a built-in exercise shows its name, kind and muscles as fixed, and saves only the step, the weight note and the side', async ({ page }) => {
   await openWith(page, plan);
   await page.goto('/#rutinas/rutina-b');
   await page.locator('.sort-row').filter({ hasText: 'Dominadas' }).getByRole('button', { name: 'Editar ejercicio' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Este ejercicio viene con la app');
   await expect(dialog.getByRole('textbox', { name: 'Nombre' })).toHaveCount(0);
-  await expect(dialog.getByRole('checkbox')).toHaveCount(0);
+  await expect(dialog.getByRole('checkbox')).toHaveCount(1);
+  await expect(dialog.getByRole('checkbox', { name: 'Por lado' })).not.toBeChecked();
   await expect(dialog.locator('.field-fact')).toHaveText(['Dominadas', 'Peso corporal',
     'Dorsal ancho, Redondo mayor e infraespinoso', 'Bíceps, Trapecio medio e inferior, romboides, Deltoides posterior, Flexores del antebrazo']);
   await dialog.getByLabel('Salto de repeticiones').fill('2');
+  await dialog.getByRole('checkbox', { name: 'Por lado' }).check();
   await dialog.getByRole('button', { name: 'Guardar ejercicio' }).click();
   await expect(page.getByText('Ejercicio guardado')).toBeVisible();
-  expect((await readTable(page, 'exercises')).find((ex) => ex.id === 'dominadas')).toMatchObject({ kind: 'bw', step: 2 });
+  expect((await readTable(page, 'exercises')).find((ex) => ex.id === 'dominadas')).toMatchObject({ kind: 'bw', step: 2, perSide: true });
 });
 
 test('a new routine opens with its name selected, and a routine can be deleted', async ({ page }) => {

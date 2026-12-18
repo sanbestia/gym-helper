@@ -43,6 +43,8 @@ System font stack (`Roboto` on Android). Reason: no download, and its tabular nu
 
 Each set is shown as a "plate": a rounded rectangle that holds the weight and the reps (`40 × 10`). The row of plates of an exercise reads like loading a bar from left to right. The current plate is the only yellow thing on the screen. A done plate has a check mark. A plate is also the button that marks the set as done.
 
+An exercise done on each side shows it twice: a small tag next to its name, outlined in `--line` with `--muted` text so it stays quieter than the plates, and a 13 px line under the numbers of each plate. The plate is where the eye is during a set, so the line goes there.
+
 ## Shapes and space
 
 - Radius: 12 px for plates and buttons, 16 px for exercise blocks. Inputs use 8 px. No pill shapes.

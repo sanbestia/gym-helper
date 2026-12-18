@@ -24,6 +24,18 @@ test('starts the next routine in the rotation, with the first exercise open', as
   await expect(plate(page, 'Serie 1')).toContainText('Tocá al terminar');
 });
 
+test('an exercise done on each side has a tag next to its name and a line on each set', async ({ page }) => {
+  const sided = { ...plan, exercises: plan.exercises.map((ex) => (ex.id === 'remo-mancuernas' ? { ...ex, perSide: true } : ex)) };
+  await openWith(page, sided);
+  await expect(exercise(page, 'Press de banca').locator('.side-tag')).toHaveCount(0);
+  await expect(plate(page, 'Serie 1')).not.toContainText('por lado');
+  const row = exercise(page, 'Remo con mancuernas');
+  await expect(row.locator('.side-tag')).toHaveText('por lado');
+  await row.locator('.ex-head').click();
+  await expect(plate(page, 'Serie 1')).toHaveAccessibleName('Serie 1: 24 kg × 12, por lado');
+  await expect(plate(page, 'Serie 2')).toContainText('por lado');
+});
+
 test('a device of the first version keeps its session in progress when the app updates', async ({ page }) => {
   // The first version kept the session in meta. This builds that store before the app opens it.
   await page.goto('/manifest.webmanifest');
