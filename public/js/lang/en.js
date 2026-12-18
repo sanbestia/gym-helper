@@ -56,8 +56,8 @@ export default {
 
   // plates and values
   bodyWeightShort: 'BW',
-  'plate.seconds': (s) => `${s} seconds`,
-  'plate.secondsExtra': (s, kg) => `${s} seconds with ${kg} kg extra`,
+  'plate.time': (m, s) => [m && `${m} minute${m === 1 ? '' : 's'}`, (s || !m) && `${s} second${s === 1 ? '' : 's'}`].filter(Boolean).join(' '),
+  'plate.timeExtra': (time, kg) => `${time} with ${kg} kg extra`,
   'plate.bodyWeight': (reps) => `body weight × ${reps}`,
   'plate.bodyWeightExtra': (kg, reps) => `body weight plus ${kg} kg × ${reps}`,
 
@@ -161,6 +161,8 @@ export default {
   'numbers.speed': 'Speed (km/h)',
   'numbers.time': 'Time (min)',
   'numbers.seconds': 'Seconds',
+  'numbers.minutes': 'Minutes',
+  'numbers.clock': 'Time',
   'numbers.reps': 'Reps',
   'numbers.weight': (step) => `Weight (kg, in steps of ${step})`,
   'numbers.save': 'Save',

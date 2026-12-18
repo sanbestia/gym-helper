@@ -56,8 +56,8 @@ export default {
 
   // plates and values
   bodyWeightShort: 'PC',
-  'plate.seconds': (s) => `${s} segundos`,
-  'plate.secondsExtra': (s, kg) => `${s} segundos con ${kg} kg extra`,
+  'plate.time': (m, s) => [m && `${m} minuto${m === 1 ? '' : 's'}`, (s || !m) && `${s} segundo${s === 1 ? '' : 's'}`].filter(Boolean).join(' '),
+  'plate.timeExtra': (time, kg) => `${time} con ${kg} kg extra`,
   'plate.bodyWeight': (reps) => `peso corporal × ${reps}`,
   'plate.bodyWeightExtra': (kg, reps) => `peso corporal más ${kg} kg × ${reps}`,
 
@@ -161,6 +161,8 @@ export default {
   'numbers.speed': 'Velocidad (km/h)',
   'numbers.time': 'Tiempo (min)',
   'numbers.seconds': 'Segundos',
+  'numbers.minutes': 'Minutos',
+  'numbers.clock': 'Tiempo',
   'numbers.reps': 'Repeticiones',
   'numbers.weight': (step) => `Peso (kg, de a ${step})`,
   'numbers.save': 'Guardar',

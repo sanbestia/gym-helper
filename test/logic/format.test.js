@@ -13,10 +13,13 @@ test('a body-weight set shows its extra weight only when it has one', () => {
 });
 
 test('a timed set shows its extra weight only when it has one', () => {
-  expect(plateLabel('time', { seconds: 45 })).toMatchObject({ big: '45 s', reps: '', text: '45 segundos' });
-  expect(plateLabel('time', { seconds: 45, kg: 10 })).toMatchObject({ big: '45 s', reps: '+10', text: '45 segundos con 10 kg extra' });
-  expect(shortValue('time', { seconds: 45, kg: null })).toBe('45 s');
-  expect(shortValue('time', { seconds: 45, kg: 10 })).toBe('45 s + 10 kg');
+  expect(plateLabel('time', { seconds: 45 })).toMatchObject({ big: '0:45', reps: '', text: '45 segundos' });
+  expect(plateLabel('time', { seconds: 45, kg: 10 })).toMatchObject({ big: '0:45', reps: '+10', text: '45 segundos con 10 kg extra' });
+  expect(plateLabel('time', { seconds: 180 })).toMatchObject({ big: '3:00', text: '3 minutos' });
+  expect(plateLabel('time', { seconds: 61 })).toMatchObject({ big: '1:01', text: '1 minuto 1 segundo' });
+  expect(plateLabel('time', { seconds: 750 })).toMatchObject({ big: '12:30', long: true });
+  expect(shortValue('time', { seconds: 45, kg: null })).toBe('0:45');
+  expect(shortValue('time', { seconds: 90, kg: 10 })).toBe('1:30 + 10 kg');
 });
 
 test('a number of 5 or more characters is marked long, so the plate draws it smaller', () => {

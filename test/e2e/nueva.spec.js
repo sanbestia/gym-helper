@@ -36,6 +36,25 @@ test('an exercise done on each side has a tag next to its name and a line on eac
   await expect(plate(page, 'Serie 2')).toContainText('por lado');
 });
 
+test('a timed set shows minutes and seconds, and its editor has a box for each', async ({ page }) => {
+  const timed = { ...plan, routines: plan.routines.map((r) => (r.id !== 'rutina-a' ? r : { ...r, items: [...r.items, { exercise: 'plancha', sets: [{ seconds: 45, kg: null }] }] })) };
+  await openWith(page, timed);
+  await exercise(page, 'Plancha').locator('.ex-head').click();
+  await expect(plate(page, 'Serie 1')).toHaveAccessibleName('Serie 1: 45 segundos');
+  await expect(plate(page, 'Serie 1')).toContainText('0:45');
+  await hold(page, plate(page, 'Serie 1'));
+  const dialog = page.getByRole('dialog', { name: 'Serie 1: lo que hiciste' });
+  await expect(dialog.getByRole('group', { name: 'Tiempo' })).toBeVisible();
+  await expect(dialog.getByLabel('Segundos')).toHaveValue('45');
+  await dialog.getByLabel('Minutos').fill('3');
+  await dialog.getByLabel('Segundos').fill('');
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(plate(page, 'Serie 1')).toHaveAccessibleName('Serie 1: 3 minutos');
+  await expect(plate(page, 'Serie 1')).toContainText('3:00');
+  const item = (await storedDraft(page)).items.find((it) => it.exercise === 'plancha');
+  expect(item.sets[0].seconds).toBe(180);
+});
+
 test('a device of the first version keeps its session in progress when the app updates', async ({ page }) => {
   // The first version kept the session in meta. This builds that store before the app opens it.
   await page.goto('/manifest.webmanifest');
