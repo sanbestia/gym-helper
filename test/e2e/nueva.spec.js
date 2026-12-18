@@ -102,7 +102,7 @@ test('a tap marks a set and a second tap unmarks it, and the marks survive a rel
 // A short window, so that the page always scrolls past the top of the session.
 const scrollToBottom = (page) => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 
-test('the progress bar counts the sets of the session and stays in view at the bottom while you scroll', async ({ page }) => {
+test('the progress bar counts the sets of the session and stays in view at the bottom while you scroll', { tag: '@both-sizes' }, async ({ page }) => {
   await page.setViewportSize({ width: page.viewportSize().width, height: 500 });
   await openWith(page, plan);
   await expect(page.getByRole('progressbar', { name: '0 de 8 series' })).toBeInViewport();
@@ -159,7 +159,7 @@ test('with every set done the bar says the session is complete, and finishing st
   await expect(page.getByText('Sesión guardada.')).toBeVisible();
 });
 
-test('a new screen opens at its top, not at the place where the last one was scrolled', async ({ page }) => {
+test('a new screen opens at its top, not at the place where the last one was scrolled', { tag: '@both-sizes' }, async ({ page }) => {
   await page.setViewportSize({ width: page.viewportSize().width, height: 500 });
   // Enough past sessions for a long Registro, older than the two of the plan.
   const older = Array.from({ length: 20 }, (_, k) => {
@@ -179,7 +179,7 @@ test('a new screen opens at its top, not at the place where the last one was scr
   }
 });
 
-test('Ajustes lets the progress bar scroll away, or hides it', async ({ page }) => {
+test('Ajustes lets the progress bar scroll away, or hides it', { tag: '@both-sizes' }, async ({ page }) => {
   await page.setViewportSize({ width: page.viewportSize().width, height: 500 });
   await openWith(page, plan);
   await page.goto('/#ajustes');
@@ -234,7 +234,7 @@ test('an edited set keeps its numbers after a reload and after an edit of the ro
   await expect(plate(page, 'Serie 2')).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('a right click on the computer opens the editor at once, and Escape closes it', async ({ page, isMobile }) => {
+test('a right click on the computer opens the editor at once, and Escape closes it', { tag: '@both-sizes' }, async ({ page, isMobile }) => {
   test.skip(isMobile, 'a phone has no right click');
   await openWith(page, plan);
   await plate(page, 'Serie 2').click({ button: 'right' });
@@ -335,14 +335,21 @@ test('adding an exercise searches the list and starts from its last sets', async
   await expect(plate(page, 'Serie 1')).toHaveAccessibleName('Serie 1: 60 kg × 8');
 });
 
-test('the layout has no sideways scroll and every control is at least 44 px', async ({ page }) => {
+// Each screen at both sizes: the computer size runs only the tests tagged @both-sizes
+// (playwright.config.js), so this one looks at every screen there.
+test('no screen has sideways scroll, and every control is at least 44 px', { tag: '@both-sizes' }, async ({ page }) => {
   await openWith(page, plan);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBe(0);
-  const small = await page.locator('main button:visible, .tabs a').evaluateAll((els) =>
-    els.map((el) => ({ text: el.textContent.trim().slice(0, 30), ...el.getBoundingClientRect().toJSON() }))
-      .filter((r) => r.height < 44 || r.width < 44));
-  expect(small).toEqual([]);
+  for (const hash of ['nueva', 'registro', 'evolucion', 'rutinas', 'rutinas/rutina-a', 'musculos', 'ajustes']) {
+    await page.goto(`/#${hash}`);
+    await expect(page.locator(`#v-${hash.split('/')[0]}`)).toBeVisible();
+    await expect(page.locator(`#v-${hash.split('/')[0]} :is(button, a)`).first()).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, hash).toBe(0);
+    const small = await page.locator('main button:visible, .tabs a').evaluateAll((els) =>
+      els.map((el) => ({ text: el.textContent.trim().slice(0, 30), ...el.getBoundingClientRect().toJSON() }))
+        .filter((r) => r.height < 44 || r.width < 44));
+    expect(small, hash).toEqual([]);
+  }
 });
 
 test('after one visit the app starts with no network', async ({ page, context, pageErrors }) => {
@@ -424,7 +431,7 @@ test('on a phone, the rotation count stays on the line of the word before it', a
   expect(lines.count).toBe(lines.word);
 });
 
-test('on a short screen the progress bar does not stick: it stays at the end of the list', async ({ page }) => {
+test('on a short screen the progress bar does not stick: it stays at the end of the list', { tag: '@both-sizes' }, async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 360 });
   await openWith(page, plan);
   const bar = page.getByRole('progressbar', { name: '0 de 8 series' });

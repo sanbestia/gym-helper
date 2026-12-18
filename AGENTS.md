@@ -15,7 +15,7 @@ An offline web app (PWA) to plan and log gym sessions, for a small group of invi
 ## Commands
 - `npm ci`, then `npm test` (vitest).
 - After a change to a file in `public/`, run `npm run stamp-sw`: it writes the hash of the app files into `public/sw.js`. Phones install a new version only when `sw.js` changes, and `npm test` fails while the hash is out of date.
-- `npm run test:screens`: Playwright on `wrangler dev`, at 360×800 and 1280×800. Once: `npx playwright install chromium`. Wrangler needs Node 22.19 or newer.
+- `npm run test:screens`: Playwright on `wrangler dev`: every test at 360×800, and the tests tagged `@both-sizes` (layout) again at 1280×800. Tag a new test that checks layout. Once: `npx playwright install chromium`. Wrangler needs Node 22.19 or newer.
 - `python3 -I -m unittest discover -s tools/import -t tools/import`: the tests of the sheet import (standard library only).
 - Run the app: `npx wrangler dev`. Without the Access settings the API answers 503, and the screens still work on the device data.
 - Mockup: serve `docs/design/mockup/` with any static server, for example `python3 -m http.server`. It needs the owner's `*.local.js` files; without them it shows a note.

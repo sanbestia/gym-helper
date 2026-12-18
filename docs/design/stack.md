@@ -36,7 +36,7 @@ docs/               design and research
 ## Tests
 - **Logic (vitest):** rotation, progression rule (including cardio), the "update the routine?" changes, merge, import parser. The owner's coverage rule (every muscle has 1 focused exercise or 3 related exercises) is a logic function, tested with sample plans. The owner's plan is private, so CI never sees it.
 - **Worker (vitest in the Workers runtime):** a local D1 with the real migrations; no valid token gives 401; user A cannot read user B; sync round trip changes nothing the second time.
-- **End to end (Playwright, 360 × 800 and 1280 px):** the main flows, the empty, loading and error states, an offline reload, and sync between two browsers.
+- **End to end (Playwright, 360 × 800 and 1280 px):** the main flows, the empty, loading and error states, an offline reload, and sync between two browsers. The app has no code that depends on the screen size, only CSS, so the flows run at phone size and only the layout tests (tag `@both-sizes`, every screen) run at both. A run takes about half the time.
 - **Static checks:** each exercise of a routine exists in the catalog, each muscle id exists in the map, the first screen is under the budget, and no personal file is tracked.
 - **Before each release:** a manual check on the Android emulator (`Gym_Phone_360dp`, 360 × 800 dp), and at the end on the owner's phone.
 
