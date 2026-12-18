@@ -19,7 +19,7 @@ test('the list shows each exercise once, with its last value and the change in t
   await expect(page.locator('#v-evolucion .item')).toHaveCount(1);
 });
 
-test('the detail has a summary, a chart with a dashed break, and every session', async ({ page }) => {
+test('the detail has a summary, a chart with a dashed break, and every session', { tag: '@both-sizes' }, async ({ page }) => {
   await openWith(page, { ...plan, sessions: history });
   await page.goto('/#evolucion');
   await page.getByRole('link', { name: /Press de banca/ }).click();

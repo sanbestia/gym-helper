@@ -19,7 +19,7 @@ test('the list is the rotation, and Arrow Up on a handle moves a routine', async
   await expect(rows(page)).toHaveText([/^1\. Rutina A/, /^2\. Rutina B/]);
 });
 
-test('a drag by the handle moves a routine only after the hold time', async ({ page }) => {
+test('a drag by the handle moves a routine only after the hold time', { tag: '@both-sizes' }, async ({ page }) => {
   await openWith(page, plan);
   await page.goto('/#rutinas');
   const from = await handle(page, 'Rutina A').boundingBox();
