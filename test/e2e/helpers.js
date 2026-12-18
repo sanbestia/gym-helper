@@ -78,9 +78,10 @@ export async function finishEarly(page) {
 }
 
 // Hold a plate for longer than the 0.7 second hold.
+// hover() first scrolls the element into view, waits until it is still, and checks that nothing
+// (such as the sticky header) covers the point that the press uses.
 export async function hold(page, locator) {
-  const box = await locator.boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await locator.hover();
   await page.mouse.down();
   await page.waitForTimeout(1200);
   await page.mouse.up();
