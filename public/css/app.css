@@ -342,7 +342,6 @@ html.sorting-page { overflow-anchor: none; user-select: none; -webkit-user-selec
 .field .clock-part { display: grid; grid-template-columns: 4.5em auto; align-items: center; gap: 8px; font-weight: 400; }
 .clock-part input { min-width: 0; }
 .status { background: var(--surface); border-radius: var(--r-block); padding: 12px 16px; margin: 12px 0; }
-.update-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border-radius: var(--r-block); padding: 8px 8px 8px 16px; margin: 12px 0; }
 .status.err { border: 1px solid var(--danger); }
 .status .err-t { color: var(--danger); font-weight: 600; }
 .empty { background: var(--surface); border-radius: var(--r-block); padding: 24px 16px; text-align: center; }
@@ -374,6 +373,12 @@ dialog.tall { max-height: 90dvh; }
 .day-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--bar-h) + 16px); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: var(--r-plate); font-weight: 600; z-index: 4; width: max-content; max-width: 90vw; display: flex; align-items: center; gap: 12px; }
 .toast-btn { min-height: 44px; padding: 0 12px; border-radius: var(--r-input); background: var(--bg); color: var(--text); border: 0; font-weight: 700; }
+/* The notice after an update (DESIGN.md, motion): slides in from the left edge, then back out. */
+.notice { position: fixed; left: 12px; bottom: calc(var(--bar-h) + 12px); z-index: 4; max-width: calc(100vw - 24px); box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-plate); transform: translateX(calc(-100% - 24px)); transition: transform 280ms ease-out; }
+.notice.in { transform: none; }
+.notice-icon { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.notice-text { display: flex; flex-direction: column; gap: 2px; }
+.notice-text span { font-size: 14px; color: var(--muted); }
 
 /* Wider screens: the PC. A left rail replaces the bottom bar so the column stays readable. */
 @media (min-width: 1000px) {
@@ -381,8 +386,10 @@ dialog.tall { max-height: 90dvh; }
   .tabs { top: 0; bottom: 0; right: auto; width: 96px; max-width: none; margin: 0; height: auto; padding: 72px 0 0; grid-template-columns: 1fr; grid-auto-rows: 72px; border-top: 0; border-right: 1px solid var(--surface-2); }
   .tabs a[aria-current="page"]::before { top: 20%; bottom: 20%; left: 0; right: auto; width: 3px; height: auto; border-radius: 0 3px 3px 0; }
   .toast { bottom: 24px; }
+  .notice { left: 112px; bottom: 24px; }   /* beside the 96 px rail */
 }
 @media (prefers-reduced-motion: reduce) {
+  .notice { transition: none; }
   .btn:active { transform: none; }
   .plate.holding::after { animation: none; width: 100%; }
   .just-done, .just-done .ex-sum, .just-done .bar-trk, .just-done .bar-trk i, .just-done .spark, .celebrate .done-badge, .celebrate .tick, .celebrate .done-text { animation: none; }

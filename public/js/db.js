@@ -12,14 +12,19 @@ export const DRAFT_ID = 'current';
 // newer updatedAt, and every synced copy is newer than this time.
 export const LOCAL_ONLY_TIME = new Date(0).toISOString();
 
-export function openStore(name = DB_NAME) {
-  return openDB(name, DB_VERSION, {
+// A newer version of the app in another tab can need a newer DB_VERSION. This tab then closes
+// its copy, so the upgrade is not blocked, and reloads into the newer app (the service worker
+// already serves it). Every edit is saved at once, so the reload loses no data.
+export async function openStore(name = DB_NAME) {
+  const db = await openDB(name, DB_VERSION, {
     async upgrade(db, oldVersion, _newVersion, tx) {
       for (const table of TABLES) if (!db.objectStoreNames.contains(table)) db.createObjectStore(table, { keyPath: 'id' });
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
       if (oldVersion === 1) await moveDraftToTable(tx);
     },
+    blocking() { db.close(); location.reload(); },
   });
+  return db;
 }
 
 // Version 1 kept the session in progress in meta, on this device only. It moves to the drafts

@@ -26,6 +26,9 @@ An offline web app (PWA) to plan and log gym sessions, for a small group of invi
 - The phone gets no framework and no npm package at run time: only our code and the copied `idb` and `uPlot`. The first screen stays under 60 KB gzip.
 - Data rules (dumbbell weight is the total of both, moving pulley is the stack / 2, fixed reps): `docs/design/index.md`.
 
+## Updates while in use
+The app updates by itself, so a new version can arrive in the middle of a session, and other devices can still run an older one. Write each change so that both keep working: stored shapes and the API only grow, an older app keeps the fields that a newer one saved, and a data change ships in three steps (read both shapes, change the data, drop the old shape later). Details: `docs/design/sync.md`, "Versions side by side".
+
 ## UI and docs
 - The UI comes in English (the default) and in Rioplatense Spanish with vos ("Tocá", "Elegí"; "celular", "computadora"). Every UI text goes in both tables, `public/js/lang/en.js` and `public/js/lang/es-AR.js`, and code shows it with `t(key)` from `public/js/i18n.js`. `test/logic/i18n.test.js` fails when a key is missing in one table. The one exception is `public/js/start-check.js`, which must run when the app modules fail, so it carries its own two texts. Visual rules: `DESIGN.md`. Screens: `docs/design/screens.md`.
 - Docs are in English. No em dash in docs or UI text.

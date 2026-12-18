@@ -50,8 +50,8 @@ export default {
   'shell.sections': 'Sections',
   'shell.loadFailed': 'This screen could not load. Check the connection and try again.',
   'shell.retry': 'Try again',
-  'shell.newVersion': 'A new version of the app is ready.',
-  'shell.update': 'Update',
+  'shell.updated': 'App updated',
+  'shell.updatedDetail': 'You have the new version now.',
   'shell.storageFailed': 'This browser could not save. Check that it is not in private mode and that it has free space.',
 
   // plates and values
