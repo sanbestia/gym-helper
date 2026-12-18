@@ -81,3 +81,20 @@ test('a version that installs before the first tap starts at once', async ({ pag
     writeFileSync('public/sw.js', original);
   }
 });
+
+test('an old tab lets a newer version upgrade the device database, and reloads', async ({ page, context }) => {
+  await openWith(page, plan);
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  const reloaded = page.waitForEvent('load');
+  const newer = await context.newPage();
+  // The service worker answers every page load with the app, which would open the database too.
+  // `?entrar` goes to the network (docs/design/sync.md), so this tab is a plain file of the origin.
+  await newer.goto('/icon.svg?entrar');
+  const upgraded = await newer.evaluate(() => new Promise((resolve, reject) => {
+    const req = indexedDB.open('gym-helper', 99);
+    req.onsuccess = () => { req.result.close(); resolve(true); };
+    req.onerror = () => reject(req.error);
+  }));
+  expect(upgraded).toBe(true);
+  await reloaded;
+});
