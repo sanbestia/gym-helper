@@ -10,6 +10,7 @@ import { nextRoutineId } from './shared/rotation.js';
 import { applyChanges, shapeChanges } from './shared/routine-changes.js';
 import { progressionInput, routineShape, sessionRecord, startDraft } from './session.js';
 import { watchErrors } from './error-report.js';
+import { announceUpdate, keepUpToDate } from './updates.js';
 import { Syncer } from './sync.js';
 import { DEFAULT_LOW_SETS, DEFAULT_PROGRESS_BAR, renderAjustes, showSyncInAjustes } from './views/ajustes.js';
 import { renderNueva } from './views/nueva.js';
@@ -198,13 +199,14 @@ function show(view) {
     if (a.dataset.view === view) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  if (app) drawScreen(view, $(`#v-${view}`), view === route().view ? route().param : null);
+  // A screen whose code loads later is drawn when the returned promise resolves.
+  return app ? drawScreen(view, $(`#v-${view}`), view === route().view ? route().param : null) : undefined;
 }
 
 // A screen that failed to load is not remembered, so the retry button loads it again.
 function drawScreen(view, root, param) {
   if (screens[view]) return screens[view](root, app, param);
-  LATER_SCREENS[view]().then(
+  return LATER_SCREENS[view]().then(
     (render) => { screens[view] = render; if (currentView() === view) drawScreen(view, root, param); },
     () => fill(root, h('div', { class: 'empty', role: 'alert' }, h('p', {}, t('shell.loadFailed')),
       h('button', { class: 'btn', type: 'button', onclick: () => show(view) }, t('shell.retry')))));
@@ -240,8 +242,9 @@ async function boot() {
   }
   watchErrors(app.db);
   await app.applyLanguage();
-  show(currentView());
+  const drawn = Promise.resolve(show(currentView()));
   markStarted();
+  drawn.then(announceUpdate);
   if (new URLSearchParams(location.search).has('entrar')) history.replaceState(null, '', '/');
   registerServiceWorker();
   app.syncer.start();
@@ -254,26 +257,7 @@ function registerServiceWorker() {
   const policy = window.trustedTypes?.createPolicy('sw', {
     createScriptURL: (url) => { if (url !== '/sw.js') throw new TypeError(url); return url; },
   });
-  navigator.serviceWorker.register(policy ? policy.createScriptURL('/sw.js') : '/sw.js').then(offerUpdates, () => {});
-}
-
-// A new version waits in the service worker until the user taps Update (docs/design/sync.md,
-// "New versions"): a reload by itself could come in the middle of a set. The browser looks
-// for a new sw.js at each page load; the app also asks when it comes back on screen.
-function offerUpdates(registration) {
-  if (!registration) return;   // a test browser that blocks service workers gives none
-  let updating = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) location.reload(); });
-  const offer = () => {
-    const waiting = registration.waiting;
-    if (!waiting || !navigator.serviceWorker.controller || $('#update-bar')) return;
-    $('#main').prepend(h('div', { id: 'update-bar', class: 'update-bar', role: 'status' },
-      h('span', { data: { t: 'shell.newVersion' } }, t('shell.newVersion')),
-      h('button', { class: 'btn', type: 'button', data: { t: 'shell.update' }, onclick: () => { updating = true; waiting.postMessage('skip-waiting'); } }, t('shell.update'))));
-  };
-  offer();
-  registration.addEventListener('updatefound', () => registration.installing?.addEventListener('statechange', offer));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') registration.update().catch(() => {}); });
+  navigator.serviceWorker.register(policy ? policy.createScriptURL('/sw.js') : '/sw.js').then(keepUpToDate, () => {});
 }
 
 boot();
