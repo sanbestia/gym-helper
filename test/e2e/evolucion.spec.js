@@ -7,6 +7,9 @@ const bench = (date, kg) => session('rutina-a', date, undefined, { routineName: 
 const history = [bench('2026-09-20', 40), bench('2026-10-01', 42.5), bench('2026-11-15', 45), bench('2026-12-08', 47.5)];
 const row = (page, name) => page.locator('#v-evolucion .item').filter({ hasText: name });
 
+// The periods count back from today, so the tests hold today close to the dates of the sessions.
+test.beforeEach(({ page }) => page.clock.setFixedTime('2026-12-10T12:00:00-03:00'));
+
 test('the list shows each exercise once, with its last value and the change in the period', async ({ page }) => {
   await openWith(page, { ...plan, sessions: history });
   await page.goto('/#evolucion');
